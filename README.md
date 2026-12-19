@@ -144,11 +144,8 @@ updated”; verified persisted after reload). No new installation link was
 generated.
 
 ## Screenshots
-docs/screenshots/ currently holds the first pushed capture set; the three
-files are duplicates from the initial PDF conversion (identical hashes) and
-are NOT three distinct views. Distinct HOLD/ALLOW/REAPPROVE-style states were
-verified live in the UI; replace these files with distinct captures before
-using them in any submission gallery.
+docs/screenshots/ holds three distinct demo-state captures (distinct
+hashes): COVERED/PARTIAL, COVERED/RECOVERABLE, and PARTIAL/UNVERIFIED.
 
 ## Run
 `npm ci && npm test` — see docs/EVIDENCE.md, docs/CONNECTORS.md,

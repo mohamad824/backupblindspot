@@ -4,7 +4,7 @@ Pipeline (.github/workflows/audit.yml): fresh npm ci, full test suite,
 Gitleaks, OSV-Scanner, Semgrep, CodeQL on push/PR.
 
 Current state 19 Dec 2026: policy v5, 23 rules, 13 modules, **92/92 tests**
-pass locally (re-verified 19 Dec 2026 before this sync). Production v3.5.0 /
+pass locally (re-verified 19 Dec 2026 before this sync). Production v3.6.0 /
 development v3.4.0 (minor only, no new scopes/modules; installation link
 unaffected, re-click before submit).
 
@@ -26,8 +26,15 @@ graph (typed nodes, propagation, cycle detection, scope declaration
 reconciled against live inventory), Recovery Evidence Reconciliation
 (live inventory vs signed evidence vs drill), restore harness v2 (zip
 export, zip-slip rejection, attachment manifest), and independent
-verifiers (Node + Python, no shared code; Python enforces the full engine
-policy gate, so signature-valid but policy-invalid evidence is rejected).
+verifiers (Node + Python, no shared code; both enforce the full engine
+policy gate, so signature-valid but policy-invalid evidence is rejected;
+331-mutation parity, 0 reason mismatches).
+
+Audit round 2 (19 Dec 2026): dependency overrides updated, OSV scan over
+the lockfile reports 0 vulnerable packages, and CI OSV-Scanner is now
+blocking (continue-on-error removed). Scope-drift alert identity carries
+old->new fingerprint; remediation owner derives from the signed dependency
+graph runbook node. Screenshots are three distinct demo states.
 
 Authenticated external MCP proven 19 Dec 2026 (admin toggle Enabled, DCR
 OAuth, tools/list = 4 tools). Still NOT proven and not claimed: real
