@@ -16,6 +16,7 @@ import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from '
 import { scopeFingerprint } from './core/engine.js';
 import { buildModules } from './core/modules.js';
 import { semanticDemoValidation } from './core/semantic-validator.js';
+import { buildAttestationRecord } from './core/attestation.js';
 import { randomUUID } from 'node:crypto';
 import { consumeEvidenceNonces } from './nonce-store.js';
 import { trustKey, validateEnrollment, isTrustAdmin } from './core/trust.js';
@@ -361,5 +362,20 @@ resolver.define('monitor', async ({ context }) => {
     out.push({ recordId: id, coverage: r.coverage, recovery: r.recovery, overall: r.overall });
   }
   return { monitored: out };
+});
+resolver.define('attestation', async ({ payload, context }) => {
+  // Emits the unsigned Recovery Attestation Record for the current check.
+  // Signing is done outside Forge by the verifier (sign-attestation.mjs);
+  // private keys are never stored in Forge KVS.
+  const r = await actionCheck(payload || {}, context);
+  if (r.error) return r;
+  const principal = actionPrincipalOf(payload || {}, context) || principalOf(context);
+  const attestation = buildAttestationRecord({
+    record: { id: payload?.recordId || DEFAULT_RECORD_ID, siteId: r.tenantId },
+    result: r, receiptHash: r.receiptHash,
+    verifier: { identity: principal || 'authenticated examiner', role: 'examiner' },
+    issuedAt: nowIso() });
+  return { attestation,
+    note: 'Unsigned examination record. Sign outside Forge with connector/sign-attestation.mjs; verify independently with connector/verify-evidence.mjs. Not a guarantee of recovery.' };
 });
 export const handler = resolver.getDefinitions();

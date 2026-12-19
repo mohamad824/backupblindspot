@@ -40,9 +40,34 @@ export function verifyEvidenceIndependent(ev, publicKeyBase64Der, now = Date.now
     siteId: ev.payload.siteId, checkedAt: ev.checkedAt, expiresAt: ev.expiresAt };
 }
 
+// Independent attestation verification (same no-engine-import rule).
+export function verifyAttestationIndependent(rec, publicKeyBase64Der, now = Date.now()) {
+  const fail = reason => ({ ok: false, reason });
+  if (!rec || rec.schema !== 'backupblindspot.attestation/v1')
+    return fail('not a BackupBlindspot attestation record');
+  const { signature, attestationHash, ...body } = rec;
+  if (!attestationHash || sha256(canonical(body)) !== attestationHash)
+    return fail('attestation hash mismatch (tampered)');
+  const expires = Date.parse(rec.expiresAt); const issued = Date.parse(rec.issuedAt);
+  if (!Number.isFinite(expires) || !Number.isFinite(issued)) return fail('attestation timestamps invalid');
+  if (issued > now + 5 * 60 * 1000) return fail('attestation future-dated');
+  if (expires <= now) return fail('attestation expired');
+  if (!signature?.value || signature.alg !== 'ed25519') return fail('unsigned attestation record');
+  try {
+    const key = createPublicKey({ key: Buffer.from(publicKeyBase64Der, 'base64'), format: 'der', type: 'spki' });
+    const { signature: _s, ...unsigned } = rec;
+    if (!verify(null, Buffer.from(canonical(unsigned)), key, Buffer.from(signature.value, 'base64')))
+      return fail('Ed25519 signature invalid');
+  } catch (e) { return fail(`verification error: ${e.message}`); }
+  return { ok: true, recordId: rec.recordId, coverage: rec.coverage, recovery: rec.recovery,
+    issuedAt: rec.issuedAt, expiresAt: rec.expiresAt, verifier: rec.verifier };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
   const ev = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-  const result = verifyEvidenceIndependent(ev, process.argv[3]);
+  const result = ev.schema === 'backupblindspot.attestation/v1'
+    ? verifyAttestationIndependent(ev, process.argv[3])
+    : verifyEvidenceIndependent(ev, process.argv[3]);
   console.log(JSON.stringify(result, null, 2));
   process.exit(result.ok ? 0 : 1);
 }

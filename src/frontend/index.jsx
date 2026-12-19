@@ -27,6 +27,7 @@ const App = () => {
   const [moduleKey, setModuleKey] = useState('');
   const [result, setResult] = useState(null);
   const [chain, setChain] = useState(null);
+  const [attestation, setAttestation] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { view.getContext().then(c => setModuleKey(c.moduleKey || '')); }, []);
   const run = async (key, payload) => { setBusy(true);
@@ -80,6 +81,12 @@ const App = () => {
           <Button isDisabled={busy} onClick={async () => setChain(await invoke('verifyChain', { recordId: 'BB-DEMO-JUDGE' }))}>
             Verify receipt chain
           </Button>
+          <Button isDisabled={busy} onClick={async () => setAttestation(await invoke('attestation', {}))}>
+            Recovery Attestation Record (unsigned, sign outside Forge)
+          </Button>
+          {attestation?.attestation && <Text>Attestation {attestation.attestation.coverage} / {attestation.attestation.recovery},
+            issued {attestation.attestation.issuedAt}, expires {attestation.attestation.expiresAt},
+            hash {String(attestation.attestation.attestationHash).slice(0, 16)}… — {attestation.note}</Text>}
           {chain && (chain.count !== undefined || chain.error) &&
             <Text>Receipt chain {chain.ok ? 'VERIFIED (integrity only — not source truth)' : 'NOT VERIFIED'}: {chain.count ?? 0} receipt(s){chain.error ? ` — ${chain.error}` : ''}{chain.seededDemoReceipt ? ' (first labelled DEMO-SCENARIO receipt written and read back)' : ''}</Text>}
         </Stack>
