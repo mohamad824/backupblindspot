@@ -394,3 +394,17 @@
 - Tetap belum terbukti: restore vendor/Atlassian nyata (akses di atas),
   validasi organisasi lain, first scheduled drift execution, sustained
   use. Belum submit.
+
+## Anti-vacuous-pass round (19 Dec 2026 22:30 WIB, 132/132, production v3.11.0)
+- Access recheck: ATLASSIAN_*/FORGE_*/JIRA_*/CONFLUENCE_* absent, forge
+  whoami + headless install NOT_LOGGED_IN. Real vendor/Atlassian restore
+  NOT PROVEN; fresh clean-site install not performed (needs operator
+  Forge login + own clean Jira+Confluence site; exact commands in
+  docs/RESTORE-EVIDENCE.md).
+- Gap found + closed: semantic gate accepted checkedCount 0 (vacuous
+  pass). Engine + Node verifier + Python verifier now enforce
+  checkedCount floors vs restored counts and complete 5-collection
+  semantic counts reconciled to countsAfter; 2 new adversarial tests,
+  suite 132/132. Committed evidence verdicts unchanged; fresh synthetic
+  drill 22:32 WIB ok:true both verifiers (synthetic, not vendor).
+  Engine floor in repo pending next deploy; production still v3.11.0.

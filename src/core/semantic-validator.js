@@ -111,15 +111,39 @@ export function validateSemanticRestore(bundle = {}) {
 // enough. The semantic detail must be present, complete (every required
 // check), actually checked, and passing with zero violations. A payload
 // that asserts ok=true while a check failed or was skipped is rejected.
+// Anti-vacuous-pass: every check's checkedCount must cover the restored
+// counts it claims to have validated (a signed payload asserting 120
+// restored issues with checkedCount 0 validated nothing), and the counts
+// themselves must be complete for all five collections.
+export function semanticCheckedCountFloors(counts) {
+  const c = counts || {};
+  const keys = ['projects', 'spaces', 'issues', 'pages', 'attachments'];
+  if (!keys.every(k => Number.isSafeInteger(c[k]) && c[k] >= 0)) return null;
+  if (c.projects + c.spaces <= 0) return null;
+  return {
+    issue_project_refs: c.issues,
+    page_space_refs: c.pages,
+    attachment_issue_refs: c.attachments,
+    project_permission_refs: c.projects,
+    project_workflow_refs: c.projects,
+    issue_status_refs: c.issues,
+    // Older harness versions excluded attachments from this sum; the floor
+    // is the four keyed collections, still far above a vacuous 0.
+    metadata_completeness: c.projects + c.spaces + c.issues + c.pages,
+    duplicate_keys: c.projects + c.spaces + c.issues + c.pages,
+  };
+}
 export function semanticValidationOk(validation) {
   const s = validation?.semantic;
   if (!s || s.ok !== true || !Array.isArray(s.checks)) return false;
   if (s.violationCount !== 0) return false;
+  const floors = semanticCheckedCountFloors(s.counts);
+  if (!floors) return false;
   const byId = Object.fromEntries(s.checks.map(c => [c.id, c]));
   return SEMANTIC_CHECK_IDS.every(id => {
     const c = byId[id];
     return c && c.checked === true && c.pass === true && c.violationCount === 0 &&
-      Number.isSafeInteger(c.checkedCount) && c.checkedCount >= 0 &&
+      Number.isSafeInteger(c.checkedCount) && c.checkedCount >= floors[id] &&
       Array.isArray(c.violations) && c.violations.length === 0;
   }) && s.checks.length === SEMANTIC_CHECK_IDS.length;
 }

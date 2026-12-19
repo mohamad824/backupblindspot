@@ -16,7 +16,7 @@ the claims without trusting us, and states exactly what result would count.
    npm ci && npm test && npm run check:docs
    ```
 
-   Expected: `npm test` reports 130/130 passing; `npm run check:docs`
+   Expected: `npm test` reports 132/132 passing; `npm run check:docs`
    prints `{"ok": true, "problems": [], "version": "3.11.0",
    "testClaim": "130", "screenshots": 3}` (pretty-printed).
 

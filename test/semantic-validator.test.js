@@ -69,3 +69,24 @@ test('engine: proven-by-drill still RECOVERABLE; semantic-orphan demo drops verd
   assert.notEqual(orphan.recovery, 'RECOVERABLE');
   assert.ok(orphan.failedRules.includes('drill_contents_validated'));
 });
+
+test('semantic adversarial: vacuous checkedCount below restored counts rejected', () => {
+  const r = validateSemanticRestore(good());
+  // Claims restored content but checked nothing: pass=true is a lie.
+  const vacuous = structuredClone(r);
+  for (const c of vacuous.checks) c.checkedCount = 0;
+  assert.equal(semanticValidationOk({ semantic: vacuous }), false);
+  // One under-checked relation is enough to fail closed.
+  const under = structuredClone(r);
+  under.checks.find(c => c.id === 'issue_project_refs').checkedCount = 0;
+  assert.equal(semanticValidationOk({ semantic: under }), false);
+  // Inflated counts with honest small checkedCounts also fail.
+  const inflated = structuredClone(r);
+  inflated.counts.issues = 120;
+  assert.equal(semanticValidationOk({ semantic: inflated }), false);
+  // Incomplete counts (missing collections) never validate.
+  const partial = structuredClone(r);
+  delete partial.counts.attachments;
+  assert.equal(semanticValidationOk({ semantic: partial }), false);
+  assert.equal(semanticValidationOk({ semantic: r }), true);
+});

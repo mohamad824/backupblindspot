@@ -9,7 +9,7 @@ import { runRestoreDrill, inventoryBundle, findBundleRoot, assertSafeZipEntries 
 import { verifyEvidenceIndependent } from '../connector/verify-evidence.mjs';
 import { buildSignedEvidence, completenessFor, generateConnectorKeyPair } from '../src/core/signed-evidence.js';
 import { verifySignedEvidence } from '../src/core/engine.js';
-import { semanticDemoValidation } from '../src/core/semantic-validator.js';
+import { semanticDemoValidation, semanticValidationOk } from '../src/core/semantic-validator.js';
 
 function makeBundle() {
   const dir = mkdtempSync(join(tmpdir(), 'bb-bundle-'));
@@ -169,4 +169,40 @@ test('zip-slip variants rejected; ambiguous bundle root fails closed', () => {
   }
   assert.equal(findBundleRoot(root), root);
   assert.equal(inventoryBundle(root).counts.projects, 0);
+});
+
+test('vacuous semantic pass: checkedCount 0 fails engine contents gate + both verifiers', () => {
+  const { publicKey, privateKey } = generateConnectorKeyPair();
+  const now = new Date().toISOString();
+  const semantic = semanticDemoValidation();
+  for (const c of semantic.checks) c.checkedCount = 0;
+  const item = { restoreId: 'd-vacuous', target: 'empty sandbox', completedAt: now,
+    measuredRtoHours: 0.01, measuredRpoHours: 0.01, scopeFingerprint: 'abc',
+    countsAfter: { projects: 2, spaces: 2, issues: 2, pages: 1, attachments: 1 },
+    validation: { countsMatch: true, samplesMatch: true, attachmentsMatch: true,
+      attachmentsChecked: true, permissionsChecked: true, semantic } };
+  const ev = buildSignedEvidence({ connectorId: 'drill-conn', kind: 'drill',
+    source: 'export-bundle restore drill harness', checkedAt: now,
+    siteId: 'tenant-1', recordId: 'BB-LIVE-CHECK', items: [item],
+    completeness: completenessFor([item], 'manifest recount+rehash', 'bundle', now, 'op'),
+    privateKey });
+  const record = { id: 'BB-LIVE-CHECK', siteId: 'tenant-1' };
+  const ctx = { tenantId: 'tenant-1', trustedConnectors: { 'drill-conn':
+    { publicKey, kinds: ['drill'], siteId: 'tenant-1', status: 'approved', approvedBy: 'admin' } } };
+  // Signature layer: authentic evidence. Contents layer: vacuous, never
+  // RECOVERABLE-grade; both independent verifiers reject it outright.
+  assert.equal(verifySignedEvidence(ev, record, 'drill', Date.now(), ctx).ok, true);
+  assert.equal(semanticValidationOk(item.validation), false);
+  const node = verifyEvidenceIndependent(ev, publicKey);
+  assert.equal(node.ok, false);
+  assert.match(node.reason, /vacuous pass/);
+  const evFile = join(mkdtempSync(join(tmpdir(), 'bb-ev-')), 'evidence.json');
+  writeFileSync(evFile, JSON.stringify(ev));
+  let py;
+  try {
+    py = JSON.parse(execFileSync('python3',
+      ['connector/verify-evidence.py', evFile, publicKey], { encoding: 'utf8' }));
+  } catch (e) { py = JSON.parse(e.stdout); }
+  assert.equal(py.ok, false);
+  assert.match(py.reason, /vacuous pass/);
 });

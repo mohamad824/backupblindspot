@@ -6,7 +6,7 @@ claims, how it is wired, what was actually observed live, and what is
 `docs/CONNECTORS.md`, `docs/RESTORE-EVIDENCE.md`,
 `docs/EXTERNAL-VALIDATION.md`. App ID (manifest.yml):
 `f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.11.0 /
-development v3.7.0, policy v5, 23 rules, 13 modules, tests 130/130.
+development v3.7.0, policy v5, 23 rules, 13 modules, tests 132/132.
 
 ## Surfaces declared in manifest.yml
 
@@ -74,11 +74,11 @@ connector evidence, never claimed live.
 
 ## Re-verified without a browser (19 Dec 2026 evening)
 
-- `npm test` → **130/130 pass** (engine verdicts, adversarial evidence,
+- `npm test` → **132/132 pass** (engine verdicts, adversarial evidence,
   receipt concurrency/fork/orphan, nonce anti-replay, Rovo principal,
   semantic validator, attestation key binding, drift alert kinds,
   dependency-graph scope reconciliation, live-tenant snapshot).
-- `npm run check:docs` → `ok:true` (version 3.11.0, test claim 130,
+- `npm run check:docs` → `ok:true` (version 3.11.0, test claim 132,
   3 distinct screenshots; guards this file's key claims too).
 - MCP endpoint live and OAuth-protected: unauthenticated
   `POST https://mcp.atlassian.com/forge/f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`

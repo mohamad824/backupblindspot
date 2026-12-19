@@ -128,3 +128,34 @@ created. With (a), an operator proves it as follows:
 6. Until one of those exists: verdicts stay fail-closed
    (UNVERIFIED / RECOVERY NOT PROVEN), and other-organization validation
    remains unproven. See docs/EXTERNAL-VALIDATION.md.
+
+## Recheck + anti-vacuous-pass hardening (19 Dec 2026 22:30 WIB)
+
+Access re-checked 22:30 WIB: `ATLASSIAN_*`, `FORGE_*`, `JIRA_*`,
+`CONFLUENCE_*` operator credentials all absent; no vendor account/export;
+`forge whoami` and headless `forge install --non-interactive` both return
+`[NOT_LOGGED_IN]`. Real vendor/Atlassian restore remains **NOT PROVEN**,
+and a fresh clean-site installation was **not** performed: it needs an
+operator with (a) Forge login (`FORGE_EMAIL` + `FORGE_API_TOKEN`, or
+interactive `forge login`) and (b) a clean Atlassian site where they are
+admin with Jira + Confluence, then
+`forge install -e production -s <site>.atlassian.net -p jira --confirm-scopes --non-interactive`
+(and `-p confluence`). Creating that site is an account signup only the
+account owner can do; none was fabricated here.
+
+Hardening shipped in repo (tests 132/132): the semantic gate previously
+accepted `checkedCount: 0` on every check — a signed drill could claim
+120 restored issues while validating none of them (vacuous pass). Engine
+gate (`semanticValidationOk`), Node verifier and Python verifier now all
+require each check's `checkedCount` to cover the restored counts it
+claims (issue/page/attachment/permission/workflow/status floors, plus
+metadata/duplicate floors over the four keyed collections) and require
+complete semantic counts for all five collections reconciled against
+`countsAfter`. Committed evidence verdicts unchanged (v2 `ok:true` both
+verifiers; v1 + live-tenant snapshot `ok:false` fail-closed). Fresh
+synthetic drill rerun 22:32 WIB (ephemeral key, private key deleted):
+23 files, 8/5/120/40/10, semantic ok, both verifiers `ok:true`,
+origin `synthetic`, `productionEvidence:false` — pipeline proof only.
+Production remains v3.11.0; the engine-side floor is in repo pending the
+next operator deploy, the stricter independent verifiers are effective
+immediately for anyone checking evidence.

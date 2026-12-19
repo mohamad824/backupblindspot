@@ -340,9 +340,26 @@ def policy_check(ev, now_ms):
                 return isinstance(v, int) and not isinstance(v, bool) and v >= 0 \
                     and (k not in ca or (isinstance(ca[k], (int, float))
                          and not isinstance(ca[k], bool) and v >= ca[k]))
-            if not (_count_ok("projects") and _count_ok("spaces")) \
+            if not all(_count_ok(k) for k in
+                       ("projects", "spaces", "issues", "pages", "attachments")) \
                     or sc.get("projects", 0) + sc.get("spaces", 0) <= 0:
                 return "semantic counts do not reconcile with drill counts"
+            # Anti-vacuous-pass: checkedCount must cover the restored counts
+            # the check claims to have validated. Same floors as engine gate.
+            floors = {"issue_project_refs": sc["issues"],
+                      "page_space_refs": sc["pages"],
+                      "attachment_issue_refs": sc["attachments"],
+                      "project_permission_refs": sc["projects"],
+                      "project_workflow_refs": sc["projects"],
+                      "issue_status_refs": sc["issues"],
+                      "metadata_completeness": sc["projects"] + sc["spaces"]
+                      + sc["issues"] + sc["pages"],
+                      "duplicate_keys": sc["projects"] + sc["spaces"]
+                      + sc["issues"] + sc["pages"]}
+            for cid in SEMANTIC_CHECK_IDS:
+                if by_id[cid]["checkedCount"] < floors[cid]:
+                    return (f"semantic check {cid} checkedCount below "
+                            "restored counts (vacuous pass)")
         def _hours(v):
             return isinstance(v, (int, float)) and not isinstance(v, bool) \
                 and v == v and abs(v) != float("inf") and v >= 0

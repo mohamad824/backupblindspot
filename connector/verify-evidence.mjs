@@ -254,10 +254,22 @@ export function policyCheck(ev, nowMs) {
       }
       const sc = isDict(s.counts) ? s.counts : {};
       const ca = isDict(first.countsAfter) ? first.countsAfter : {};
-      if (!['projects', 'spaces'].every(k => Number.isSafeInteger(sc[k]) && sc[k] >= 0 &&
+      if (!['projects', 'spaces', 'issues', 'pages', 'attachments'].every(k =>
+          Number.isSafeInteger(sc[k]) && sc[k] >= 0 &&
           (ca[k] === undefined || (typeof ca[k] === 'number' && sc[k] >= ca[k]))) ||
           sc.projects + sc.spaces <= 0)
         return 'semantic counts do not reconcile with drill counts';
+      // Anti-vacuous-pass: checkedCount must cover the restored counts the
+      // check claims to have validated (120 restored issues checked 0 times
+      // proves nothing). Same floors as the engine gate.
+      const floors = { issue_project_refs: sc.issues, page_space_refs: sc.pages,
+        attachment_issue_refs: sc.attachments, project_permission_refs: sc.projects,
+        project_workflow_refs: sc.projects, issue_status_refs: sc.issues,
+        metadata_completeness: sc.projects + sc.spaces + sc.issues + sc.pages,
+        duplicate_keys: sc.projects + sc.spaces + sc.issues + sc.pages };
+      for (const cid of SEMANTIC_CHECK_IDS)
+        if (byId.get(cid).checkedCount < floors[cid])
+          return `semantic check ${cid} checkedCount below restored counts (vacuous pass)`;
     }
     const hours = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
     if (!hours(first.measuredRtoHours) || !hours(first.measuredRpoHours))
