@@ -250,10 +250,15 @@ Deviations / surprises / bugs found: <…>
 
 ## Never send secrets
 
-A validation report must never contain: connector **private** keys,
-HMAC secrets, Atlassian/vendor API tokens, passwords, session cookies,
-signed installation links, or customer content (issue/page bodies,
-attachment binaries, personal data). Only the public key (base64 DER or
+A validation report must never contain any of:
+
+- connector **private** keys or HMAC signing material;
+- Atlassian or vendor API tokens;
+- passwords or session cookies;
+- signed installation links;
+- customer content (issue/page bodies, attachment binaries, personal data).
+
+Only the public key (base64 DER or
 its SHA-256 fingerprint), the signed evidence JSON after reviewing its
 payload, verifier output, hashes, and aggregate counts are shareable.
 Note the evidence payload contains `siteId` (tenant binding) inside the
