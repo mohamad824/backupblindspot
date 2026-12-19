@@ -274,3 +274,25 @@
   production v3.9.0 live masih wording lama sampai deploy minor
   berikutnya. Guard check:docs diperluas agar ketiga cacat ini
   gagal CI bila berulang. Tes 121/121. Belum submit.
+
+## Audit pra-submit 19 Dec 2026 malam (video publik, belum submit)
+- Demo video v3 kini publik di YouTube (4:20, di bawah batas 5 menit):
+  https://youtu.be/WkrM4BC6R7s — menggantikan status "video HELD /
+  lokal belum upload" di catatan historis di atas.
+- Re-verifikasi audit ini: tes 121/121 lolos, `npm run check:docs` ok
+  (version 3.9.0, testClaim 121, 3 screenshots distinct). Forge lint
+  tidak bisa dijalankan ulang di lingkungan audit ini (CLI belum login,
+  NOT_LOGGED_IN); lint bersih terakhir tercatat saat deploy production
+  v3.9.0 — tidak diklaim ulang dari audit ini.
+- CI GitHub terakhir sebelum audit ini: Independent Audit Pipeline run
+  50491241221 success (commit ebcb66a). Repo publik, branch main bersih
+  sinkron origin sebelum perubahan sinkronisasi audit ini.
+- Kategori Apps for Software Teams, bonus yang diklaim Best Agents -
+  Rovo saja (satu submission maks satu Grand + satu Bonus; MCP dan
+  Teamwork Graph ada di app dan dijelaskan, bukan bonus terpisah).
+  App ID di manifest cocok dengan draft submission; installation link
+  bertanda tangan ada di draft (tidak dicetak di repo/laporan, tidak
+  digenerate ulang), wajib re-click tepat sebelum submit.
+- Masih belum terbukti dan tidak diklaim: restore vendor/Atlassian
+  nyata, validasi organisasi lain, first scheduled drift execution,
+  sustained use. Belum submit Devpost per audit ini.

@@ -1,7 +1,8 @@
 # Independent Audit Report
 
 Pipeline (.github/workflows/audit.yml): fresh npm ci, full test suite,
-Gitleaks, OSV-Scanner, Semgrep, CodeQL on push/PR.
+check:docs, Gitleaks, OSV-Scanner, Trivy, Semgrep, zizmor, actionlint,
+CodeQL, OWASP ZAP baseline on push/PR.
 
 Current state 19 Dec 2026: policy v5, 23 rules, 13 modules, **121/121 tests**
 pass locally (re-verified 19 Dec 2026 before this sync). Production v3.9.0 /
@@ -41,9 +42,10 @@ graph runbook node. Screenshots are three distinct demo states.
 Authenticated external MCP proven 19 Dec 2026 (admin toggle Enabled, DCR
 OAuth, tools/list = 4 tools). Still NOT proven and not claimed: real
 vendor/Atlassian restore, other-organization validation, first scheduled
-drift execution observed. Not submitted. CI status on GitHub is the
-public evidence; latest run before this sync: 50487044300 success
-(commit 5961ed7).
+drift execution observed. Demo video public (4:20):
+https://youtu.be/WkrM4BC6R7s. Not yet submitted as of the 19 Dec 2026
+pre-submit audit. CI status on GitHub is the public evidence; latest
+run before this sync: 50491241221 success (commit ebcb66a).
 
 ## Round 3 (19 Dec 2026, audited commit 0740847)
 
