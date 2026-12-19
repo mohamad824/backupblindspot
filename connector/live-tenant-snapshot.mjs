@@ -76,9 +76,43 @@ export async function fetchLiveTenantInventory({ baseUrl, email, token, fetchFn 
     cursor = next;
     if (page === 99) throw new Error('incomplete inventory: spaces pagination cap reached');
   }
+  // Registries (permission schemes / workflows / statuses) + per-project
+  // permission-scheme association, via official Jira REST APIs. Each read
+  // is independent: a failure leaves that registry ABSENT (semantic check
+  // checked=false, fail closed) and is named in registryFailures — never
+  // replaced with invented entries. Workflow-per-project association has
+  // no single official read for all project types, so project records do
+  // not claim a workflow here; the workflow registry alone does not pass
+  // project_workflow_refs without per-project references.
+  const registryFailures = [];
+  const tryRegistry = async (name, path, extract) => {
+    try { const rows = extract(await get(path));
+      if (!Array.isArray(rows)) throw new Error('shape unexpected');
+      return rows;
+    } catch (e) { registryFailures.push(`${name}: ${e.message}`); return null; }
+  };
+  const permissionSchemes = await tryRegistry('permissionSchemes',
+    '/rest/api/3/permissionscheme', j => j.permissionSchemes?.map(s => ({ key: String(s.id), name: s.name })));
+  const statuses = await tryRegistry('statuses',
+    '/rest/api/3/status', j => Array.isArray(j) ? j.map(s => ({ key: String(s.id), name: s.name })) : null);
+  const workflows = await tryRegistry('workflows',
+    '/rest/api/3/workflow/search?maxResults=100',
+    j => j.values?.map(w => ({ key: w.id?.entityId || w.name, name: w.name })));
+  const projectRecords = [];
+  for (const key of [...new Set(projects)]) {
+    const rec = { key };
+    try { const scheme = await get(`/rest/api/3/project/${encodeURIComponent(key)}/permissionscheme`);
+      if (scheme?.id != null) rec.permissionScheme = String(scheme.id);
+    } catch (e) { registryFailures.push(`project ${key} permissionScheme: ${e.message}`); }
+    projectRecords.push(rec);
+  }
   return { site: baseUrl, capturedAt: new Date().toISOString(),
     projects: [...new Set(projects)], spaces: [...new Set(spaces)],
-    captureMethod: 'official Jira project search + Confluence v2 spaces APIs (operator credentials)' };
+    projectRecords,
+    registries: { permissionSchemes, workflows, statuses },
+    registryFailures,
+    captureMethod: 'official Jira project search + Confluence v2 spaces + ' +
+      'Jira permission-scheme/status/workflow registry APIs (operator credentials)' };
 }
 
 const keyList = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x) : null;
@@ -98,9 +132,35 @@ export function normalizeInventory(inv) {
     throw new Error('duplicate project keys in inventory input');
   if (spaces && new Set(spaces).size !== spaces.length)
     throw new Error('duplicate space keys in inventory input');
+  // Optional richer capture: projectRecords [{key, permissionScheme?,
+  // workflow?}] and registries {permissionSchemes, workflows, statuses}
+  // (arrays of {key|name} or null when not captured). Records must match
+  // the project keys exactly; a registry present but empty is a capture
+  // failure, not proof — both are rejected rather than silently trusted.
+  let projectRecords = null;
+  if (inv.projectRecords != null) {
+    if (!Array.isArray(inv.projectRecords) || !projects ||
+        inv.projectRecords.length !== projects.length ||
+        inv.projectRecords.some((r, i) => r?.key !== projects[i]))
+      throw new Error('projectRecords must match project keys exactly, in order');
+    projectRecords = inv.projectRecords.map(r => ({ key: r.key,
+      ...(r.permissionScheme ? { permissionScheme: String(r.permissionScheme) } : {}),
+      ...(r.workflow ? { workflow: String(r.workflow) } : {}) }));
+  }
+  const registries = { permissionSchemes: null, workflows: null, statuses: null };
+  for (const name of Object.keys(registries)) {
+    const rows = inv.registries?.[name];
+    if (rows == null) continue;
+    if (!Array.isArray(rows) || rows.length === 0 ||
+        rows.some(r => !(r?.key || r?.name)))
+      throw new Error(`registry ${name} must be a non-empty array of {key|name} or null`);
+    registries[name] = rows.map(r => ({ ...(r.key ? { key: String(r.key) } : {}),
+      ...(r.name ? { name: String(r.name) } : {}) }));
+  }
   return { site: inv.site || null, capturedAt: inv.capturedAt || null,
     captureMethod: inv.captureMethod || 'operator-captured live inventory',
-    projects, spaces, projectCount, spaceCount,
+    projects, spaces, projectCount, spaceCount, projectRecords, registries,
+    registryFailures: Array.isArray(inv.registryFailures) ? inv.registryFailures : [],
     keysCaptured: Boolean(projects && spaces) };
 }
 
@@ -114,20 +174,30 @@ export function buildSnapshotBundle(inv, bundleDir) {
     : Array.from({ length: count }, (_, i) => ({
         placeholder: true, ordinal: i + 1,
         note: `${kind} key not captured in this run; count proven by live check, key never invented` }));
+  const registriesCaptured = Object.fromEntries(
+    Object.entries(n.registries).map(([k, v]) => [k, v !== null]));
   const files = {
-    'projects.json': records(n.projects, n.projectCount, 'project'),
+    'projects.json': n.projectRecords || records(n.projects, n.projectCount, 'project'),
     'spaces.json': records(n.spaces, n.spaceCount, 'space'),
     // An inventory snapshot carries scope, not contents. Empty collections
     // are stated, not hidden; semantic checks over them check zero items.
     'issues.json': [], 'pages.json': [], 'attachments.json': [],
+    // Registry files are written ONLY when actually captured; an absent
+    // file keeps that semantic check checked=false (fail closed).
+    ...(n.registries.permissionSchemes
+      ? { 'permission-schemes.json': n.registries.permissionSchemes } : {}),
+    ...(n.registries.workflows ? { 'workflows.json': n.registries.workflows } : {}),
+    ...(n.registries.statuses ? { 'statuses.json': n.registries.statuses } : {}),
     'export.json': {
       source: SNAPSHOT_SOURCE, exportedAt: n.capturedAt || new Date().toISOString(),
       site: n.site, captureMethod: n.captureMethod, keysCaptured: n.keysCaptured,
       counts: { projects: n.projectCount, spaces: n.spaceCount },
       contentsIncluded: false,
-      registriesIncluded: false,
-      note: 'permission-scheme/workflow/status registries were not captured; ' +
-        'semantic registry checks report checked=false and fail closed',
+      registriesIncluded: registriesCaptured,
+      registryFailures: n.registryFailures,
+      note: 'registries not captured stay absent: their semantic checks ' +
+        'report checked=false and fail closed; captured registries prove ' +
+        'configuration scope only, never issue/page content recovery',
     },
   };
   for (const [name, data] of Object.entries(files))
@@ -158,7 +228,11 @@ export function runLiveTenantSnapshot({ inventory, bundleDir, targetDir, archive
     validation: drill.validation,
     countsBefore: drill.countsBefore, countsAfter: drill.countsAfter,
     bundleProvenance: { ...origin, bundleFiles: drill.countsBefore.files,
-      keysCaptured: n.keysCaptured, site: n.site, capturedAt: n.capturedAt,
+      keysCaptured: n.keysCaptured,
+      registriesCaptured: Object.fromEntries(
+        Object.entries(n.registries).map(([k, v]) => [k, v !== null])),
+      registryFailures: n.registryFailures,
+      site: n.site, capturedAt: n.capturedAt,
       captureMethod: n.captureMethod,
       manifestSha256: createHash('sha256').update(JSON.stringify(drill.countsBefore)).digest('hex') },
   };

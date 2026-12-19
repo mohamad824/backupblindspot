@@ -84,3 +84,56 @@ test('fetchLiveTenantInventory paginates exhaustively and fails closed', async (
   await assert.rejects(fetchLiveTenantInventory({ baseUrl: 'https://x.atlassian.net',
     email: '', token: '', fetchFn }), /operator-supplied/);
 });
+
+test('keys + captured registries: semantic scope checks pass, still not production evidence', () => {
+  const ev = runLiveTenantSnapshot({ ...dirs(), siteId: 'tenant-1',
+    inventory: { site: 'example.atlassian.net', capturedAt: new Date().toISOString(),
+      projects: ['KAN', 'OPS'], spaces: ['ENG'],
+      projectRecords: [
+        { key: 'KAN', permissionScheme: '10000', workflow: 'Software Simplified' },
+        { key: 'OPS', permissionScheme: '10000', workflow: 'Software Simplified' }],
+      registries: {
+        permissionSchemes: [{ key: '10000', name: 'Default' }],
+        workflows: [{ key: 'wf-1', name: 'Software Simplified' }],
+        statuses: [{ key: '1', name: 'To Do' }] } } });
+  const item = ev.items[0];
+  // Scope/configuration referential integrity is genuinely checked and passes;
+  // contents are empty collections, stated as such. Origin guard still keeps
+  // productionEvidence=false: scope proof is never recovery proof.
+  assert.equal(item.validation.semantic.ok, true);
+  assert.equal(item.bundleProvenance.productionEvidence, false);
+  assert.deepEqual(item.bundleProvenance.registriesCaptured,
+    { permissionSchemes: true, workflows: true, statuses: true });
+});
+
+test('registry capture failure stays absent and fails closed, named in provenance', async () => {
+  const pages = {
+    '/rest/api/3/project/search?startAt=0&maxResults=50': { values: [{ key: 'KAN' }], total: 1 },
+    '/wiki/api/v2/spaces?limit=50': { results: [{ key: 'ENG' }], _links: {} },
+    '/rest/api/3/permissionscheme': { permissionSchemes: [{ id: 10000, name: 'Default' }] },
+    '/rest/api/3/project/KAN/permissionscheme': { id: 10000, name: 'Default' },
+  };
+  const fetchFn = async url => { const path = url.replace('https://x.atlassian.net', '');
+    return pages[path] ? { ok: true, json: async () => pages[path] }
+      : { ok: false, status: 403, json: async () => ({}) }; };
+  const inv = await fetchLiveTenantInventory({ baseUrl: 'https://x.atlassian.net',
+    email: 'a@b.c', token: 't', fetchFn });
+  assert.equal(inv.registries.permissionSchemes.length, 1);
+  assert.equal(inv.registries.statuses, null);
+  assert.equal(inv.registries.workflows, null);
+  assert.ok(inv.registryFailures.some(f => f.startsWith('statuses:')));
+  assert.equal(inv.projectRecords[0].permissionScheme, '10000');
+  const ev = runLiveTenantSnapshot({ ...dirs(), siteId: 'tenant-1', inventory: inv });
+  const item = ev.items[0];
+  assert.equal(item.validation.semantic.ok, false);
+  const wf = item.validation.semantic.checks.find(c => c.id === 'project_workflow_refs');
+  assert.equal(wf.checked, false);
+  assert.ok(item.bundleProvenance.registryFailures.length >= 2);
+});
+
+test('normalizeInventory rejects mismatched projectRecords and empty registries', () => {
+  assert.throws(() => normalizeInventory({ projects: ['A'], spaces: [],
+    projectRecords: [{ key: 'B' }] }), /match project keys/);
+  assert.throws(() => normalizeInventory({ projects: ['A'], spaces: [],
+    registries: { statuses: [] } }), /non-empty/);
+});

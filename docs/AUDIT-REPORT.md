@@ -3,7 +3,7 @@
 Pipeline (.github/workflows/audit.yml): fresh npm ci, full test suite,
 Gitleaks, OSV-Scanner, Semgrep, CodeQL on push/PR.
 
-Current state 19 Dec 2026: policy v5, 23 rules, 13 modules, **118/118 tests**
+Current state 19 Dec 2026: policy v5, 23 rules, 13 modules, **121/121 tests**
 pass locally (re-verified 19 Dec 2026 before this sync). Production v3.9.0 /
 development v3.7.0 (minor only, no new scopes/modules; installation link
 unaffected, re-click before submit).
@@ -57,4 +57,4 @@ RTO/RPO types, dependency nonce, temporal consistency, canonical JSON /
 base64, attestation consistency, calendar timestamps. Verifier parity
 403 cases: 0 decision / 0 reason mismatches. fast-check 9/10 properties
 (1 over-strict, documented); Stryker pre-fix baseline 72.80%. Tests
-118/118, production v3.9.0 / development v3.7.0 minor only.
+121/121, production v3.9.0 / development v3.7.0 minor only.

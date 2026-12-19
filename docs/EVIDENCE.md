@@ -234,3 +234,23 @@
   held — not uploaded, not submitted.
 - Deploy 19 Dec 2026: lint clean, development v3.7.0 + production v3.9.0
   (minor only, no new scopes/modules), 4 installations Up-to-date.
+
+## Restore-evidence boundary + registry capture (19 Dec 2026 malam)
+- Akses dicek ulang: Forge tanpa Backup Management API; tidak ada
+  kredensial vendor, tidak ada API token operator, tidak ada entitlement
+  Atlassian Backup and Restore terbukti — restore vendor/Atlassian nyata
+  tidak bisa dijalankan/diklaim dari lingkungan ini. Batas + runbook
+  operator: docs/RESTORE-EVIDENCE.md (sumber limit Atlassian resmi:
+  backup 30 hari, target kosong, app data Marketplace tidak dibackup).
+- Re-verifikasi malam ini: drill-evidence-v2 ok:true di kedua verifier
+  independen; live-tenant-snapshot ok:false fail-closed (sesuai desain);
+  drill-evidence v1 kini ok:false di bawah policy semantik sekarang
+  (superseded v2, jangan dikutip sebagai bukti lolos).
+- Rerun segar drill sintetis 19:24 WIB: 23 file, counts sebelum=sesudah
+  (8/5/120/40/10), semantic ok, kedua verifier ok:true, kunci efemeral
+  dibuang; origin synthetic, productionEvidence=false.
+- Harness live-tenant-snapshot diperluas (code-only, production tetap
+  v3.9.0, tanpa deploy): capture registry permission-scheme/workflow/
+  status + asosiasi permission scheme per proyek via API resmi bila
+  kredensial operator ada; kegagalan registry = absen + fail-closed +
+  dinamai di provenance, tak pernah diinvent. Tes 121/121.
