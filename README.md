@@ -1,0 +1,45 @@
+# BackupBlindspot
+
+**Your backup succeeded. What did it leave behind?**
+
+Independent Backup Coverage & Recovery Readiness Verification for Atlassian.
+Codegeist 2026 — Apps for Software Teams.
+
+Not a backup app. Not a restore tool. Not a monitoring dashboard.
+**Backup success is not recovery proof.**
+
+## Five questions
+1. What is actually backed up?
+2. What was left behind?
+3. What has no recovery dependency?
+4. What has been restore-tested?
+5. What cannot be proven yet?
+
+## Two separate verdict machines
+- **Backup Coverage Intelligence:** COVERED / PARTIAL / UNCOVERED / UNVERIFIED
+- **Recovery Readiness Verdict:** RECOVERABLE / PARTIAL / BLOCKED / UNVERIFIED / STALE-DRILL
+
+Coverage never automatically means recoverable. A green backup with no drill
+verdicts **COVERED — RECOVERY NOT PROVEN**.
+
+## Proof ladder
+0 no evidence → UNVERIFIED · 1 manual metadata → NOT PROVEN ·
+2 signed backup metadata → coverage only · 3 signed restore executed ·
+4 contents validated · 5 fresh drill + unchanged scope → RECOVERABLE.
+Metadata alone never yields RECOVERABLE.
+
+## How it works
+Live Jira/Confluence inventory (official APIs) + scope fingerprint detects
+drift. Forge cannot access Atlassian Backup Management APIs or list installed
+Marketplace apps, so backup/app-data/drill status arrives only as signed
+(Ed25519/HMAC) connector evidence with completeness attestation. Atlassian
+Backup and Restore does not support Marketplace app data, backups expire
+after 30 days, incomplete backups lose data, restore needs an empty target —
+those documented limits are first-class blindspots here.
+Rovo agent, skill, and MCP share four actions over one deterministic engine;
+Teamwork Graph links owner team/goal. Receipts are hash-chained (integrity,
+not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
+
+## Run
+`npm ci && npm test` — see docs/EVIDENCE.md, docs/CONNECTORS.md,
+docs/AUDIT-REPORT.md. Forge: `forge deploy`, `forge install`.

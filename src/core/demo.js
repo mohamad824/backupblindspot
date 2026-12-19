@@ -1,0 +1,58 @@
+// Judge Demo Mode. Every scenario is labelled DEMO-SCENARIO; signed evidence
+// comes from an ephemeral demo connector key and is never a real vendor/IdP.
+import { CRITICAL_SURFACES, scopeFingerprint } from './engine.js';
+import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from './signed-evidence.js';
+
+export const DEMO_ID = 'BB-DEMO-JUDGE';
+export const DEMO_INVENTORY = { status: 'ok', projects: ['KAN', 'OPS'], spaces: ['FIN', 'ENG'],
+  note: 'DEMO-SCENARIO inventory' };
+export const DEMO_GRAPH = { status: 'ok', teams: ['Platform Team'], goals: ['Recoverable Atlassian (DEMO-1)'],
+  note: 'DEMO-SCENARIO graph' };
+
+export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
+  const checkedAt = now.toISOString();
+  const { publicKey, privateKey } = generateConnectorKeyPair();
+  const surfaces = CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true }));
+  const fingerprint = scopeFingerprint({ projects: DEMO_INVENTORY.projects,
+    spaces: DEMO_INVENTORY.spaces, surfaces: CRITICAL_SURFACES });
+  const items = CRITICAL_SURFACES.map(surface => ({ surface, status: 'covered' }));
+  if (scenario === 'marketplace-uncovered')
+    items.find(i => i.surface === 'marketplaceAppData').status = 'uncovered';
+  if (scenario === 'partial-coverage') {
+    items.find(i => i.surface === 'automation').status = 'partial';
+    items.find(i => i.surface === 'assets').status = 'unverified';
+  }
+  const backup = { backupId: 'demo-backup-1', status: scenario === 'incomplete-backup' ? 'incomplete' : 'complete',
+    createdAt: new Date(now - 3600e3).toISOString(),
+    expiresAt: new Date(now.getTime() + (scenario === 'expired-backup' ? -3600e3 : 29 * 864e5)).toISOString() };
+  const coverageEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'coverage',
+    source: 'demo-reference-connector (labelled demo, not a real backup vendor)', checkedAt,
+    siteId: 'demo-site', items, backup,
+    completeness: completenessFor(items, 'demo inventory', 'all critical surfaces', checkedAt, 'demo'),
+    privateKey });
+  if (scenario === 'forged-evidence') coverageEvidence.payload.items[0].status = 'covered-forged';
+  if (scenario === 'metadata-only') delete coverageEvidence.signature;
+
+  const drillAgeDays = scenario === 'stale-drill' ? 120 : 10;
+  const drillAt = new Date(now - drillAgeDays * 864e5).toISOString();
+  const drillItems = [{ restoreId: 'demo-restore-1', target: 'empty sandbox (demo)',
+    completedAt: drillAt, measuredRtoHours: 3, measuredRpoHours: 12,
+    scopeFingerprint: scenario === 'scope-drift' ? 'drifted-fingerprint' : fingerprint,
+    validation: { countsMatch: true, samplesMatch: true, attachmentsChecked: true,
+      permissionsChecked: scenario !== 'unvalidated-restore' } }];
+  const drillEvidence = ['proven-by-drill', 'scope-drift', 'stale-drill', 'unvalidated-restore'].includes(scenario)
+    ? buildSignedEvidence({ connectorId: 'demo-connector', kind: 'drill',
+      source: 'demo-reference-connector (labelled demo, not a real restore)', checkedAt,
+      siteId: 'demo-site', items: drillItems,
+      completeness: completenessFor(drillItems, 'demo drill', 'restore drill', checkedAt, 'demo'),
+      privateKey }) : null;
+
+  return { id: DEMO_ID, siteId: 'demo-site', surfaces, rpoHours: 24, rtoHours: 8,
+    connectors: { 'demo-connector': { publicKey, kinds: ['coverage', 'drill'] } },
+    dependencies: { restoreTarget: scenario === 'dependency-blocked' ? 'blocked' : 'ready',
+      identityAdmin: 'ready', appsAutomation: 'ready', runbookOwner: 'ready' },
+    coverageEvidence, drillEvidence, demo: true };
+}
+export const DEMO_SCENARIOS = ['covered-not-proven', 'marketplace-uncovered', 'partial-coverage',
+  'dependency-blocked', 'proven-by-drill', 'scope-drift', 'stale-drill', 'forged-evidence',
+  'metadata-only', 'incomplete-backup', 'expired-backup', 'unvalidated-restore'];
