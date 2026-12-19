@@ -7,7 +7,8 @@
   completeness itemCount.
 - Judge Demo scenarios labelled DEMO-SCENARIO in UI and receipt.
 - Tests + audit CI: see AUDIT-REPORT.md. MCP endpoint is OAuth-protected;
-  authenticated external tools/list is not claimed unless verified live.
+  authenticated external tools/list verified live 19 Dec 2026 (see final
+  entry below).
 
 ## Progress 19 Dec 2026
 - App registered f972ab98-d394-4a4d-8b8b-2ac83a7b32a3, lint clean, deployed
@@ -95,3 +96,15 @@
   parameter + scope subset matching the manifest, then tools/list.
   Consent step needs browser; not claimed until tools/list returns.
   Video still HELD by Zul.
+- 19 Dec 2026 MCP sync (supersedes every "tools/list not proven" note
+  above): root cause of the empty consent site picker was the per-
+  installation admin toggle — "Expose tools to MCP-compatible apps" is
+  off by default and consent only lists sites where it is on. Toggle
+  Enabled for the production installation (one-atlas-h3p9x, Jira +
+  Confluence, single setting). Authenticated external MCP then proven
+  via Dynamic Client Registration (DCR) OAuth: initialize + tools/list
+  returned exactly the 4 manifest tools — check_backup_coverage,
+  explain_blindspot, list_uncovered_surfaces, request_restore_drill.
+  No token/code recorded here or in the repo. Still NOT proven: real
+  vendor/Atlassian restore, other-organization user validation. Video
+  still HELD by Zul; not submitted.
