@@ -10,6 +10,7 @@ export function checkConsistency(root = process.cwd()) {
   const readme = read('README.md'); const audit = read('docs/AUDIT-REPORT.md');
   const connectors = read('docs/CONNECTORS.md');
   const manifest = read('manifest.yml'); const index = read('src/index.js');
+  const integration = read('docs/ATLASSIAN-INTEGRATION.md');
   const frontend = read('src/frontend/index.jsx');
   const problems = [];
   if (!readme.includes(`production v${pkg.version}`)) problems.push(`README production version != package ${pkg.version}`);
@@ -61,6 +62,18 @@ export function checkConsistency(root = process.cwd()) {
     problems.push('AUDIT-REPORT round-3 section mixes in current test claim');
   if (round3.includes(`v${pkg.version}`))
     problems.push('AUDIT-REPORT round-3 section mixes in current version');
+  // Integration proof matrix must keep its key proven/not-proven claims.
+  for (const claim of ['25 Jira projects, 12 Confluence spaces',
+      'tools/list` = exactly 4 tools', 'check_backup_coverage',
+      'explain_blindspot', 'list_uncovered_surfaces',
+      'request_restore_drill', 'Teamwork Graph', 'Receipt chain VERIFIED',
+      'Semantic Restore Validator', 'Recovery Attestation Record',
+      'Evidence Drift Monitor', 'Real vendor/Atlassian restore',
+      'productionEvidence=false', `production v${pkg.version}`])
+    if (!integration.includes(claim))
+      problems.push(`ATLASSIAN-INTEGRATION missing claim: ${claim}`);
+  if (!readme.includes('docs/ATLASSIAN-INTEGRATION.md'))
+    problems.push('README does not link docs/ATLASSIAN-INTEGRATION.md');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

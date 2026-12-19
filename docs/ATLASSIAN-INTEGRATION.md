@@ -1,0 +1,155 @@
+# Atlassian integration — proof matrix (19 Dec 2026)
+
+One page for a judge/verifier: every Atlassian surface BackupBlindspot
+claims, how it is wired, what was actually observed live, and what is
+**not** proven. Detail and history: `docs/EVIDENCE.md`,
+`docs/CONNECTORS.md`, `docs/RESTORE-EVIDENCE.md`,
+`docs/EXTERNAL-VALIDATION.md`. App ID (manifest.yml):
+`f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.9.0 /
+development v3.7.0, policy v5, 23 rules, 13 modules, tests 121/121.
+
+## Surfaces declared in manifest.yml
+
+| Surface | Module | Wiring |
+|---|---|---|
+| Jira global page + issue panel | `jira:globalPage`, `jira:issuePanel` | UI Kit (`src/frontend/index.jsx`) → Forge resolver (`src/index.js`) |
+| Rovo agent | `rovo:agent` (`backupblindspot-agent`) | 4 actions, conversation starters, prompt forbids inventing backup status |
+| Rovo skill | `rovo:skill` (`skills/backup-coverage/SKILL.md`) | Same 4 tools; no recordId → default live check, never ask for an id first |
+| External MCP | `rovo:mcp` (`backupblindspot-mcp`) | Same 4 actions as MCP tools (below) |
+| Drift monitor | `scheduledTrigger` (daily) | `index.scheduledDriftMonitor`, asApp inventory + Teamwork Graph |
+| Actions | `action` × 4 | `check_backup_coverage`, `explain_blindspot`, `list_uncovered_surfaces` (GET), `request_restore_drill` (CREATE — requests only: remediation issue when `projectKey` is given, otherwise a Jira comment on `issueKey`; never runs backup/restore) |
+
+Scopes (15): `read:chat:rovo`, `read:jira-work`, `write:jira-work`,
+Confluence content/space/page/search reads, `storage:app`, and Teamwork
+Graph reads (`read:graph:user:atlassian`, `read:graph:team:atlassian`,
+`read:graph:issue:jira`, `read:graph:page:confluence`,
+`read:graph:goal:atlassian`). No egress to non-Atlassian hosts is
+declared; Forge cannot read Atlassian Backup Management and cannot list
+installed Marketplace apps — those surfaces arrive only as signed
+connector evidence, never claimed live.
+
+## Proven live (observed 19 Dec 2026, production installation)
+
+- **Live inventory — 25 Jira projects, 12 Confluence spaces** on
+  one-atlas-h3p9x.atlassian.net, read in the production UI via official
+  APIs (`src/inventory.js`: Jira `/rest/api/3/project/search` exhaustive
+  pagination; Confluence `/wiki/api/v2/spaces` cursor pagination, v1
+  fallback). Incomplete pagination fails closed (`partial`/`unavailable`,
+  never `ok`). With no signed evidence the verdict was honestly
+  **Coverage UNVERIFIED / Recovery UNVERIFIED** — inventory alone never
+  yields COVERED, let alone RECOVERABLE. The same 25/12 counts are the
+  input of the committed live-tenant snapshot drill
+  (`docs/live-tenant-snapshot/`).
+- **Rovo agent live**: answered “Are we actually recoverable?” by calling
+  `check_backup_coverage` (default `BB-LIVE-CHECK` live site check) and
+  reporting UNVERIFIED / UNVERIFIED, coverage ≠ recoverable, metadata is
+  not proof. Action principal is read from
+  `context.principal.accountId`, never from model-supplied inputs.
+- **Authenticated external MCP `tools/list` = exactly 4 tools**:
+  `check_backup_coverage`, `explain_blindspot`,
+  `list_uncovered_surfaces`, `request_restore_drill`. Root cause of the
+  earlier empty consent site picker: the per-installation admin toggle
+  “Expose tools to MCP-compatible apps” is off by default; it was
+  Enabled for the production installation (Jira + Confluence, single
+  setting), then OAuth via Dynamic Client Registration (DCR) succeeded
+  and `initialize` + `tools/list` returned the 4 manifest tools. No
+  token/code is recorded in this repo.
+- **Receipt chain VERIFIED (integrity only)**: 1 receipt at the v3.1
+  live check, 2 receipts at the v3.3 UI check. Hash-chained, atomic
+  child-claim append with read-back verification (`src/receipt-store.js`);
+  an empty chain is NOT verified. A receipt proves integrity/order of
+  checks, not source truth.
+- **Teamwork Graph**: `src/teamwork-graph.js` queries
+  `atlassianUserInTeams` + `atlassianUserGoalsAndProjects` via
+  `api.asUser().requestTeamworkGraph` (asApp in the scheduled monitor),
+  with an echo field and edge-shape validation; unreadable graph
+  fail-closes the `graph_owner_linked` rule instead of guessing an
+  owner. Owner team/goal context is returned in every Rovo/MCP result
+  as `graphContext`.
+- **Distribution**: Sharing with anyone; installation link regenerated
+  and click-tested (Get BackupBlindspot / By M Zul, Jira + Confluence,
+  Get app not clicked). The signed link lives only in the submission
+  draft, never in this public repo. Terms of Service URL saved in the
+  Developer Console distribution controls (persisted after reload).
+
+## Re-verified without a browser (19 Dec 2026 evening)
+
+- `npm test` → **121/121 pass** (engine verdicts, adversarial evidence,
+  receipt concurrency/fork/orphan, nonce anti-replay, Rovo principal,
+  semantic validator, attestation key binding, drift alert kinds,
+  dependency-graph scope reconciliation, live-tenant snapshot).
+- `npm run check:docs` → `ok:true` (version 3.9.0, test claim 121,
+  3 distinct screenshots; guards this file's key claims too).
+- MCP endpoint live and OAuth-protected: unauthenticated
+  `POST https://mcp.atlassian.com/forge/f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`
+  (`tools/list`) → **HTTP 401** `{"error":"invalid_token"}` with
+  `WWW-Authenticate` pointing at
+  `https://mcp.atlassian.com/.well-known/oauth-protected-resource/forge/f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`;
+  that metadata returns the resource URL, an Atlassian authorization
+  server, bearer-header method, and `scopes_supported` (Atlassian's
+  default set, broader than the manifest scopes — stated, not hidden).
+  Authenticated `tools/list` was proven earlier the same day (above);
+  it needs an OAuth consent step, so it is not re-run headlessly and
+  not re-claimed from the 401.
+- Independent evidence verifiers (Node + Python, no shared engine code):
+  `docs/drill-evidence-v2/` → `ok:true` in both;
+  `docs/live-tenant-snapshot/` → `ok:false`
+  “semantic restore validation not ok” in both (authentic signature,
+  recovery NOT proven — by design).
+- Static checks: `node --check` clean on all `src/`, `connector/`,
+  `test/` JS; manifest declares all modules above and the same 4 tool
+  keys across agent, skill, MCP, and action modules.
+- `forge lint` could **not** be re-run in this environment
+  (`NOT_LOGGED_IN`; no Forge credentials are kept here). Lint-clean was
+  last recorded at the production v3.9.0 deploy; it is not re-claimed
+  from this check.
+
+## Semantic validation, attestation, drift (in the engine, tested)
+
+- **Semantic Restore Validator** (`src/core/semantic-validator.js`):
+  per-check referential integrity (issue→project, page→space,
+  attachment→issue, permission-scheme/workflow/status registries,
+  metadata completeness, duplicate keys). Missing required references
+  are violations; absent registries/collections are `checked=false`
+  and fail closed; boolean-only claims are rejected.
+- **Recovery Attestation Record** (`src/core/attestation.js`,
+  `connector/sign-attestation.mjs`): portable examination record signed
+  outside Forge; verifier identity bound to keyId + SHA-256 key
+  fingerprint inside the signed body; wrong-key presentation rejected
+  by the engine and both independent verifiers. Evidence of an
+  examination, not a guarantee of recovery.
+- **Evidence Drift Monitor** (`src/core/drift-monitor.js`): per-kind
+  alerts with severity (verdict-downgrade / evidence-expired critical,
+  new-critical-failure / scope-drift high, evidence-expiring ≤7d
+  warning), per-kind dedupe, on demand and daily via
+  `scheduledTrigger`. **First scheduled execution not yet observed** —
+  trigger deployment is not observation of an execution.
+- **Signed dependency graph + reconciliation**: typed nodes, requires
+  edges, blocked/unverified propagation, cycle detection, topological
+  recovery order, declared scope reconciled exactly against live
+  inventory; RECOVERABLE requires live inventory, signed
+  coverage/dependency evidence, and the signed drill to agree.
+
+## Honestly NOT proven (not claimed anywhere)
+
+- **Real vendor/Atlassian restore**: no vendor account/credentials/export
+  and no Atlassian Backup and Restore entitlement/operator credentials
+  exist in this environment; Forge has no Backup Management API. The
+  drill evidence that exists is a labelled **synthetic** export drill
+  (v2, `ok:true`) and a **live-tenant inventory snapshot** drill
+  (25/12 counts, semantic fail-closed, `productionEvidence=false`).
+  Neither is a vendor/Atlassian restore; the bundle-origin guard
+  rejects relabelling either as one. Operator runbook:
+  `docs/RESTORE-EVIDENCE.md`.
+- Other-organization validation (protocol in
+  `docs/EXTERNAL-VALIDATION.md`).
+- First scheduled drift-monitor execution; sustained use (claimed only
+  after 7 distinct production-check days).
+- Backup/app-data status read live from Atlassian — impossible from
+  Forge today; signed connector evidence is the only path, and no real
+  vendor connector has been run for this submission.
+
+Backup success ≠ recovery proven. Coverage COVERED never automatically
+means RECOVERABLE; only a fresh signed restore drill with validated
+contents, met RTO/RPO, ready dependencies, reconciled scope, and
+unchanged scope fingerprint yields RECOVERABLE (proof 5/5).

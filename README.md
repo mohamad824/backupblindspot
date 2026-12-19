@@ -178,8 +178,11 @@ docs/screenshots/ holds three distinct demo-state captures (distinct
 hashes): COVERED/PARTIAL, COVERED/RECOVERABLE, and PARTIAL/UNVERIFIED.
 
 ## Run
-`npm ci && npm test` — see docs/EVIDENCE.md, docs/CONNECTORS.md,
-docs/AUDIT-REPORT.md. Forge: `forge deploy`, `forge install`.
+`npm ci && npm test` — see docs/ATLASSIAN-INTEGRATION.md (proof matrix:
+live inventory 25 projects / 12 spaces, Rovo, MCP tools/list 4 tools,
+Teamwork Graph, receipt, semantic/attestation/drift, vendor restore not
+proven), docs/EVIDENCE.md, docs/CONNECTORS.md, docs/AUDIT-REPORT.md.
+Forge: `forge deploy`, `forge install`.
 
 ## Demo utama (8 langkah, DEMO-SCENARIO terpisah dari live)
 1. Backup success hijau. 2. Marketplace app data blindspot. 3. Automation/config gap. 4. Dependency graph blocked/ready. 5. Missing restore proof. 6. Verdict PARTIAL/UNVERIFIED fail-closed. 7. Rovo remediation issue. 8. Receipt verify.

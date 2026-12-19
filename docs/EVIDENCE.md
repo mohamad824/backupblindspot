@@ -296,3 +296,33 @@
 - Masih belum terbukti dan tidak diklaim: restore vendor/Atlassian
   nyata, validasi organisasi lain, first scheduled drift execution,
   sustained use. Belum submit Devpost per audit ini.
+
+## Bukti integrasi Atlassian terkonsolidasi (19 Dec 2026 malam)
+- Baru: `docs/ATLASSIAN-INTEGRATION.md` — matriks bukti satu halaman
+  (surface manifest, proven live, re-verified headless, not proven),
+  dilink dari README dan dijaga `npm run check:docs`.
+- Re-verifikasi malam ini tanpa browser: tes 121/121 lolos,
+  `check:docs` ok, `node --check` bersih semua src/connector/test,
+  manifest konsisten (globalPage/issuePanel/rovo:agent/rovo:skill/
+  rovo:mcp/scheduledTrigger + 4 tool yang sama di agent/skill/MCP/
+  action, 15 scopes termasuk 5 Teamwork Graph read).
+- Endpoint MCP live: POST tanpa auth ke
+  `https://mcp.atlassian.com/forge/f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`
+  (`tools/list`) → HTTP 401 `invalid_token` + `WWW-Authenticate` ke
+  protected-resource metadata; metadata mengembalikan resource,
+  authorization server Atlassian, bearer header, `scopes_supported`
+  (set default Atlassian, lebih luas dari scope manifest — dinyatakan
+  apa adanya). Authenticated `tools/list` tepat 4 tools sudah terbukti
+  siang ini (toggle admin Enabled + OAuth DCR); tidak diulang headless
+  dan tidak diklaim ulang dari 401.
+- Bukti live yang didokumentasikan ulang: inventory 25 Jira projects /
+  12 Confluence spaces (UNVERIFIED/UNVERIFIED fail-closed), Rovo agent
+  menjawab via `check_backup_coverage`, receipt chain VERIFIED
+  (integrity only), Teamwork Graph owner context per hasil.
+- Verifier independen: drill-evidence-v2 `ok:true` (Node+Python),
+  live-tenant-snapshot `ok:false` semantic fail-closed (Node+Python).
+- `forge lint` tetap tidak bisa diulang di lingkungan ini
+  (NOT_LOGGED_IN); lint bersih terakhir saat deploy production v3.9.0.
+- Jujur belum terbukti: restore vendor/Atlassian nyata, validasi
+  organisasi lain, first scheduled drift execution, sustained use.
+  Belum submit.
