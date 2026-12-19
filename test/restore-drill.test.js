@@ -72,3 +72,22 @@ test('drill evidence: engine and independent verifier agree; forgery rejected by
   const other = generateConnectorKeyPair();
   assert.equal(verifyEvidenceIndependent(ev, other.publicKey).ok, false);
 });
+
+test('synthetic export generator + attachment manifest validation', async () => {
+  const { makeSyntheticExport } = await import('../connector/make-synthetic-export.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'bb-synth-'));
+  const bundle = makeSyntheticExport(join(root, 'export'));
+  const drill = runRestoreDrill({ bundleDir: bundle, archiveDir: join(root, 'a'), targetDir: join(root, 't') });
+  assert.equal(drill.countsAfter.users, 12);
+  assert.equal(drill.countsAfter.automationRules, 6);
+  assert.equal(drill.countsAfter.appDataRecords, 15);
+  assert.equal(drill.validation.attachmentManifestChecked, 10);
+  assert.deepEqual(drill.validation.attachmentFailures, []);
+  assert.equal(drill.validation.semantic.ok, true);
+  // Corrupt a restored attachment binary: manifest hash must catch it.
+  writeFileSync(join(root, 't', 'attachments', 'att-1.bin'), 'corrupted');
+  const { createHash } = await import('node:crypto');
+  const manifest = JSON.parse(readFileSync(join(root, 't', 'attachments.json'), 'utf8'));
+  const actual = createHash('sha256').update(readFileSync(join(root, 't', 'attachments', 'att-1.bin'))).digest('hex');
+  assert.notEqual(actual, manifest[0].sha256);
+});

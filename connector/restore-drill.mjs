@@ -18,7 +18,9 @@
 // Without BB_PRIVATE_KEY it still runs the drill and prints an unsigned
 // report (engine will verdict UNVERIFIED: unsigned is not proof).
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { buildSignedEvidence, completenessFor } from '../src/core/signed-evidence.js';
 import { validateSemanticRestore } from '../src/core/semantic-validator.js';
@@ -58,7 +60,8 @@ export function semanticBundle(dir) {
 }
 export function inventoryBundle(dir) {
   const files = walk(dir);
-  const counts = { files: files.length, projects: 0, spaces: 0, issues: 0, pages: 0, attachments: 0 };
+  const counts = { files: files.length, projects: 0, spaces: 0, issues: 0, pages: 0, attachments: 0,
+    users: 0, groups: 0, automationRules: 0, appDataRecords: 0 };
   const samples = [];
   for (const f of files) {
     if (f.endsWith('projects.json')) counts.projects = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
@@ -66,6 +69,10 @@ export function inventoryBundle(dir) {
     if (f.endsWith('issues.json')) counts.issues = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
     if (f.endsWith('pages.json')) counts.pages = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
     if (f.startsWith('attachments/')) counts.attachments++;
+    if (f.endsWith('users.json')) counts.users = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
+    if (f.endsWith('groups.json')) counts.groups = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
+    if (f.endsWith('automation-rules.json')) counts.automationRules = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
+    if (f.endsWith('app-data.json')) counts.appDataRecords = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
     samples.push({ path: f, sha256: sha256File(join(dir, f)), bytes: statSync(join(dir, f)).size });
   }
   return { counts, samples };
@@ -97,12 +104,30 @@ export function runRestoreDrill({ bundleDir, archiveDir, targetDir }) {
   const samplesMatch = mismatches.length === 0 && missing.length === 0 &&
     after.samples.length === manifest.files.length;
   const semantic = semanticBundle(targetDir);
+  // Attachment manifest: every declared attachment must exist in the restored
+  // target with matching bytes+sha256. A declared-but-missing/corrupt binary
+  // fails validation even when JSON counts match.
+  const attachmentManifest = readJsonArray(targetDir, 'attachments.json') || [];
+  const attachmentFailures = [];
+  for (const a of attachmentManifest) {
+    if (!a?.path || String(a.path).includes('..')) { attachmentFailures.push(`unsafe path ${a?.path}`); continue; }
+    const p = join(targetDir, a.path);
+    if (!existsSync(p)) { attachmentFailures.push(`missing ${a.path}`); continue; }
+    if (a.sha256 && sha256File(p) !== a.sha256) attachmentFailures.push(`hash mismatch ${a.path}`);
+    if (typeof a.bytes === 'number' && statSync(p).size !== a.bytes)
+      attachmentFailures.push(`size mismatch ${a.path}`);
+  }
+  let exportMeta = null;
+  try { exportMeta = JSON.parse(readFileSync(join(targetDir, 'export.json'), 'utf8')); } catch {}
   const completedAt = new Date().toISOString();
   return {
     startedAt: new Date(started).toISOString(), completedAt,
     measuredRtoHours: Math.max((Date.now() - started) / 3600000, 0.0001),
     countsBefore: before.counts, countsAfter: after.counts,
-    validation: { countsMatch, samplesMatch, attachmentsMatch: countsMatch && samplesMatch,
+    exportMeta,
+    validation: { countsMatch, samplesMatch,
+      attachmentsMatch: countsMatch && samplesMatch && attachmentFailures.length === 0,
+      attachmentManifestChecked: attachmentManifest.length, attachmentFailures,
       filesChecked: after.samples.length, mismatches, missing,
       attachmentsChecked: true,
       permissionsChecked: semantic.permissionsChecked, semantic },
@@ -114,7 +139,18 @@ function arg(name, fallback) {
   return i >= 0 ? process.argv[i + 1] : fallback;
 }
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
-  const bundleDir = arg('bundle'); const targetDir = arg('target');
+  let bundleDir = arg('bundle'); const targetDir = arg('target');
+  if (bundleDir?.endsWith('.zip')) {
+    // Real vendor/Atlassian exports arrive as archives. Reject zip-slip
+    // entries before extracting to a staging dir.
+    const entries = execFileSync('unzip', ['-Z1', bundleDir], { encoding: 'utf8' })
+      .split('\n').filter(Boolean);
+    if (entries.some(e => e.startsWith('/') || e.split('/').includes('..')))
+      throw new Error('zip bundle contains unsafe paths (zip-slip rejected)');
+    const staging = mkdtempSync(join(tmpdir(), 'bb-export-'));
+    execFileSync('unzip', ['-q', bundleDir, '-d', staging]);
+    bundleDir = staging;
+  }
   const siteId = arg('site-id'); const recordId = arg('record-id', 'BB-LIVE-CHECK');
   if (!bundleDir || !targetDir || !siteId)
     throw new Error('--bundle, --target and --site-id (tenant cloudId) are required');
@@ -125,7 +161,9 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     target: arg('target-label', 'empty sandbox target (local drill harness)'),
     completedAt: drill.completedAt,
     measuredRtoHours: Number(drill.measuredRtoHours.toFixed(4)),
-    measuredRpoHours: Number(arg('rpo-hours', '1')),
+    measuredRpoHours: drill.exportMeta?.exportedAt
+      ? Math.max((Date.now() - Date.parse(drill.exportMeta.exportedAt)) / 3600000, 0)
+      : Number(arg('rpo-hours', '1')),
     scopeFingerprint: arg('scope-fingerprint', null),
     validation: drill.validation,
     countsBefore: drill.countsBefore, countsAfter: drill.countsAfter,

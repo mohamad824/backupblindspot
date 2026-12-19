@@ -1,0 +1,152 @@
+{
+  "connectorId": "drill-harness-v2",
+  "kind": "drill",
+  "source": "synthetic export zip restore drill 19 Dec 2026 (labelled, not Atlassian/vendor restore)",
+  "checkedAt": "2026-12-19T08:31:17.929Z",
+  "recordId": "BB-LIVE-CHECK",
+  "nonce": "1797669077929-q1xlvo0bki",
+  "expiresAt": "2026-12-26T08:31:17.929Z",
+  "digest": "226b3249ad3ff0205214c6ecc7208872b5f679bc054fc1c46c4346f773fe26d6",
+  "payload": {
+    "siteId": "synthetic-tenant",
+    "items": [
+      {
+        "restoreId": "drill-1797669077928",
+        "target": "empty sandbox target (local drill harness)",
+        "completedAt": "2026-12-19T08:31:17.928Z",
+        "measuredRtoHours": 0.0001,
+        "measuredRpoHours": 0.00012444444444444444,
+        "scopeFingerprint": null,
+        "validation": {
+          "countsMatch": true,
+          "samplesMatch": true,
+          "attachmentsMatch": true,
+          "attachmentManifestChecked": 10,
+          "attachmentFailures": [],
+          "filesChecked": 23,
+          "mismatches": [],
+          "missing": [],
+          "attachmentsChecked": true,
+          "permissionsChecked": true,
+          "semantic": {
+            "ok": true,
+            "checks": [
+              {
+                "id": "issue_project_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 120,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "page_space_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 40,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "attachment_issue_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 10,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "project_permission_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 8,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "project_workflow_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 8,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "issue_status_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 120,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "metadata_completeness",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 173,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "duplicate_keys",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 173,
+                "violations": [],
+                "violationCount": 0
+              }
+            ],
+            "orphans": [],
+            "violationCount": 0,
+            "attachmentsChecked": true,
+            "permissionsChecked": true,
+            "counts": {
+              "projects": 8,
+              "spaces": 5,
+              "issues": 120,
+              "pages": 40,
+              "attachments": 10
+            }
+          }
+        },
+        "countsBefore": {
+          "files": 23,
+          "projects": 8,
+          "spaces": 5,
+          "issues": 120,
+          "pages": 40,
+          "attachments": 10,
+          "users": 12,
+          "groups": 3,
+          "automationRules": 6,
+          "appDataRecords": 15
+        },
+        "countsAfter": {
+          "files": 23,
+          "projects": 8,
+          "spaces": 5,
+          "issues": 120,
+          "pages": 40,
+          "attachments": 10,
+          "users": 12,
+          "groups": 3,
+          "automationRules": 6,
+          "appDataRecords": 15
+        }
+      }
+    ],
+    "completeness": {
+      "complete": true,
+      "method": "restore drill harness manifest recount+rehash",
+      "inventoryScope": "export bundle files",
+      "itemCount": 1,
+      "attestedAt": "2026-12-19T08:31:17.929Z",
+      "attestor": "drill operator"
+    }
+  },
+  "signature": {
+    "alg": "ed25519",
+    "keyId": null,
+    "value": "xIMG0tvsPMaAP7Dsh5TCVBtKEl1YIL1smqiuiWJjuzaBPBZyOAwK4TqV9PPe+K4GDSuqDGwmRiLdHjx4hqJWBQ=="
+  }
+}
