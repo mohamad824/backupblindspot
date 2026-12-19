@@ -436,3 +436,27 @@ clean murni, file ekspor bukan mekanisme restore, prioritas Low →
 berubah, indeks migrasi lag, permission/automation/app belum teruji.
 Restore vendor dan clean-site murni tetap NOT PROVEN. Detail:
 docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
+
+## Candidate-dependency inference (20 Dec 2026, 140/140, production v3.12.0)
+- Undeclared dependencies that leave traces in Forge-visible content are now
+  inferred as candidates: external/remote links, non-native Confluence
+  macros, app entity-property namespaces, webhook/automation targets, and
+  identity/database hints (host/name only; URL paths, queries and
+  credentials stripped). Live and scheduled checks scan bounded Jira issue
+  search + remote links + issue/project properties and Confluence page
+  storage using scopes already held (no new scopes, installation link
+  unaffected). Undeclared candidates downgrade `dependency_graph_ready`,
+  appear in UI/Rovo/MCP output, blindspots, remediation and the receipt;
+  a partial/unavailable scan fail-closes. Judge Demo scenario
+  `undeclared-dependency-candidate`: otherwise proven drill drops to
+  COVERED / PARTIAL with 3 candidates; clean-scan control stays RECOVERABLE.
+- Honest boundary: full auto-discovery remains impossible from Forge (no
+  API/scope enumerates installed Marketplace apps, IdP/SSO config, webhooks,
+  automation rules, external databases/APIs). Dependencies leaving no trace
+  in visible content are still missed; documentation links can over-report
+  (confidence + evidence carried for adjudication). Signed per-class
+  inventory attestation (08fd0f9) also shipped in this deploy.
+- Tests 140/140 (8 new candidate tests), forge lint clean, deployed
+  production v3.12.0 + development v3.8.0 20 Dec 2026, installations
+  Up-to-date. Live candidate scan on the real tenant not yet observed in
+  UI; inference proven by test suite + demo scenario.

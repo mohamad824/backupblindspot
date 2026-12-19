@@ -7,8 +7,9 @@ const Resolver = ResolverModule?.default ?? ResolverModule;
 const api = apiModule?.default ?? apiModule;
 import { kvs } from '@forge/kvs';
 import { evaluate, buildReceipt, verifyChain, CRITICAL_SURFACES, stripSecrets } from './core/engine.js';
-import { demoRecord, DEMO_ID, DEMO_INVENTORY, DEMO_GRAPH, DEMO_SCENARIOS } from './core/demo.js';
+import { demoRecord, demoCandidateScan, DEMO_ID, DEMO_INVENTORY, DEMO_GRAPH, DEMO_SCENARIOS } from './core/demo.js';
 import { fetchLiveInventory } from './inventory.js';
+import { fetchCandidateScan } from './candidate-scan.js';
 import { fetchOwnerContext, formatGraphContext } from './teamwork-graph.js';
 import { appendReceiptSerialized, loadReceiptChain } from './receipt-store.js';
 import { principalOf, actionPrincipalOf, authorizeRecord, authorizeRegistration } from './core/auth.js';
@@ -156,7 +157,14 @@ async function liveCtx(principal, tenantId = null) {
     requestJira: r => api.asUser().requestJira(r),
     requestConfluence: r => api.asApp().requestConfluence(r), route });
   const graph = await fetchOwnerContext((q, v) => api.asUser().requestTeamworkGraph(q, v), principal);
-  return { checkedAt: nowIso(), inventory: { ...inventory, tenantId }, graph, tenantId, source: 'live-inventory+signed-evidence' };
+  // Candidate scan: Forge-visible traces of undeclared dependencies, using
+  // scopes already held. Partial/unavailable fail-closes in the engine.
+  const candidateScan = await fetchCandidateScan({
+    requestJira: r => api.asUser().requestJira(r),
+    requestConfluence: r => api.asApp().requestConfluence(r), route,
+    projects: inventory.projects || [] });
+  return { checkedAt: nowIso(), inventory: { ...inventory, tenantId }, graph, tenantId,
+    candidateScan, source: 'live-inventory+signed-evidence' };
 }
 async function scheduledCtx(record, tenantId) {
   // Scheduled trigger has no user principal: read inventory and owner graph
@@ -167,8 +175,12 @@ async function scheduledCtx(record, tenantId) {
     requestConfluence: r => api.asApp().requestConfluence(r), route });
   const graph = await fetchOwnerContext(
     (q, v) => api.asApp().requestTeamworkGraph(q, v), record?.ownerAccountId);
+  const candidateScan = await fetchCandidateScan({
+    requestJira: r => api.asApp().requestJira(r),
+    requestConfluence: r => api.asApp().requestConfluence(r), route,
+    projects: inventory.projects || [] });
   return { checkedAt: nowIso(), inventory: { ...inventory, tenantId }, graph,
-    tenantId, source: 'scheduled-drift-monitor' };
+    tenantId, candidateScan, source: 'scheduled-drift-monitor' };
 }
 async function actionCheck(payload, context) {
   const principal = actionPrincipalOf(payload, context);
@@ -182,6 +194,7 @@ async function actionCheck(payload, context) {
   const auth = authorizeRecord(record, principal, 'inspect', tenantId);
   if (!auth.ok) return refused(auth.error);
   const ctx = demo ? { checkedAt: nowIso(), inventory: DEMO_INVENTORY, graph: DEMO_GRAPH,
+    candidateScan: demoCandidateScan('covered-not-proven'),
     tenantId: 'demo-site', source: 'demo-scenario', scenario: 'covered-not-proven' }
     : await liveCtx(principal, tenantId);
   return runCheck(record, ctx);
@@ -238,7 +251,21 @@ resolver.define('check', async ({ payload, context }) => actionCheck(payload, co
 resolver.define('demo', async ({ payload }) => {
   const scenario = DEMO_SCENARIOS.includes(payload?.scenario) ? payload.scenario : 'covered-not-proven';
   return runCheck(demoRecord(scenario), { checkedAt: nowIso(), inventory: DEMO_INVENTORY,
-    graph: DEMO_GRAPH, tenantId: 'demo-site', source: 'demo-scenario', scenario });
+    graph: DEMO_GRAPH, candidateScan: demoCandidateScan(scenario), tenantId: 'demo-site', source: 'demo-scenario', scenario });
+});
+// Candidate-dependency list API: Forge-visible traces of dependencies not
+// declared in signed evidence. Inference only — full auto-discovery of
+// installed apps / IdP configuration is impossible from Forge.
+resolver.define('candidateDependencies', async ({ context }) => {
+  const tenantId = tenantOf(context);
+  const principal = principalOf(context);
+  if (!principal) return refused('Forbidden: no trusted principal.');
+  const { record, error } = await ensureLiveRecord(principal, tenantId);
+  if (error) return refused(error);
+  const r = await runCheck(record, await liveCtx(principal, tenantId));
+  return { candidates: r.candidateDependencies || [], candidateScan: r.candidateScan || null,
+    coverage: r.coverage, recovery: r.recovery, receiptHash: r.receiptHash,
+    note: 'Candidates are inferred from Forge-visible traces and downgrade readiness until declared in signed dependency evidence or adjudicated as non-dependencies.' };
 });
 resolver.define('liveCheck', async ({ context }) => {
   const tenantId = tenantOf(context);
@@ -378,8 +405,8 @@ resolver.define('verifyChain', async ({ payload, context }) => {
     // A fresh install has no demo receipts yet: write one labelled
     // DEMO-SCENARIO receipt, then read the persisted chain back.
     await runCheck(demoRecord('covered-not-proven'), { checkedAt: nowIso(),
-      inventory: DEMO_INVENTORY, graph: DEMO_GRAPH, tenantId: 'demo-site',
-      source: 'demo-scenario', scenario: 'covered-not-proven' });
+      inventory: DEMO_INVENTORY, graph: DEMO_GRAPH, candidateScan: demoCandidateScan('covered-not-proven'),
+      tenantId: 'demo-site', source: 'demo-scenario', scenario: 'covered-not-proven' });
     chain = await loadChain(record.id);
     seededDemoReceipt = true;
   }

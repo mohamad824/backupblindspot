@@ -8,7 +8,7 @@ Atlassian restore that did not happen.
 
 | Path | Access available | Consequence |
 |---|---|---|
-| Forge app (production v3.11.0) | Live Jira/Confluence inventory APIs only (25 projects, 12 spaces proven in UI). Forge has **no Backup Management API** and cannot list installed Marketplace apps. | Backup/app-data/drill status can only arrive as signed connector evidence. |
+| Forge app (production v3.12.0) | Live Jira/Confluence inventory APIs only (25 projects, 12 spaces proven in UI). Forge has **no Backup Management API** and cannot list installed Marketplace apps. | Backup/app-data/drill status can only arrive as signed connector evidence. |
 | Atlassian Backup and Restore | Org-admin console feature (admin.atlassian.com → Data management → Backup and restore); **no operator API credentials** in this environment, no paid add-on entitlement proven. | A real Atlassian restore execution cannot be run or claimed from here. |
 | Vendor backup (Rewind/Revyz/HYCU/…) | **No vendor account, credentials, or export** exists. | A real vendor restore cannot be run or claimed. |
 | Operator API token (Jira/Confluence REST) | Not present in this environment (`ATLASSIAN_BASE_URL/EMAIL/API_TOKEN` unset); none was created. | Live-tenant snapshot harness runs its credentialled path only when an operator supplies them. |
@@ -58,7 +58,7 @@ and https://support.atlassian.com/organization-administration/docs/restore-produ
    `ok:false, semantic restore validation not ok`. Kept for audit trail,
    superseded by v2; it must not be cited as passing evidence.
 
-## Harness upgrades (19 Dec 2026; production v3.11.0)
+## Harness upgrades (19 Dec 2026; production v3.12.0)
 
 `connector/live-tenant-snapshot.mjs` now also captures, when operator
 credentials are supplied, the permission-scheme / workflow / status
@@ -143,7 +143,7 @@ admin with Jira + Confluence, then
 (and `-p confluence`). Creating that site is an account signup only the
 account owner can do; none was fabricated here.
 
-Hardening shipped in repo (tests 132/132): the semantic gate previously
+Hardening shipped in repo (tests 140/140): the semantic gate previously
 accepted `checkedCount: 0` on every check — a signed drill could claim
 120 restored issues while validating none of them (vacuous pass). Engine
 gate (`semanticValidationOk`), Node verifier and Python verifier now all
@@ -156,7 +156,7 @@ verifiers; v1 + live-tenant snapshot `ok:false` fail-closed). Fresh
 synthetic drill rerun 22:32 WIB (ephemeral key, private key deleted):
 23 files, 8/5/120/40/10, semantic ok, both verifiers `ok:true`,
 origin `synthetic`, `productionEvidence:false` — pipeline proof only.
-Production remains v3.11.0; the engine-side floor is in repo pending the
+Production remains v3.12.0; the engine-side floor is in repo pending the
 next operator deploy, the stricter independent verifiers are effective
 immediately for anyone checking evidence.
 

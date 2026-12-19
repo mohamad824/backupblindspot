@@ -28,6 +28,10 @@ export function buildModules(record, ctx, result) {
       ? 'Enable vendor backup/export for Marketplace app data and sign coverage evidence'
       : `Close ${g.status} coverage for ${g.surface} and re-sign evidence`,
     owner: ownerLabel }));
+  for (const c of (result.candidateDependencies || []).slice(0, 10))
+    remediation.push({ priority: remediation.length + 1, surface: c.id,
+      action: `Declare inferred candidate dependency ${c.label} (${c.type}, ${c.confidence} confidence) in signed dependency evidence with its restore status, or adjudicate it as a non-dependency`,
+      owner: ownerLabel });
   if (result.recovery !== 'RECOVERABLE') remediation.push({ priority: remediation.length + 1,
     surface: 'restore-drill', action: 'Run restore drill to empty sandbox, validate contents, sign drill evidence',
     owner: ownerLabel });
@@ -40,7 +44,7 @@ export function buildModules(record, ctx, result) {
     coverageMatrix: matrix,
     marketplaceScanner: { surface: 'marketplaceAppData',
       status: byKey.marketplaceAppData?.status || 'unverified',
-      note: 'Atlassian Backup and Restore does not support Marketplace app data; Forge cannot list installed apps, so vendor signed evidence is required.' },
+      note: 'Atlassian Backup and Restore does not support Marketplace app data; Forge cannot list installed apps, so vendor signed evidence is required. Non-native macros and app property namespaces in visible content are inferred as undeclared candidate dependencies.' },
     automationConfigGap: matrix.filter(m => ['automation', 'configuration', 'assets'].includes(m.surface)),
     dependencyGraph: result.dependencyGraph ? {
       signed: true, source: 'signed connector evidence (admin-enrolled trust; not auto-discovered)',
@@ -49,6 +53,7 @@ export function buildModules(record, ctx, result) {
       edges: result.dependencyGraph.edges.map(e => [e.from, e.to]),
       recoveryOrder: result.dependencyGraph.recoveryOrder,
       blockers: result.dependencyGraph.blockers, unverified: result.dependencyGraph.unverified,
+      candidates: result.candidateDependencies || [], candidateScan: result.candidateScan || null,
       states: dep } : {
       signed: false, source: 'no valid signed dependency graph — self-declared dependencies are not proof',
       nodes: [
@@ -62,6 +67,7 @@ export function buildModules(record, ctx, result) {
       edges: [['service', 'backup'], ['service', 'restoreTarget'], ['service', 'identityAdmin'],
         ['service', 'appsAutomation'], ['service', 'runbookOwner']],
       recoveryOrder: [], blockers: [], unverified: ['restoreTarget', 'identityAdmin', 'appsAutomation', 'runbookOwner'],
+      candidates: result.candidateDependencies || [], candidateScan: result.candidateScan || null,
       states: dep },
     recoveryFeasibility: { verdict: result.recovery, proofLevel: result.proofLevel,
       blockers: result.failedRules.filter(r => r.startsWith('dependency') || r.startsWith('drill') || r.startsWith('scope')) },

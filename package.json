@@ -1,6 +1,6 @@
 {
   "name": "backupblindspot",
-  "version": "3.11.0",
+  "version": "3.12.0",
   "private": true,
   "type": "module",
   "description": "BackupBlindspot \u2014 Your backup succeeded. What did it leave behind? (Codegeist 2026)",
@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/engine.test.js test/demo.test.js test/adversarial.test.js test/auth.test.js test/receipt-store.test.js test/inventory.test.js test/privacy.test.js test/index-import.test.js test/modules.test.js test/critical-fixes.test.js test/live-fixes.test.js test/rovo-receipt-persistence.test.js test/restore-drill.test.js test/semantic-validator.test.js test/attestation.test.js test/drift-monitor.test.js test/dependency-graph.test.js test/audit-fixes.test.js test/provenance-usage.test.js test/audit-round3.test.js test/property.test.js test/live-tenant-snapshot.test.js test/blindspot-case.test.js",
+    "test": "node --test test/engine.test.js test/demo.test.js test/adversarial.test.js test/auth.test.js test/receipt-store.test.js test/inventory.test.js test/privacy.test.js test/index-import.test.js test/modules.test.js test/critical-fixes.test.js test/live-fixes.test.js test/rovo-receipt-persistence.test.js test/restore-drill.test.js test/semantic-validator.test.js test/attestation.test.js test/drift-monitor.test.js test/dependency-graph.test.js test/audit-fixes.test.js test/provenance-usage.test.js test/audit-round3.test.js test/property.test.js test/live-tenant-snapshot.test.js test/blindspot-case.test.js test/candidate-dependencies.test.js",
     "check:docs": "node connector/check-consistency.mjs"
   },
   "dependencies": {

@@ -4,6 +4,7 @@ import { invoke, view } from '@forge/bridge';
 
 const SCENARIOS = [
   ['restore-succeeds-dependency-missing', '★ Start here: Restore OK, app/SSO/config missing → BLOCKED'],
+  ['undeclared-dependency-candidate', 'Undeclared candidate dependencies inferred → PARTIAL'],
   ['covered-not-proven', 'Backup green, no drill'],
   ['marketplace-uncovered', 'Marketplace data left behind'],
   ['partial-coverage', 'Partial + unknown surfaces'],
@@ -172,9 +173,11 @@ const App = () => {
               ))}
             </Stack>
             <Heading size="small">Recovery dependency graph (signed evidence)</Heading>
-            <Text>{result.modules.dependencyGraph.source}. Forge cannot auto-discover external
-              databases, IdPs, APIs or installed Marketplace apps; the graph arrives as signed
-              connector evidence and blocked/unverified status propagates through requires edges.</Text>
+            <Text>{result.modules.dependencyGraph.source}. Forge cannot fully auto-discover external
+              databases, IdPs, APIs or installed Marketplace apps (no enumeration API/scope);
+              the graph arrives as signed connector evidence, blocked/unverified status
+              propagates through requires edges, and undeclared candidates inferred from
+              visible traces downgrade readiness below.</Text>
             {result.modules.dependencyGraph.recoveryOrder?.length > 0 &&
               <Text>Recovery order: {result.modules.dependencyGraph.recoveryOrder.join(' → ')}</Text>}
             {result.modules.dependencyGraph.edges.map(([from, to]) => {
@@ -182,6 +185,23 @@ const App = () => {
               return <Text key={`${from}-${to}`}>{node(from)?.label} ({node(from)?.state})
                 {' → '}{node(to)?.label} ({node(to)?.state})</Text>;
             })}
+            <Heading size="small">Candidate dependencies (inferred, undeclared)</Heading>
+            <Text>Full auto-discovery is impossible from Forge: there is no API or scope to
+              enumerate installed Marketplace apps, IdP/SSO configuration, registered
+              webhooks, automation rules, or external databases/APIs. BackupBlindspot
+              instead infers CANDIDATES from traces visible in ordinary content —
+              external links, Jira remote links, non-native Confluence macros, app
+              entity-property namespaces, webhook/automation targets, identity/database
+              hints. Candidates are unverified until declared in signed dependency
+              evidence; finding none is not proof none exist.</Text>
+            <Text>Candidate scan: {result.candidateScan?.status || 'not-run'}
+              {result.candidateScan ? ` — ${result.candidateScan.scannedSignals} signal(s), ${result.candidateScan.matchedDeclared} matched declared node(s). ${result.candidateScan.note}` : ''}</Text>
+            {(result.candidateDependencies || []).length === 0
+              ? <Text>No undeclared candidate dependencies inferred from visible traces.</Text>
+              : result.candidateDependencies.map(c => (
+                <Text key={c.id}>⚠ {c.label} [{c.type}, {c.confidence} confidence, {c.occurrences} trace(s):
+                  {' '}{c.evidence.map(e => `${e.kind} via ${e.source} ×${e.count}`).join(', ')}]
+                  {' '}— undeclared, unverified; declare it in signed dependency evidence.</Text>))}
             <Heading size="small">13 modules</Heading>
             <Text>Inventory ({result.modules.inventory.status}): {result.modules.inventory.projects.length} Jira projects
               [{shortList(result.modules.inventory.projects)}], {result.modules.inventory.spaces.length} Confluence

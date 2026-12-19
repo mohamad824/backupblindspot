@@ -12,6 +12,7 @@ import { semanticValidationOk } from './semantic-validator.js';
 import { validateDependencyGraph, validateDependencyInventory,
   REQUIRED_DEPENDENCY_INVENTORY_CLASSES } from './dependency-graph.js';
 import { reconcileRecoveryEvidence, reconcileDependencyScope } from './reconciliation.js';
+import { inferCandidateDependencies } from './candidate-dependencies.js';
 export const COVERAGE_STATUSES = ['covered', 'partial', 'uncovered', 'unverified'];
 export const BACKUP_STATUSES = ['complete', 'incomplete', 'failed', 'expired'];
 export const CLOCK_SKEW_MS = 5 * 60 * 1000;
@@ -338,11 +339,42 @@ export function evaluate(record, ctx = {}) {
   add('dependency_evidence_signed', 'recovery', depEv.ok && depGraph?.ok,
     depEv.ok ? `signed dependency graph from ${depEv.audit.connectorId}: ${depGraph.nodes.length} typed nodes, per-class inventory attested (${REQUIRED_DEPENDENCY_INVENTORY_CLASSES.map(cls => `${cls}=${depGraph.nodes.filter(n => n.type === cls).length}`).join(', ')}), recovery order ${depGraph.recoveryOrder.join(' -> ')}`
       : `dependency graph evidence rejected: ${depEv.reason} — self-declared dependencies are not proof`);
-  add('dependency_graph_ready', 'recovery', depGraph?.serviceStatus === 'ready',
+  // Candidate dependencies inferred from Forge-visible traces (external
+  // links, remote links, non-native macros, app property namespaces,
+  // webhook/automation targets, identity/database hints). Full
+  // auto-discovery is impossible from Forge, but a trace of an undeclared
+  // app/IdP/API in visible content is a blindspot: it downgrades readiness
+  // until declared in signed evidence. A partial/unavailable scan cannot
+  // prove "none exist" either. No scan supplied (legacy/demo ctx) is
+  // disclosed as not-run; live paths always scan.
+  const candidateScanIn = ctx.candidateScan || null;
+  const candidateInference = candidateScanIn
+    ? inferCandidateDependencies(candidateScanIn.signals || [], depGraph?.nodes || [])
+    : { candidates: [], scannedSignals: 0, ignored: 0, matchedDeclared: 0, truncated: false,
+        note: 'candidate scan not run in this context; undeclared dependencies were not inferred' };
+  const candidates = candidateInference.candidates;
+  const candidateScan = { status: candidateScanIn?.status || 'not-run',
+    scanned: candidateScanIn?.scanned || null,
+    scannedSignals: candidateInference.scannedSignals,
+    matchedDeclared: candidateInference.matchedDeclared,
+    ignored: candidateInference.ignored, truncated: candidateInference.truncated,
+    note: candidateScanIn?.note || candidateInference.note,
+    inferenceNote: candidateInference.note };
+  const candidateGateOk = candidateScan.status === 'not-run' ||
+    (candidateScan.status === 'ok' && candidates.length === 0);
+  add('dependency_graph_ready', 'recovery',
+    depGraph?.serviceStatus === 'ready' && candidateGateOk,
     !depGraph ? 'no valid signed dependency graph'
-      : depGraph.serviceStatus === 'ready' ? 'every transitive recovery dependency ready; topological recovery order valid, no cycles'
-      : depGraph.blockers.length ? `recovery BLOCKED by dependency: ${depGraph.blockers.join(', ')} (propagated through requires edges)`
-      : `dependency unverified: ${depGraph.unverified.join(', ')}`);
+      : depGraph.serviceStatus !== 'ready'
+        ? depGraph.blockers.length ? `recovery BLOCKED by dependency: ${depGraph.blockers.join(', ')} (propagated through requires edges)`
+          : `dependency unverified: ${depGraph.unverified.join(', ')}`
+      : candidates.length
+        ? `signed graph ready, but ${candidates.length} UNDECLARED candidate dependenc${candidates.length === 1 ? 'y' : 'ies'} inferred from Forge-visible traces: ${candidates.map(c => `${c.id} (${c.type}, ${c.confidence})`).join(', ')} \u2014 declare in signed dependency evidence or adjudicate as non-dependency`
+      : candidateScan.status === 'partial' || candidateScan.status === 'unavailable'
+        ? `signed graph ready, but candidate-dependency scan ${candidateScan.status}: ${candidateScan.note} \u2014 absence of undeclared dependencies not proven`
+      : candidateScan.status === 'not-run'
+        ? 'every transitive recovery dependency ready; topological recovery order valid, no cycles (candidate scan not run in this context)'
+        : `every transitive recovery dependency ready and candidate scan found no undeclared dependencies (${candidateScan.scannedSignals} Forge-visible signals, ${candidateScan.matchedDeclared} matched declared nodes)`);
   const dep = depGraph ? { restoreTarget: depGraph.effective.restoreTarget,
     identityAdmin: depGraph.effective.identityAdmin,
     appsAutomation: depGraph.effective.appsAutomation,
@@ -444,7 +476,9 @@ export function evaluate(record, ctx = {}) {
   const depBlocked = [dep.restoreTarget, dep.identityAdmin, dep.appsAutomation, dep.runbookOwner].includes('blocked')
     || depGraph?.serviceStatus === 'blocked' || (depGraph?.blockers?.length > 0);
   const depUnknown = [dep.restoreTarget, dep.identityAdmin, dep.appsAutomation, dep.runbookOwner].some(v => v !== 'ready' && v !== 'blocked')
-    || !(graph.status === 'ok' || graph.status === 'empty');
+    || !(graph.status === 'ok' || graph.status === 'empty')
+    || candidates.length > 0
+    || candidateScan.status === 'partial' || candidateScan.status === 'unavailable';
   let recovery;
   if (!timeOk || !invOk) recovery = 'UNVERIFIED';
   else if (depBlocked) recovery = 'BLOCKED';
@@ -469,13 +503,18 @@ export function evaluate(record, ctx = {}) {
     failedRules: failed.map(r => r.id), fingerprint, tenantId,
     blindspots: [...uncovered.map(k => ({ surface: k, kind: 'uncovered' })),
       ...partial.map(k => ({ surface: k, kind: 'partial' })),
-      ...unknown.map(k => ({ surface: k, kind: 'unverified' }))],
+      ...unknown.map(k => ({ surface: k, kind: 'unverified' })),
+      ...candidates.map(c => ({ surface: c.id, kind: 'candidate-undeclared',
+        type: c.type, confidence: c.confidence, label: c.label }))],
+    candidateDependencies: candidates, candidateScan,
     audits: [cov.audit, drill.audit, depEv.audit].filter(Boolean), dependencyGraph: depGraph,
     reconciliation,
     answers: {
       backedUp: cov.ok ? covItems.filter(i => i.status === 'covered').map(i => i.surface) : [],
       leftBehind: [...uncovered, ...partial],
-      missingDependencies: Object.entries(dep).filter(([, v]) => v !== 'ready').map(([k, v]) => `${k}:${v || 'unverified'}`),
+      missingDependencies: [...Object.entries(dep).filter(([, v]) => v !== 'ready').map(([k, v]) => `${k}:${v || 'unverified'}`),
+        ...candidates.map(c => `${c.id}:unverified-undeclared`)],
+      undeclaredCandidates: candidates.map(c => `${c.id} (${c.type}, ${c.confidence} confidence, ${c.occurrences} trace(s))`),
       restoreTested: drill.ok && contentsOk ? [`drill ${drillItem.completedAt} RTO ${drillItem.measuredRtoHours}h RPO ${drillItem.measuredRpoHours}h`] : [],
       unproven: failed.map(r => r.id),
     } };
@@ -489,6 +528,9 @@ export function buildReceipt(record, ctx, result, prevHash) {
     overall: result.overall, proofLevel: result.proofLevel,
     passed: result.passed, total: result.total, failedRules: result.failedRules,
     fingerprint: result.fingerprint, blindspots: result.blindspots, audits: result.audits,
+    candidateDependencies: (result.candidateDependencies || []).map(c =>
+      ({ id: c.id, type: c.type, host: c.host, confidence: c.confidence, occurrences: c.occurrences })),
+    candidateScanStatus: result.candidateScan?.status || 'not-run',
     prevHash: prevHash || null };
   return { ...body, hash: sha256(canonical(body)) };
 }

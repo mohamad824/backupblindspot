@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluate, CRITICAL_SURFACES } from '../src/core/engine.js';
-import { demoRecord, DEMO_INVENTORY, DEMO_GRAPH, DEMO_SCENARIOS } from '../src/core/demo.js';
-const ctx = () => ({ checkedAt: new Date().toISOString(), inventory: DEMO_INVENTORY, graph: DEMO_GRAPH });
+import { demoRecord, demoCandidateScan, DEMO_INVENTORY, DEMO_GRAPH, DEMO_SCENARIOS } from '../src/core/demo.js';
+const ctx = scenario => ({ checkedAt: new Date().toISOString(), inventory: DEMO_INVENTORY, graph: DEMO_GRAPH, candidateScan: demoCandidateScan(scenario) });
 const neverRecoverable = (rec, label) =>
-  assert.notEqual(evaluate(rec, ctx()).recovery, 'RECOVERABLE', label);
+  assert.notEqual(evaluate(rec, ctx(label)).recovery, 'RECOVERABLE', label);
 
 test('every demo scenario except proven-by-drill is not RECOVERABLE', () => {
   for (const s of DEMO_SCENARIOS.filter(x => x !== 'proven-by-drill'))

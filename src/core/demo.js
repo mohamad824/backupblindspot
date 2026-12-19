@@ -10,6 +10,29 @@ export const DEMO_INVENTORY = { status: 'ok', projects: ['KAN', 'OPS'], spaces: 
   note: 'DEMO-SCENARIO inventory' };
 export const DEMO_GRAPH = { status: 'ok', teams: ['Platform Team'], goals: ['Recoverable Atlassian (DEMO-1)'],
   note: 'DEMO-SCENARIO graph' };
+// Candidate-dependency scan per scenario (labelled demo signals). The
+// undeclared-candidate scenario is otherwise proven-by-drill: signed graph
+// ready, drill validated \u2014 but Forge-visible traces (non-native macro,
+// Okta link, automation webhook target) reveal dependencies nobody
+// declared, so recovery must drop to PARTIAL, never RECOVERABLE.
+export function demoCandidateScan(scenario = 'covered-not-proven') {
+  if (scenario === 'undeclared-dependency-candidate')
+    return { status: 'ok', scanned: { issues: 12, remoteLinkIssues: 12, propertySets: 14, pages: 8 },
+      note: 'DEMO-SCENARIO candidate scan (labelled demo signals)',
+      signals: [
+        { kind: 'macro', name: 'asset-register-macro', source: 'confluence-page' },
+        { kind: 'external-url', url: 'https://acme.okta.com/admin', source: 'confluence-page' },
+        { kind: 'automation-web-request', url: 'https://hooks.example-vendor.io/restore-hook?token=demo-secret', source: 'automation-export' },
+        { kind: 'external-url', url: 'https://acme.atlassian.net/wiki/spaces/FIN', source: 'jira-issue' },
+        { kind: 'macro', name: 'toc', source: 'confluence-page' },
+      ] };
+  return { status: 'ok', scanned: { issues: 12, remoteLinkIssues: 12, propertySets: 14, pages: 8 },
+    note: 'DEMO-SCENARIO candidate scan (labelled demo signals, no undeclared traces)',
+    signals: [
+      { kind: 'external-url', url: 'https://acme.atlassian.net/wiki/spaces/FIN', source: 'jira-issue' },
+      { kind: 'macro', name: 'toc', source: 'confluence-page' },
+    ] };
+}
 
 export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
   const checkedAt = now.toISOString();
@@ -52,7 +75,7 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
             statuses: [{ name: 'To Do' }] })
         : semanticDemoValidation() } }];
   const drillEvidence = ['proven-by-drill', 'scope-drift', 'stale-drill', 'unvalidated-restore', 'semantic-orphan',
-    'restore-succeeds-dependency-missing'].includes(scenario)
+    'restore-succeeds-dependency-missing', 'undeclared-dependency-candidate'].includes(scenario)
     ? buildSignedEvidence({ connectorId: 'demo-connector', kind: 'drill',
       source: 'demo-reference-connector (labelled demo, not a real restore)', checkedAt,
       siteId: 'demo-site', recordId: DEMO_ID, items: drillItems,
@@ -97,4 +120,4 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
 export const DEMO_SCENARIOS = ['covered-not-proven', 'marketplace-uncovered', 'partial-coverage',
   'dependency-blocked', 'proven-by-drill', 'scope-drift', 'stale-drill', 'forged-evidence',
   'metadata-only', 'incomplete-backup', 'expired-backup', 'unvalidated-restore', 'semantic-orphan',
-  'restore-succeeds-dependency-missing'];
+  'restore-succeeds-dependency-missing', 'undeclared-dependency-candidate'];
