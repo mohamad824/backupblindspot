@@ -43,3 +43,27 @@ Restore harness accepts .zip exports (zip-slip rejected), validates the
 attachment manifest against restored binaries, and derives RPO from
 export.json. Second independent verifier: connector/verify-evidence.py
 (Python, RFC 8032 Ed25519, no shared code).
+
+## Policy v5 connector surface (19 Dec 2026)
+- Dependency evidence must declare its scope (projects/spaces); the engine
+  reconciles it exactly against live Jira/Confluence inventory.
+  Live-but-undeclared or declared-but-not-live entries fail closed.
+- Drill evidence must carry Semantic Restore Validator per-check detail;
+  missing required references (page spaceKey, attachment issueKey, issue
+  projectKey/status, project permissionScheme/workflow) are violations,
+  absent registries/collections fail closed, boolean-only claims rejected.
+- Recovery Evidence Reconciliation cross-checks live inventory, signed
+  coverage/dependency evidence, and drill result (fingerprint + restored
+  counts); RECOVERABLE requires reconciliation.
+- Attestation: `connector/sign-attestation.mjs` signs outside Forge;
+  verifier identity is bound to keyId + SHA-256 key fingerprint inside the
+  signed body. Wrong-key presentation is rejected by the engine and both
+  independent verifiers.
+- Python verifier enforces the full engine policy gate (kind, strict/fresh
+  timestamps, completeness, coverage shape, dependency structure+scope,
+  drill semantic detail), not signature alone.
+- Evidence Drift Monitor alerts per event kind with severity and per-kind
+  dedupe, on demand and daily via scheduledTrigger. First scheduled
+  execution not yet observed; not claimed.
+- Still NOT proven: real vendor/Atlassian restore, other-organization
+  validation. Video HELD; not submitted.
