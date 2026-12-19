@@ -18,7 +18,7 @@
 // Without BB_PRIVATE_KEY it still runs the drill and prints an unsigned
 // report (engine will verdict UNVERIFIED: unsigned is not proof).
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
@@ -30,6 +30,8 @@ function walk(dir, base = dir) {
   const out = [];
   for (const name of readdirSync(dir).sort()) {
     const p = join(dir, name);
+    if (lstatSync(p).isSymbolicLink())
+      throw new Error(`bundle contains symlink ${relative(base, p)}: refusing to follow links outside the bundle`);
     if (statSync(p).isDirectory()) out.push(...walk(p, base));
     else out.push(relative(base, p));
   }

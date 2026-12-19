@@ -7,6 +7,7 @@ import { runRestoreDrill, inventoryBundle } from '../connector/restore-drill.mjs
 import { verifyEvidenceIndependent } from '../connector/verify-evidence.mjs';
 import { buildSignedEvidence, completenessFor, generateConnectorKeyPair } from '../src/core/signed-evidence.js';
 import { verifySignedEvidence } from '../src/core/engine.js';
+import { semanticDemoValidation } from '../src/core/semantic-validator.js';
 
 function makeBundle() {
   const dir = mkdtempSync(join(tmpdir(), 'bb-bundle-'));
@@ -54,7 +55,10 @@ test('drill evidence: engine and independent verifier agree; forgery rejected by
   const now = new Date().toISOString();
   const item = { restoreId: 'd1', target: 'empty sandbox', completedAt: now,
     measuredRtoHours: 0.01, measuredRpoHours: 1, scopeFingerprint: 'abc',
-    validation: { countsMatch: true, samplesMatch: true, attachmentsMatch: true } };
+    countsAfter: { projects: 2, spaces: 1 },
+    validation: { countsMatch: true, samplesMatch: true, attachmentsMatch: true,
+      attachmentsChecked: true, permissionsChecked: true,
+      semantic: semanticDemoValidation() } };
   const ev = buildSignedEvidence({ connectorId: 'drill-conn', kind: 'drill',
     source: 'export-bundle restore drill harness', checkedAt: now,
     siteId: 'tenant-1', recordId: 'BB-LIVE-CHECK', items: [item],

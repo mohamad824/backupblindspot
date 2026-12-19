@@ -15,9 +15,30 @@ import { createHash, createPublicKey, verify } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const canonical = v => v === null || typeof v !== 'object' ? JSON.stringify(v)
-  : Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
-  : `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`;
+// Canonical JSON spec (shared with engine + Python verifier): keys sorted by
+// UTF-16 code unit, JSON undefined semantics, unsafe/non-finite numbers and
+// lone surrogates rejected.
+function canonical(v) {
+  if (v === null || v === undefined) return 'null';
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v) || (Number.isInteger(v) && !Number.isSafeInteger(v)))
+      throw new Error(`canonical: unsafe number ${v}`);
+    return JSON.stringify(v);
+  }
+  if (typeof v === 'string') {
+    if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(v))
+      throw new Error('canonical: lone surrogate in string');
+    return JSON.stringify(v);
+  }
+  if (typeof v === 'boolean') return JSON.stringify(v);
+  if (Array.isArray(v)) return `[${v.map(x => x === undefined ? 'null' : canonical(x)).join(',')}]`;
+  if (typeof v === 'object')
+    return `{${Object.keys(v).filter(k => v[k] !== undefined).sort()
+      .map(k => `${canonical(k)}:${canonical(v[k])}`).join(',')}}`;
+  throw new Error(`canonical: unsupported type ${typeof v}`);
+}
+const canonicalB64 = v => typeof v === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(v) &&
+  v.length % 4 === 0 && Buffer.from(v, 'base64').toString('base64') === v;
 const sha256 = s => createHash('sha256').update(s).digest('hex'); // string or Buffer
 
 // --- Engine policy gate (policy v5), ported 1:1 from verify-evidence.py ---
@@ -139,15 +160,21 @@ export function policyCheck(ev, nowMs) {
       if (created === null || bexp === null)
         return 'backup timestamps are not valid ISO timestamps';
       if (created > nowMs + CLOCK_SKEW_MS) return 'backup createdAt future-dated';
+      if (created > checked + CLOCK_SKEW_MS)
+        return 'backup created after the evidence claiming it was checked';
       if (bexp <= created) return 'backup expiry precedes creation';
+      if (bexp - created > 5 * 365 * 24 * 3600 * 1000)
+        return 'backup retention claim exceeds 5 years (implausible expiry)';
     }
   } else if (kind === 'dependency') {
     const scope = payload.scope;
     if (!isDict(scope) || !Array.isArray(scope.projects) || !Array.isArray(scope.spaces))
       return 'dependency graph declares no scope (projects/spaces) to reconcile';
+    if (items.length > 200) return 'dependency graph too large';
     const nodes = new Map();
     for (const item of items) {
-      if (!isDict(item) || !pyTruthy(item.id)) return 'dependency node invalid';
+      if (!isDict(item) || typeof item.id !== 'string' ||
+          !/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(item.id)) return 'dependency node invalid';
       if (nodes.has(item.id)) return `duplicate dependency node ${pyStr(item.id)}`;
       if (!NODE_TYPES.includes(item.type))
         return `unknown dependency node type ${pyStr(item.type)}`;
@@ -162,6 +189,7 @@ export function policyCheck(ev, nowMs) {
     }
     const edges = payload.edges;
     if (!Array.isArray(edges)) return 'dependency graph edges missing';
+    if (edges.length > 1000) return 'dependency graph too large';
     const requires = new Map([...nodes.keys()].map(id => [id, []]));
     const seenEdges = new Set();
     for (const e of edges) {
@@ -202,19 +230,17 @@ export function policyCheck(ev, nowMs) {
     const completed = parseTs(first.completedAt);
     if (completed === null) return 'drill completedAt is not a valid ISO timestamp';
     if (completed > nowMs + CLOCK_SKEW_MS) return 'drill completedAt future-dated';
+    if (completed > checked + CLOCK_SKEW_MS)
+      return 'drill completed after the evidence claiming it was checked';
     const validation = first.validation;
     const sem = isDict(validation) ? validation.semantic
       : pyTruthy(validation) ? {} : undefined;
+    if (sem === null || sem === undefined) return 'semantic restore validation not ok';
     if (sem !== null && sem !== undefined) {
       const s = isDict(sem) ? sem : {};
       if (s.ok !== true || !pyNumEq(s.violationCount, 0))
         return 'semantic restore validation not ok';
-      const rawChecks = s.checks;
-      const checks = Array.isArray(rawChecks) ? rawChecks
-        : pyTruthy(rawChecks)
-          ? Array(typeof rawChecks === 'string' ? rawChecks.length
-              : isDict(rawChecks) ? Object.keys(rawChecks).length : 0).fill(null)
-          : [];
+      const checks = Array.isArray(s.checks) ? s.checks : [];
       const byId = new Map();
       for (const chk of checks) if (isDict(chk)) byId.set(chk.id, chk);
       if (checks.length !== SEMANTIC_CHECK_IDS.length)
@@ -222,10 +248,27 @@ export function policyCheck(ev, nowMs) {
       for (const cid of SEMANTIC_CHECK_IDS) {
         const chk = byId.get(cid);
         if (!pyTruthy(chk) || chk.checked !== true || chk.pass !== true
-            || !pyNumEq(chk.violationCount, 0) || pyTruthy(chk.violations))
+            || !pyNumEq(chk.violationCount, 0) || pyTruthy(chk.violations) ||
+            !Number.isSafeInteger(chk.checkedCount) || chk.checkedCount < 0)
           return `semantic check ${cid} failed/skipped`;
       }
+      const sc = isDict(s.counts) ? s.counts : {};
+      const ca = isDict(first.countsAfter) ? first.countsAfter : {};
+      if (!['projects', 'spaces'].every(k => Number.isSafeInteger(sc[k]) && sc[k] >= 0 &&
+          (ca[k] === undefined || (typeof ca[k] === 'number' && sc[k] >= ca[k]))) ||
+          sc.projects + sc.spaces <= 0)
+        return 'semantic counts do not reconcile with drill counts';
     }
+    const hours = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+    if (!hours(first.measuredRtoHours) || !hours(first.measuredRpoHours))
+      return 'drill RTO/RPO measurement invalid';
+    if (isDict(validation) && (validation.attachmentsMatch === false ||
+        validation.countsMatch === false || validation.samplesMatch === false ||
+        (Array.isArray(validation.attachmentFailures) && validation.attachmentFailures.length) ||
+        (Array.isArray(validation.mismatches) && validation.mismatches.length) ||
+        (Array.isArray(validation.missing) && validation.missing.length) ||
+        validation.filesChecked === 0))
+      return 'drill harness reported restore failures';
   }
   return null;
 }
@@ -233,11 +276,15 @@ export function policyCheck(ev, nowMs) {
 export function verifyEvidenceIndependent(ev, publicKeyBase64Der, now = Date.now()) {
   const fail = reason => ({ ok: false, reason });
   if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return fail('not an evidence object');
-  if (ev.digest !== sha256(canonical(ev.payload))) return fail('digest does not match payload');
-  if (!ev.nonce || ev.nonce.length < 8) return fail('nonce missing/short');
+  let digestOk = false;
+  try { digestOk = ev.digest === sha256(canonical(ev.payload)); }
+  catch { return fail('payload cannot be canonically digested (unsafe number/string)'); }
+  if (!digestOk) return fail('digest does not match payload');
+  if (typeof ev.nonce !== 'string' || ev.nonce.length < 8) return fail('nonce missing/short');
   const reason = policyCheck(ev, now);
   if (reason) return fail(reason);
   if (ev.signature?.alg !== 'ed25519') return fail('only ed25519 independently verifiable here');
+  if (!canonicalB64(ev.signature.value)) return fail('non-canonical base64 signature');
   const envelope = canonical({ connectorId: ev.connectorId, kind: ev.kind, source: ev.source,
     checkedAt: ev.checkedAt, nonce: ev.nonce, expiresAt: ev.expiresAt,
     recordId: ev.recordId, siteId: ev.payload?.siteId || null,
@@ -257,13 +304,23 @@ export function verifyAttestationIndependent(rec, publicKeyBase64Der, now = Date
   if (!rec || rec.schema !== 'backupblindspot.attestation/v1')
     return fail('not a BackupBlindspot attestation record');
   const { signature, attestationHash, ...body } = rec;
-  if (!attestationHash || sha256(canonical(body)) !== attestationHash)
-    return fail('attestation hash mismatch (tampered)');
-  const expires = Date.parse(rec.expiresAt); const issued = Date.parse(rec.issuedAt);
-  if (!Number.isFinite(expires) || !Number.isFinite(issued)) return fail('attestation timestamps invalid');
+  let hashOk = false;
+  try { hashOk = !!attestationHash && sha256(canonical(body)) === attestationHash; } catch { hashOk = false; }
+  if (!hashOk) return fail('attestation hash mismatch (tampered)');
+  const expires = parseTs(rec.expiresAt); const issued = parseTs(rec.issuedAt);
+  if (expires === null || issued === null) return fail('attestation timestamps invalid');
   if (issued > now + 5 * 60 * 1000) return fail('attestation future-dated');
   if (expires <= now) return fail('attestation expired');
+  if (expires - issued > 90 * 864e5) return fail('attestation validity window exceeds 90 days');
+  if (!Number.isSafeInteger(rec.passed) || !Number.isSafeInteger(rec.total) ||
+      rec.passed < 0 || rec.total <= 0 || rec.passed > rec.total ||
+      !Array.isArray(rec.failedRules) || rec.failedRules.length !== rec.total - rec.passed)
+    return fail('attestation rule counts inconsistent with failedRules');
+  if (rec.recovery === 'RECOVERABLE' && (rec.coverage !== 'COVERED' ||
+      rec.passed !== rec.total || rec.failedRules.length !== 0 || rec.proofLevel !== 5))
+    return fail('attestation claims RECOVERABLE without full rule pass / proof level 5');
   if (!signature?.value || signature.alg !== 'ed25519') return fail('unsigned attestation record');
+  if (!canonicalB64(signature.value)) return fail('non-canonical base64 signature');
   const expectedFingerprint = sha256(Buffer.from(publicKeyBase64Der, 'base64'));
   if (!rec.verifier?.keyFingerprint) return fail('verifier identity not bound to a key fingerprint');
   if (rec.verifier.keyFingerprint !== expectedFingerprint)

@@ -58,7 +58,10 @@ test('frontend chips/buttons wrap instead of truncating', () => {
   const ui = readFileSync(new URL('../src/frontend/index.jsx', import.meta.url), 'utf8');
   assert.ok((ui.match(/shouldWrap/g) || []).length >= 3);
   for (const line of ui.split('\n'))
-    if (line.includes('<Lozenge')) assert.ok(line.replace(/<[^>]+>/g, '').trim().length < 40, line);
+    if (line.includes('<Lozenge')) {
+      const text = line.slice(line.indexOf('>') + 1, line.lastIndexOf('<')).trim();
+      assert.ok(text.length < 40, line);
+    }
   assert.doesNotMatch(ui, /RECOVERY NOT PROVEN'\]/);
   assert.match(ui, /shortList\(result\.modules\.inventory\.projects\)/);
 });

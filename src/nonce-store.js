@@ -6,8 +6,8 @@
 // different payload/record/kind/site is rejected as replay.
 import { createHash } from 'node:crypto';
 
-export const nonceKey = (connectorId, siteId, nonce) =>
-  `nonce-claim:${createHash('sha256').update(`${connectorId}\n${siteId}\n${nonce}`).digest('hex')}`;
+export const nonceKey = (connectorId, siteId, nonce, kind = '') =>
+  `nonce-claim:${createHash('sha256').update(`${connectorId}\n${siteId}\n${kind}\n${nonce}`).digest('hex')}`;
 
 export async function consumeNonce(kv, evidence, record) {
   const claim = {
@@ -16,7 +16,7 @@ export async function consumeNonce(kv, evidence, record) {
     digest: evidence.digest, expiresAt: evidence.expiresAt,
     claimedAt: new Date().toISOString(),
   };
-  const key = nonceKey(claim.connectorId, claim.siteId, claim.nonce);
+  const key = nonceKey(claim.connectorId, claim.siteId, claim.nonce, claim.kind);
   try {
     await kv.set(key, claim, { keyPolicy: 'FAIL_IF_EXISTS' });
     return { ok: true, firstUse: true, claim };
@@ -35,7 +35,7 @@ export async function consumeNonce(kv, evidence, record) {
 
 export async function consumeEvidenceNonces(kv, record, audits = []) {
   const accepted = new Set(audits.map(a => `${a.connectorId}:${a.nonce}`));
-  for (const ev of [record.coverageEvidence, record.drillEvidence]) {
+  for (const ev of [record.coverageEvidence, record.drillEvidence, record.dependencyEvidence]) {
     if (!ev?.nonce || !accepted.has(`${ev.connectorId}:${ev.nonce}`)) continue;
     const r = await consumeNonce(kv, ev, record);
     if (!r.ok) return r;

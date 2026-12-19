@@ -79,6 +79,18 @@ export function verifyAttestation(signed, publicKeyBase64Der, now = Date.now()) 
   if (!Number.isFinite(expires) || !Number.isFinite(issued)) return fail('attestation timestamps invalid');
   if (issued > now + 5 * 60 * 1000) return fail('attestation future-dated');
   if (expires <= now) return fail('attestation expired: examination no longer current');
+  if (expires - issued > 90 * 864e5) return fail('attestation validity window exceeds 90 days');
+  // Internal consistency: a signed record whose verdict contradicts its own
+  // rule counts is not a valid examination record, whoever signed it.
+  if (!Number.isSafeInteger(signed.passed) || !Number.isSafeInteger(signed.total) ||
+      signed.passed < 0 || signed.total <= 0 || signed.passed > signed.total ||
+      !Array.isArray(signed.failedRules) ||
+      signed.failedRules.length !== signed.total - signed.passed)
+    return fail('attestation rule counts inconsistent with failedRules');
+  if (signed.recovery === 'RECOVERABLE' &&
+      (signed.coverage !== 'COVERED' || signed.passed !== signed.total ||
+       signed.failedRules.length !== 0 || signed.proofLevel !== 5))
+    return fail('attestation claims RECOVERABLE without full rule pass / proof level 5');
   if (!signature?.value || signature.alg !== 'ed25519')
     return fail('unsigned attestation record (hash alone is not proof of verifier)');
   // Identity binding: the verifier named in the body must be the key that

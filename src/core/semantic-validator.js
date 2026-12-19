@@ -80,17 +80,22 @@ export function validateSemanticRestore(bundle = {}) {
     ...S.filter(s => !keyOf(s)).map(() => 'space without key'),
     ...I.filter(i => !keyOf(i)).map(() => 'issue without key'),
     ...PG.filter(p => !keyOf(p)).map(() => 'page without id/key'),
+    ...A.filter(a => !keyOf(a) && !a.path).map(() => 'attachment without id/key/path'),
+    // An empty bundle validates nothing: zero projects/spaces cannot pass.
+    ...(P.length === 0 ? ['no projects in restored bundle'] : []),
+    ...(S.length === 0 ? ['no spaces in restored bundle'] : []),
   ];
   add('metadata_completeness', collectionsOk, metadataViolations,
-    P.length + S.length + I.length + PG.length);
+    P.length + S.length + I.length + PG.length + A.length);
   const dup = (list, label) => {
     const seen = new Set(); const out = [];
     for (const x of list) { const k = keyOf(x); if (k && seen.has(k)) out.push(`duplicate ${label} ${k}`); seen.add(k); }
     return out;
   };
   add('duplicate_keys', collectionsOk,
-    [...dup(P, 'project'), ...dup(S, 'space'), ...dup(I, 'issue'), ...dup(PG, 'page')],
-    P.length + S.length + I.length + PG.length);
+    [...dup(P, 'project'), ...dup(S, 'space'), ...dup(I, 'issue'), ...dup(PG, 'page'),
+     ...dup(A, 'attachment')],
+    P.length + S.length + I.length + PG.length + A.length);
 
   const orphans = checks.flatMap(c => c.violations);
   const ok = checks.every(c => c.pass);
@@ -114,6 +119,7 @@ export function semanticValidationOk(validation) {
   return SEMANTIC_CHECK_IDS.every(id => {
     const c = byId[id];
     return c && c.checked === true && c.pass === true && c.violationCount === 0 &&
+      Number.isSafeInteger(c.checkedCount) && c.checkedCount >= 0 &&
       Array.isArray(c.violations) && c.violations.length === 0;
   }) && s.checks.length === SEMANTIC_CHECK_IDS.length;
 }

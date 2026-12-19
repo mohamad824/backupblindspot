@@ -14,12 +14,40 @@ import base64, hashlib, json, re, sys, time
 from datetime import datetime, timezone
 
 def canonical(v):
-    if v is None or not isinstance(v, (dict, list)):
+    # Canonical JSON spec shared with engine + Node verifier: keys sorted by
+    # UTF-16 code unit, integral floats as integers (JS JSON semantics),
+    # unsafe/non-finite numbers and lone surrogates rejected.
+    if v is None or isinstance(v, bool):
+        return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+    if isinstance(v, int):
+        if abs(v) > 2**53 - 1:
+            raise ValueError("canonical: unsafe integer")
+        return str(v)
+    if isinstance(v, float):
+        if v != v or v in (float("inf"), float("-inf")):
+            raise ValueError("canonical: non-finite number")
+        if v.is_integer():
+            if abs(v) > 2**53 - 1:
+                raise ValueError("canonical: unsafe number")
+            return str(int(v))
+        return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+    if isinstance(v, str):
+        v.encode("utf-8")  # raises on lone surrogates
         return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
     if isinstance(v, list):
         return "[" + ",".join(canonical(x) for x in v) + "]"
-    return "{" + ",".join(
-        json.dumps(k, ensure_ascii=False) + ":" + canonical(v[k]) for k in sorted(v)) + "}"
+    if isinstance(v, dict):
+        keys = sorted(v, key=lambda k: k.encode("utf-16-be", "surrogatepass"))
+        return "{" + ",".join(canonical(k) + ":" + canonical(v[k]) for k in keys) + "}"
+    raise ValueError(f"canonical: unsupported type {type(v).__name__}")
+
+def canonical_b64(v):
+    if not isinstance(v, str) or len(v) % 4 or not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", v):
+        return False
+    try:
+        return base64.b64encode(base64.b64decode(v, validate=True)).decode() == v
+    except Exception:
+        return False
 
 # --- Ed25519 verification (RFC 8032), pure Python ---
 _Q = 2**255 - 19
@@ -117,7 +145,7 @@ def policy_check(ev, now_ms):
         return "connectorId missing"
     if not ev.get("recordId"):
         return "recordId missing"
-    payload = ev.get("payload") or {}
+    payload = ev.get("payload") if isinstance(ev.get("payload"), dict) else {}
     if not payload.get("siteId"):
         return "payload siteId missing (tenant binding)"
     checked = parse_ts(ev.get("checkedAt"))
@@ -137,7 +165,7 @@ def policy_check(ev, now_ms):
     items = payload.get("items")
     if not isinstance(items, list):
         return "payload items missing"
-    c = payload.get("completeness") or {}
+    c = payload.get("completeness") if isinstance(payload.get("completeness"), dict) else {}
     if not c.get("complete") or c.get("itemCount") != len(items) \
             or not c.get("method") or not c.get("inventoryScope"):
         return "inventory completeness attestation missing or itemCount lies"
@@ -168,6 +196,8 @@ def policy_check(ev, now_ms):
             return "coverage evidence must contain exactly one item per critical surface"
         backup = payload.get("backup")
         if backup is not None:
+            if not isinstance(backup, dict):
+                backup = {}
             if backup.get("status") not in BACKUP_STATUSES:
                 return f"unknown backup status {backup.get('status')}"
             created, bexp = parse_ts(backup.get("createdAt")), parse_ts(backup.get("expiresAt"))
@@ -175,16 +205,23 @@ def policy_check(ev, now_ms):
                 return "backup timestamps are not valid ISO timestamps"
             if created > now_ms + CLOCK_SKEW_MS:
                 return "backup createdAt future-dated"
+            if created > checked + CLOCK_SKEW_MS:
+                return "backup created after the evidence claiming it was checked"
             if bexp <= created:
                 return "backup expiry precedes creation"
+            if bexp - created > 5 * 365 * 24 * 3600 * 1000:
+                return "backup retention claim exceeds 5 years (implausible expiry)"
     elif kind == "dependency":
         scope = payload.get("scope")
         if not isinstance(scope, dict) or not isinstance(scope.get("projects"), list) \
                 or not isinstance(scope.get("spaces"), list):
             return "dependency graph declares no scope (projects/spaces) to reconcile"
+        if len(items) > 200:
+            return "dependency graph too large"
         nodes = {}
         for item in items:
-            if not isinstance(item, dict) or not item.get("id"):
+            if not isinstance(item, dict) or not isinstance(item.get("id"), str) \
+                    or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", item["id"]):
                 return "dependency node invalid"
             if item["id"] in nodes:
                 return f"duplicate dependency node {item['id']}"
@@ -201,6 +238,8 @@ def policy_check(ev, now_ms):
         edges = payload.get("edges")
         if not isinstance(edges, list):
             return "dependency graph edges missing"
+        if len(edges) > 1000:
+            return "dependency graph too large"
         requires = {i: [] for i in nodes}
         seen_edges = set()
         for e in edges:
@@ -241,24 +280,58 @@ def policy_check(ev, now_ms):
     elif kind == "drill":
         if len(items) != 1:
             return "drill evidence must contain exactly one drill"
-        completed = parse_ts((items[0] or {}).get("completedAt"))
+        first = items[0] if isinstance(items[0], dict) else {}
+        completed = parse_ts(first.get("completedAt"))
         if completed is None:
             return "drill completedAt is not a valid ISO timestamp"
         if completed > now_ms + CLOCK_SKEW_MS:
             return "drill completedAt future-dated"
-        sem = ((items[0] or {}).get("validation") or {}).get("semantic")
+        if completed > checked + CLOCK_SKEW_MS:
+            return "drill completed after the evidence claiming it was checked"
+        validation = first.get("validation")
+        sem = validation.get("semantic") if isinstance(validation, dict) else None
+        if sem is None:
+            return "semantic restore validation not ok"
         if sem is not None:
+            if not isinstance(sem, dict):
+                sem = {}
             if sem.get("ok") is not True or sem.get("violationCount") != 0:
                 return "semantic restore validation not ok"
-            checks = sem.get("checks") or []
+            checks = sem.get("checks") if isinstance(sem.get("checks"), list) else []
             by_id = {c.get("id"): c for c in checks if isinstance(c, dict)}
             if len(checks) != len(SEMANTIC_CHECK_IDS):
                 return "semantic check set incomplete"
             for cid in SEMANTIC_CHECK_IDS:
                 c = by_id.get(cid)
                 if not c or c.get("checked") is not True or c.get("pass") is not True \
-                        or c.get("violationCount") != 0 or c.get("violations"):
+                        or c.get("violationCount") != 0 or c.get("violations") \
+                        or not isinstance(c.get("checkedCount"), int) \
+                        or isinstance(c.get("checkedCount"), bool) or c["checkedCount"] < 0:
                     return f"semantic check {cid} failed/skipped"
+            sc = sem.get("counts") if isinstance(sem.get("counts"), dict) else {}
+            ca = first.get("countsAfter") if isinstance(first.get("countsAfter"), dict) else {}
+            def _count_ok(k):
+                v = sc.get(k)
+                return isinstance(v, int) and not isinstance(v, bool) and v >= 0 \
+                    and (k not in ca or (isinstance(ca[k], (int, float))
+                         and not isinstance(ca[k], bool) and v >= ca[k]))
+            if not (_count_ok("projects") and _count_ok("spaces")) \
+                    or sc.get("projects", 0) + sc.get("spaces", 0) <= 0:
+                return "semantic counts do not reconcile with drill counts"
+        def _hours(v):
+            return isinstance(v, (int, float)) and not isinstance(v, bool) \
+                and v == v and abs(v) != float("inf") and v >= 0
+        if not _hours(first.get("measuredRtoHours")) or not _hours(first.get("measuredRpoHours")):
+            return "drill RTO/RPO measurement invalid"
+        if isinstance(validation, dict) and (
+                validation.get("attachmentsMatch") is False
+                or validation.get("countsMatch") is False
+                or validation.get("samplesMatch") is False
+                or (isinstance(validation.get("attachmentFailures"), list) and validation["attachmentFailures"])
+                or (isinstance(validation.get("mismatches"), list) and validation["mismatches"])
+                or (isinstance(validation.get("missing"), list) and validation["missing"])
+                or validation.get("filesChecked") == 0):
+            return "drill harness reported restore failures"
     return None
 
 
@@ -267,23 +340,28 @@ def verify(ev, pub_b64, now_ms=None):
     fail = lambda r: {"ok": False, "reason": r}
     if not isinstance(ev, dict):
         return fail("not an evidence object")
-    digest = hashlib.sha256(canonical(ev.get("payload")).encode()).hexdigest()
+    try:
+        digest = hashlib.sha256(canonical(ev.get("payload")).encode()).hexdigest()
+    except (ValueError, UnicodeEncodeError):
+        return fail("payload cannot be canonically digested (unsafe number/string)")
     if ev.get("digest") != digest:
         return fail("digest does not match payload")
-    if not ev.get("nonce") or len(ev["nonce"]) < 8:
+    if not isinstance(ev.get("nonce"), str) or len(ev["nonce"]) < 8:
         return fail("nonce missing/short")
     reason = policy_check(ev, now_ms)
     if reason:
         return fail(reason)
-    sig = ev.get("signature") or {}
+    sig = ev.get("signature") if isinstance(ev.get("signature"), dict) else {}
     if sig.get("alg") != "ed25519":
         return fail("only ed25519 independently verifiable here")
+    if not canonical_b64(sig.get("value")):
+        return fail("non-canonical base64 signature")
     envelope = canonical({
         "connectorId": ev.get("connectorId"), "kind": ev.get("kind"),
         "source": ev.get("source"), "checkedAt": ev.get("checkedAt"),
         "nonce": ev.get("nonce"), "expiresAt": ev.get("expiresAt"),
         "recordId": ev.get("recordId"),
-        "siteId": (ev.get("payload") or {}).get("siteId"),
+        "siteId": (ev.get("payload") if isinstance(ev.get("payload"), dict) else {}).get("siteId"),
         "digest": ev.get("digest"), "payload": ev.get("payload")})
     if not ed25519_verify(base64.b64decode(sig["value"]), envelope.encode(), spki_to_raw(pub_b64)):
         return fail("Ed25519 signature invalid")
@@ -296,8 +374,12 @@ def verify_attestation(rec, pub_b64, now_ms=None):
     if not isinstance(rec, dict) or rec.get("schema") != "backupblindspot.attestation/v1":
         return fail("not a BackupBlindspot attestation record")
     body = {k: v for k, v in rec.items() if k not in ("signature", "attestationHash")}
-    if not rec.get("attestationHash") or \
-            hashlib.sha256(canonical(body).encode()).hexdigest() != rec["attestationHash"]:
+    try:
+        hash_ok = bool(rec.get("attestationHash")) and \
+            hashlib.sha256(canonical(body).encode()).hexdigest() == rec["attestationHash"]
+    except (ValueError, UnicodeEncodeError):
+        hash_ok = False
+    if not hash_ok:
         return fail("attestation hash mismatch (tampered)")
     issued, expires = parse_ts(rec.get("issuedAt")), parse_ts(rec.get("expiresAt"))
     if issued is None or expires is None:
@@ -306,11 +388,25 @@ def verify_attestation(rec, pub_b64, now_ms=None):
         return fail("attestation future-dated")
     if expires <= now_ms:
         return fail("attestation expired")
-    sig = rec.get("signature") or {}
+    if expires - issued > 90 * 86400000:
+        return fail("attestation validity window exceeds 90 days")
+    passed, total, failed_rules = rec.get("passed"), rec.get("total"), rec.get("failedRules")
+    if not isinstance(passed, int) or isinstance(passed, bool) \
+            or not isinstance(total, int) or isinstance(total, bool) \
+            or passed < 0 or total <= 0 or passed > total \
+            or not isinstance(failed_rules, list) or len(failed_rules) != total - passed:
+        return fail("attestation rule counts inconsistent with failedRules")
+    if rec.get("recovery") == "RECOVERABLE" and (
+            rec.get("coverage") != "COVERED" or passed != total
+            or len(failed_rules) != 0 or rec.get("proofLevel") != 5):
+        return fail("attestation claims RECOVERABLE without full rule pass / proof level 5")
+    sig = rec.get("signature") if isinstance(rec.get("signature"), dict) else {}
     if not sig.get("value") or sig.get("alg") != "ed25519":
         return fail("unsigned attestation record")
+    if not canonical_b64(sig.get("value")):
+        return fail("non-canonical base64 signature")
     expected_fp = hashlib.sha256(base64.b64decode(pub_b64)).hexdigest()
-    verifier = rec.get("verifier") or {}
+    verifier = rec.get("verifier") if isinstance(rec.get("verifier"), dict) else {}
     if not verifier.get("keyFingerprint"):
         return fail("verifier identity not bound to a key fingerprint")
     if verifier["keyFingerprint"] != expected_fp:

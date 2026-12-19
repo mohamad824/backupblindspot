@@ -152,7 +152,7 @@
   alerts. First scheduled execution not yet observed (daily interval).
 - Tes 81/81, lint bersih. Video tetap HELD, belum submit.
 
-## Audit-fix round (19 Dec 2026, policy v5, 23 rules, 96/96 tests)
+## Audit-fix round (19 Dec 2026, policy v5, 23 rules, 113/113 tests)
 - Semantic validator: missing required references (page spaceKey,
   attachment issueKey, issue projectKey/status, project
   permissionScheme/workflow) are violations; absent collections/registries
@@ -203,5 +203,5 @@
 - Vendor harness: bundle-origin guard rejects synthetic relabelled as
   vendor/Atlassian; vendor origin requires operator+organization.
   Real vendor/Atlassian restore still NOT proven. Video HELD.
-- Tests 96/96.
-- Deploy development v3.5.0 + production v3.7.0, minor only, installations Up-to-date.
+- Tests 113/113.
+- Deploy development v3.6.0 + production v3.8.0, minor only, installations Up-to-date.

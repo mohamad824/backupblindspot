@@ -57,7 +57,7 @@ export function validateDependencyGraph(items, edges) {
     if (!edge || !nodes.has(edge.from) || !nodes.has(edge.to))
       return fail(`dependency edge endpoint unknown: ${edge?.from} -> ${edge?.to}`);
     if (edge.from === edge.to) return fail(`dependency self-loop on ${edge.from}`);
-    if (edge.relation && edge.relation !== 'requires')
+    if (edge.relation !== undefined && edge.relation !== 'requires')
       return fail(`unknown dependency relation ${edge.relation}`);
     const key = `${edge.from}->${edge.to}`;
     if (seenEdges.has(key)) return fail(`duplicate dependency edge ${key}`);
@@ -102,7 +102,12 @@ export function validateDependencyGraph(items, edges) {
   return { ok: true, nodes: [...nodes.values()].map(n =>
       ({ ...n, effectiveStatus: effective[n.id], blockedBy: blockedBy(n.id) })),
     edges: cleanEdges, recoveryOrder: order, effective,
-    serviceStatus: effective.service,
+    // Any declared node blocked/unverified — even disconnected from the
+    // service — downgrades the graph: omitting an edge must not erase a
+    // declared dependency from the verdict.
+    serviceStatus: [...nodes.values()].some(n => effective[n.id] === 'blocked') ? 'blocked'
+      : [...nodes.values()].some(n => effective[n.id] !== 'ready') ? 'unverified'
+      : effective.service,
     blockers: [...nodes.values()].filter(n => effective[n.id] === 'blocked').map(n => n.id),
     unverified: [...nodes.values()].filter(n => effective[n.id] === 'unverified').map(n => n.id) };
 }

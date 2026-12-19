@@ -19,9 +19,29 @@ export const CRITICAL_SURFACES = ['jira', 'confluence', 'attachments', 'automati
 export const DRILL_FRESH_MS = 90 * 24 * 3600 * 1000;
 export const EVIDENCE_FRESH_MS = 7 * 24 * 3600 * 1000;
 
-export const canonical = v => v === null || typeof v !== 'object' ? JSON.stringify(v)
-  : Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
-  : `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`;
+// Canonical JSON with explicit semantics (audit round 3): object keys sorted
+// by UTF-16 code unit, undefined object values dropped / array values null
+// (JSON semantics), non-finite or unsafe-integer numbers and lone surrogates
+// rejected by throwing — a digest over ambiguous numbers is not evidence.
+export function canonical(v) {
+  if (v === null || v === undefined) return 'null';
+  if (typeof v === 'number') {
+    if (!Number.isFinite(v) || (Number.isInteger(v) && !Number.isSafeInteger(v)))
+      throw new Error(`canonical: unsafe number ${v}`);
+    return JSON.stringify(v);
+  }
+  if (typeof v === 'string') {
+    if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(v))
+      throw new Error('canonical: lone surrogate in string');
+    return JSON.stringify(v);
+  }
+  if (typeof v === 'boolean') return JSON.stringify(v);
+  if (Array.isArray(v)) return `[${v.map(x => x === undefined ? 'null' : canonical(x)).join(',')}]`;
+  if (typeof v === 'object')
+    return `{${Object.keys(v).filter(k => v[k] !== undefined).sort()
+      .map(k => `${canonical(k)}:${canonical(v[k])}`).join(',')}}`;
+  throw new Error(`canonical: unsupported type ${typeof v}`);
+}
 export const sha256 = s => createHash('sha256').update(s).digest('hex');
 export const payloadDigest = p => sha256(canonical(p));
 export const scopeFingerprint = inventory => sha256(canonical({
@@ -36,7 +56,19 @@ export function parseTimestamp(value) {
   if (typeof value !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.test(value)) return NaN;
   const t = Date.parse(value);
-  return Number.isFinite(t) ? t : NaN;
+  if (!Number.isFinite(t)) return NaN;
+  // Reject calendar normalization (2026-02-30 -> Mar 2, T24:00 -> next day):
+  // the written components must round-trip in the written offset.
+  const m = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})/);
+  const off = value.endsWith('Z') ? 0
+    : (value.slice(-6, -5) === '-' ? -1 : 1) *
+      (Number(value.slice(-5, -3)) * 60 + Number(value.slice(-2)));
+  const d = new Date(t + off * 60000);
+  const ok = d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() + 1 === Number(m[2]) &&
+    d.getUTCDate() === Number(m[3]) && d.getUTCHours() === Number(m[4]) &&
+    d.getUTCMinutes() === Number(m[5]) && d.getUTCSeconds() === Number(m[6]) &&
+    Number(m[1]) >= 1970 && Number(m[4]) <= 23 && Number(m[5]) <= 59 && Number(m[6]) <= 60;
+  return ok ? t : NaN;
 }
 export const isFreshTimestamp = (value, now, maxAgeMs) => {
   const t = parseTimestamp(value);
@@ -99,7 +131,10 @@ export function verifySignedEvidence(ev, record, kind, now, ctx = {}) {
   const resolved = resolveTrust(ev, record, kind, ctx);
   if (!resolved.ok) return resolved;
   const trust = resolved.trust;
-  if (!ev.payload || ev.digest !== payloadDigest(ev.payload)) return fail('digest does not match payload');
+  let digestOk = false;
+  try { digestOk = !!ev.payload && ev.digest === payloadDigest(ev.payload); }
+  catch { return fail('payload cannot be canonically digested (unsafe number/string)'); }
+  if (!digestOk) return fail('digest does not match payload');
   if (ev.payload.siteId !== record.siteId) return fail('evidence subject site mismatch (replay?)');
   if (ctx.tenantId && ev.payload.siteId !== ctx.tenantId)
     return fail('evidence tenant does not match invocation tenant');
@@ -115,8 +150,13 @@ export function verifySignedEvidence(ev, record, kind, now, ctx = {}) {
   if (expires <= checked || expires - checked > EVIDENCE_FRESH_MS + CLOCK_SKEW_MS)
     return fail('evidence expiry window invalid (>7d from checkedAt)');
   const sig = ev.signature;
-  if (!sig?.value) return fail('unsigned evidence (digest-only is not proof)');
-  const envelope = evidenceEnvelope(ev);
+  if (!sig?.value || typeof sig.value !== 'string' ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(sig.value) || sig.value.length % 4 !== 0 ||
+      Buffer.from(sig.value, 'base64').toString('base64') !== sig.value)
+    return fail('unsigned or non-canonical base64 signature (digest-only is not proof)');
+  let envelope;
+  try { envelope = evidenceEnvelope(ev); }
+  catch { return fail('evidence cannot be canonically enveloped (unsafe number/string)'); }
   try {
     if (sig.alg === 'ed25519') {
       if (!trust.publicKey) return fail('no admin-enrolled Ed25519 public key');
@@ -125,7 +165,9 @@ export function verifySignedEvidence(ev, record, kind, now, ctx = {}) {
       if (!cryptoVerify(null, Buffer.from(envelope), key, Buffer.from(sig.value, 'base64')))
         return fail('Ed25519 signature invalid');
     } else if (sig.alg === 'hmac-sha256') {
-      if (!trust.secret) return fail('HMAC connector secret not configured by admin');
+      if (!trust.secret || trust.publicKey)
+        return fail('HMAC presented for a connector not enrolled as HMAC-only');
+      if (trust.keyId && sig.keyId !== trust.keyId) return fail('signature keyId does not match enrolled key');
       const expected = createHmac('sha256', trust.secret).update(envelope).digest();
       const given = Buffer.from(sig.value, 'base64');
       if (given.length !== expected.length || !timingSafeEqual(given, expected))
@@ -152,7 +194,11 @@ export function verifySignedEvidence(ev, record, kind, now, ctx = {}) {
       if (!Number.isFinite(created) || !Number.isFinite(backupExpires))
         return fail('backup timestamps are not valid ISO timestamps');
       if (created > now + CLOCK_SKEW_MS) return fail('backup createdAt future-dated');
+      if (created > checked + CLOCK_SKEW_MS)
+        return fail('backup created after the evidence claiming it was checked');
       if (backupExpires <= created) return fail('backup expiry precedes creation');
+      if (backupExpires - created > 5 * 365 * 24 * 3600 * 1000)
+        return fail('backup retention claim exceeds 5 years (implausible expiry)');
     }
   }
   if (kind === 'dependency') {
@@ -164,6 +210,8 @@ export function verifySignedEvidence(ev, record, kind, now, ctx = {}) {
     const completed = parseTimestamp(items[0]?.completedAt);
     if (!Number.isFinite(completed)) return fail('drill completedAt is not a valid ISO timestamp');
     if (completed > now + CLOCK_SKEW_MS) return fail('drill completedAt future-dated');
+    if (completed > checked + CLOCK_SKEW_MS)
+      return fail('drill completed after the evidence claiming it was checked');
   }
   return { ok: true, audit: { connectorId: ev.connectorId, alg: sig.alg, keyId: sig.keyId || null,
     trustLevel: trust.trustLevel, approvedBy: trust.approvedBy || null,
@@ -200,6 +248,9 @@ export function validateCoverageItems(items) {
 // ctx: { checkedAt, inventory:{status,projects,spaces}, graph:{status,teams,goals},
 //   source, scenario, hmacConnectors }
 export function evaluate(record, ctx = {}) {
+  // Garbage in, structured UNVERIFIED out — never a throw, never a top verdict.
+  if (!record || typeof record !== 'object' || Array.isArray(record)) record = {};
+  if (!ctx || typeof ctx !== 'object' || Array.isArray(ctx)) ctx = {};
   const rules = [];
   const add = (id, axis, pass, detail) => rules.push({ id, axis, pass: !!pass, detail });
   const now = parseTimestamp(ctx.checkedAt);
@@ -213,7 +264,7 @@ export function evaluate(record, ctx = {}) {
   add('live_inventory_readable', 'coverage', invOk, invOk
     ? `live inventory: ${inv.projects?.length || 0} Jira projects, ${inv.spaces?.length || 0} Confluence spaces`
     : `live inventory unreadable (${inv.status || 'missing'}): ${inv.note || 'no source'} — fail-closed`);
-  const surfaces = record?.surfaces || [];
+  const surfaces = Array.isArray(record.surfaces) ? record.surfaces.filter(x => x && typeof x === 'object') : [];
   const surfaceKeys = surfaces.map(s => s.key);
   const tenantId = ctx.tenantId || inv.tenantId || record?.siteId || null;
   const inventoryShapeOk = Array.isArray(inv.projects) && Array.isArray(inv.spaces) &&
@@ -297,7 +348,7 @@ export function evaluate(record, ctx = {}) {
   depRule('dependency_runbook_owner', dep.runbookOwner, 'runbook + accountable owner');
   const graph = ctx.graph || {};
   add('graph_owner_linked', 'recovery', graph.status === 'ok' || graph.status === 'empty',
-    graph.status === 'ok' ? `Teamwork Graph owner context: ${(graph.teams || []).join(', ') || 'no team'} / ${(graph.goals || []).join(', ') || 'no goal'}`
+    graph.status === 'ok' ? `Teamwork Graph owner context: ${(Array.isArray(graph.teams) ? graph.teams : []).join(', ') || 'no team'} / ${(Array.isArray(graph.goals) ? graph.goals : []).join(', ') || 'no goal'}`
       : graph.status === 'empty' ? 'Teamwork Graph readable, no team/goal linked (verified empty)'
       : `Teamwork Graph unreadable (${graph.status || 'missing'}) — owner linkage unverified`);
 
@@ -314,14 +365,36 @@ export function evaluate(record, ctx = {}) {
       : 'restore drill stale (>90d) or future-dated');
   const validated = drillItem?.validation;
   const semanticOk = semanticValidationOk(validated);
+  // Harness failure fields are gates, not decoration: a drill that detected
+  // attachment hash mismatch / missing files can never validate contents.
+  const harnessFailures = !validated || validated.attachmentsMatch === false ||
+    validated.countsMatch === false || validated.samplesMatch === false ||
+    (Array.isArray(validated.attachmentFailures) && validated.attachmentFailures.length > 0) ||
+    (Array.isArray(validated.mismatches) && validated.mismatches.length > 0) ||
+    (Array.isArray(validated.missing) && validated.missing.length > 0) ||
+    validated.filesChecked === 0;
+  // Semantic counts must reconcile with the drill's own countsAfter and the
+  // live inventory: validating zero objects proves nothing about a live site.
+  const semCounts = validated?.semantic?.counts;
+  const countsAfter = drillItem?.countsAfter;
+  const semanticCountsOk = !!semCounts && !!countsAfter &&
+    ['projects', 'spaces'].every(k =>
+      Number.isSafeInteger(semCounts[k]) && semCounts[k] >= 0 &&
+      semCounts[k] >= (countsAfter[k] ?? Infinity) &&
+      semCounts[k] >= (invOk ? (inv[k]?.length || 0) : 0)) &&
+    (semCounts.projects + semCounts.spaces) > 0;
   const contentsOk = drill.ok && validated?.countsMatch && validated?.samplesMatch &&
-    validated?.attachmentsChecked && validated?.permissionsChecked && semanticOk;
+    validated?.attachmentsChecked && validated?.permissionsChecked && semanticOk &&
+    !harnessFailures && semanticCountsOk;
   add('drill_contents_validated', 'recovery', contentsOk,
     contentsOk ? 'restored contents semantically validated: counts, samples, attachments, permissions, referential integrity (no orphans/dangling refs)'
       : drill.ok && !semanticOk ? 'semantic restore validation missing/failed: boolean claims are not enough, per-check referential integrity required'
       : 'restore finished is not enough: contents not fully validated');
-  const rtoOk = drill.ok && drillItem.measuredRtoHours <= (record?.rtoHours ?? Infinity) &&
-    drillItem.measuredRpoHours <= (record?.rpoHours ?? Infinity);
+  const hours = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+  const rtoOk = drill.ok && hours(drillItem.measuredRtoHours) && hours(drillItem.measuredRpoHours) &&
+    hours(record?.rtoHours) && hours(record?.rpoHours) &&
+    drillItem.measuredRtoHours <= record.rtoHours &&
+    drillItem.measuredRpoHours <= record.rpoHours;
   add('drill_rto_rpo_met', 'recovery', rtoOk,
     drill.ok ? `measured RTO ${drillItem.measuredRtoHours}h (target ${record?.rtoHours}h), RPO ${drillItem.measuredRpoHours}h (target ${record?.rpoHours}h)`
       : 'RTO/RPO unmeasured without a drill');
@@ -350,23 +423,32 @@ export function evaluate(record, ctx = {}) {
         ? `evidence discrepancies: ${reconciliation.discrepancies.map(d => `${d.id} (${d.detail})`).join('; ')}`
         : `evidence not fully reconcilable: ${reconciliation.unverified.map(d => d.id).join(', ')}`);
 
-  // Coverage verdict
+  // Coverage verdict. COVERED is gated on every coverage-axis rule passing:
+  // a failed fingerprint, contradictory covered+active claim, or missing
+  // tenant binding can never sit under a COVERED verdict.
+  const coverageRulesOk = rules.filter(r => r.axis === 'coverage').every(r => r.pass);
   let coverage;
   if (!timeOk || !invOk || !cov.ok || missingCritical.length) coverage = 'UNVERIFIED';
   else if (uncovered.length) coverage = partial.length || CRITICAL_SURFACES.some(k => byKey[k]?.status === 'covered') ? 'PARTIAL' : 'UNCOVERED';
-  else if (partial.length || unknown.length || !backupFresh) coverage = 'PARTIAL';
+  else if (partial.length || unknown.length || !backupFresh || !coverageRulesOk) coverage = 'PARTIAL';
   else coverage = 'COVERED';
 
   // Recovery verdict — independent machine
-  const depBlocked = [dep.restoreTarget, dep.identityAdmin, dep.appsAutomation, dep.runbookOwner].includes('blocked');
+  const depBlocked = [dep.restoreTarget, dep.identityAdmin, dep.appsAutomation, dep.runbookOwner].includes('blocked')
+    || depGraph?.serviceStatus === 'blocked' || (depGraph?.blockers?.length > 0);
   const depUnknown = [dep.restoreTarget, dep.identityAdmin, dep.appsAutomation, dep.runbookOwner].some(v => v !== 'ready' && v !== 'blocked')
     || !(graph.status === 'ok' || graph.status === 'empty');
   let recovery;
   if (!timeOk || !invOk) recovery = 'UNVERIFIED';
   else if (depBlocked) recovery = 'BLOCKED';
   else if (drill.ok && !drillFresh) recovery = 'STALE-DRILL';
-  else if (!drill.ok || depUnknown || !contentsOk || !rtoOk || !scopeSame || !reconciliation.ok) recovery = drill.ok || coverage === 'COVERED' ? 'PARTIAL' : 'UNVERIFIED';
+  else if (!drill.ok || depUnknown || depGraph?.serviceStatus !== 'ready' ||
+      !contentsOk || !rtoOk || !scopeSame || !reconciliation.ok)
+    recovery = drill.ok || coverage === 'COVERED' ? 'PARTIAL' : 'UNVERIFIED';
   else if (coverage !== 'COVERED') recovery = 'PARTIAL';
+  // RECOVERABLE requires every one of the 23 rules to pass — no rule is
+  // merely a report sitting under the top verdict.
+  else if (rules.some(r => !r.pass)) recovery = 'PARTIAL';
   else recovery = 'RECOVERABLE';
 
   const proofLevel = !cov.ok ? (record?.coverageEvidence ? 1 : 0)

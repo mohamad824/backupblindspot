@@ -2,29 +2,58 @@ name: Independent Audit Pipeline
 on: [push, pull_request]
 permissions:
   contents: read
-  security-events: write
 jobs:
   audit:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run check:docs
       - name: Gitleaks
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
         env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
       - name: OSV-Scanner
-        uses: google/osv-scanner-action/osv-scanner-action@v2.2.4
+        uses: google/osv-scanner-action/osv-scanner-action@9bb69575e74019c2ad085a1860787043adf47ccb # v2.2.4
         with: { scan-args: "--recursive ./" }
-      - name: Semgrep
-        uses: semgrep/semgrep-action@v1
-        with: { config: "p/javascript p/security-audit" }
-        continue-on-error: true
-      - name: CodeQL
-        uses: github/codeql-action/init@v4
+      - name: Trivy (vuln, secret, misconfig)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          exit-code: "1"
+          severity: CRITICAL,HIGH,MEDIUM
+      - name: Semgrep (pinned CLI, blocking)
+        run: |
+          python3 -m pip install --quiet "semgrep==1.190.0"
+          semgrep scan --config p/javascript --config p/security-audit --metrics=off --error .
+      - name: zizmor (workflow audit)
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          inputs: .github/workflows/audit.yml
+      - name: actionlint
+        run: |
+          curl -sSfL -o /tmp/actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
+          /tmp/actionlint .github/workflows/audit.yml
+      - name: CodeQL init
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with: { languages: javascript-typescript }
-      - uses: github/codeql-action/analyze@v4
+      - name: CodeQL analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
+      - name: OWASP ZAP baseline (privacy page)
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
+        with:
+          target: "https://mohamad824.github.io/backupblindspot-privacy/"
+          cmd_options: "-I"
+          allow_issue_writing: false
+          fail_action: true

@@ -245,10 +245,12 @@ test('audit P1 node verifier enforces engine policy, not only signature', () => 
   const checkIds = ['issue_project_refs', 'page_space_refs', 'attachment_issue_refs',
     'project_permission_refs', 'project_workflow_refs', 'issue_status_refs',
     'metadata_completeness', 'duplicate_keys'];
-  const drillItem = { restoreId: 'd1', completedAt: checkedAt, validation: { semantic: {
-    ok: true, violationCount: 0,
+  const drillItem = { restoreId: 'd1', completedAt: checkedAt,
+    measuredRtoHours: 1, measuredRpoHours: 1, countsAfter: { projects: 1, spaces: 1 },
+    validation: { semantic: {
+    ok: true, violationCount: 0, counts: { projects: 1, spaces: 1 },
     checks: checkIds.map(id => ({ id, checked: true, pass: id !== 'duplicate_keys',
-      violationCount: 0, violations: [] })) } } };
+      checkedCount: 1, violationCount: 0, violations: [] })) } } };
   assertPolicyRejected(buildSignedEvidence({ connectorId: 'drill-conn', kind: 'drill',
     source: 'drill harness', checkedAt, siteId: 'tenant-1', recordId: 'BB-1',
     items: [drillItem],

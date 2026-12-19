@@ -3,9 +3,9 @@
 Pipeline (.github/workflows/audit.yml): fresh npm ci, full test suite,
 Gitleaks, OSV-Scanner, Semgrep, CodeQL on push/PR.
 
-Current state 19 Dec 2026: policy v5, 23 rules, 13 modules, **96/96 tests**
-pass locally (re-verified 19 Dec 2026 before this sync). Production v3.7.0 /
-development v3.5.0 (minor only, no new scopes/modules; installation link
+Current state 19 Dec 2026: policy v5, 23 rules, 13 modules, **113/113 tests**
+pass locally (re-verified 19 Dec 2026 before this sync). Production v3.8.0 /
+development v3.6.0 (minor only, no new scopes/modules; installation link
 unaffected, re-click before submit).
 
 Suite coverage: engine verdicts (coverage/recovery separate, fail-closed),
@@ -42,3 +42,19 @@ vendor/Atlassian restore, other-organization validation, first scheduled
 drift execution observed. Video HELD by Zul; not submitted. CI status on
 GitHub is the public evidence; latest run before this sync:
 50467972145 success.
+
+## Round 3 (19 Dec 2026, audited commit 0740847)
+
+Full report: [INDEPENDENT-SECURITY-AUDIT.md](../INDEPENDENT-SECURITY-AUDIT.md).
+Gitleaks 8.30.1, Semgrep 1.190.0, OSV-Scanner 2.8.0, Trivy 0.77.0 and
+actionlint 1.7.12 clean; CodeQL 2.27.7 one test-file false positive
+(rewritten); zizmor 1.33.1 found 7 High unpinned actions + archived
+Semgrep action (all SHA-pinned now, Semgrep pinned CLI blocking, Trivy /
+zizmor / actionlint / ZAP baseline in CI, Dependabot on). Logic audit
+F-01..F-19 fixed: verdict gating (all 23 rules for RECOVERABLE), harness
+failure fields, forged-evidence display, semantic count reconciliation,
+RTO/RPO types, dependency nonce, temporal consistency, canonical JSON /
+base64, attestation consistency, calendar timestamps. Verifier parity
+403 cases: 0 decision / 0 reason mismatches. fast-check 9/10 properties
+(1 over-strict, documented); Stryker pre-fix baseline 72.80%. Tests
+113/113, production v3.8.0 / development v3.6.0 minor only.

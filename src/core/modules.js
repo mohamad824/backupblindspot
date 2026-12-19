@@ -3,10 +3,15 @@
 import { CRITICAL_SURFACES, POLICY_VERSION, parseTimestamp } from './engine.js';
 
 export function buildModules(record, ctx, result) {
-  const covItems = record?.coverageEvidence?.payload?.items || [];
+  // Modules render only VERIFIED evidence. Unverified/forged evidence must
+  // display as unverified with no mechanism — never as covered surfaces.
+  const covVerified = (result.audits || []).some(a => a.digestVerified && a.signatureVerified) &&
+    result.rules?.find(r => r.id === 'coverage_evidence_signed')?.pass;
+  const drillVerified = result.rules?.find(r => r.id === 'drill_evidence_signed')?.pass;
+  const covItems = covVerified ? (record?.coverageEvidence?.payload?.items || []) : [];
   const byKey = Object.fromEntries(covItems.map(i => [i.surface, i]));
-  const backup = record?.coverageEvidence?.payload?.backup || null;
-  const drill = record?.drillEvidence?.payload?.items?.[0] || null;
+  const backup = covVerified ? (record?.coverageEvidence?.payload?.backup || null) : null;
+  const drill = drillVerified ? (record?.drillEvidence?.payload?.items?.[0] || null) : null;
   const dep = record?.dependencies || {};
   const signedNodes = result.dependencyGraph?.nodes || [];
   const runbookNode = signedNodes.find(n => n.type === 'runbook' || n.id === 'runbookOwner');
@@ -15,7 +20,8 @@ export function buildModules(record, ctx, result) {
   const matrix = CRITICAL_SURFACES.map(surface => ({ surface,
     status: byKey[surface]?.status || 'unverified',
     mechanism: byKey[surface]?.mechanism || null,
-    evidence: byKey[surface] ? 'signed connector evidence' : 'none' }));
+    evidence: byKey[surface] ? 'verified signed connector evidence'
+      : covVerified ? 'none' : 'unverified evidence rejected — not shown as coverage' }));
   const gaps = matrix.filter(m => m.status !== 'covered');
   const remediation = gaps.map((g, i) => ({ priority: i + 1, surface: g.surface,
     action: g.surface === 'marketplaceAppData'

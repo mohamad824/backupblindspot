@@ -68,7 +68,7 @@ export.json. Second independent verifier: connector/verify-evidence.py
 - Still NOT proven: real vendor/Atlassian restore, other-organization
   validation. Video HELD; not submitted.
 
-## Provenance labels + usage metrics (19 Dec 2026, v3.7.0, 96/96 tests)
+## Provenance labels + usage metrics (19 Dec 2026, v3.8.0, 113/113 tests)
 - Every check result carries a provenance label in the UI banner and in
   Rovo/MCP output: DEMO-SCENARIO (synthetic judge data, NOT production
   evidence), SIGNED DEMO (labelled demo connector, live inventory), or
