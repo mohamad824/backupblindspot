@@ -125,3 +125,27 @@
 - Tes 76/76, lint bersih, deploy development v3.2.0 + production v3.3.0
   (minor saja, tanpa perubahan scope/modul manifest), 4 instalasi
   Jira+Confluence Up-to-date. Video tetap HELD, belum submit.
+
+## 19 Dec 2026 — kekurangan follow-up (kecuali video/submit)
+- Signed recovery dependency graph (policy v4, 21 rules): typed nodes,
+  requires edges, blocked/unverified propagation, cycle detection,
+  topological recovery order, orphan core rejected. Self-declared
+  dependencies no longer count as ready. Signer:
+  connector/sign-dependency-graph.mjs. Commit b48b26c, CI success.
+- Restore harness v2: .zip export + zip-slip rejection, attachment
+  manifest bytes+sha256, users/groups/automation/app-data counts, RPO from
+  export.json. Synthetic labelled export generator; drill run on synthetic
+  zip (8/5/120/40/10, manifest 10/10, semantic ok), signed evidence
+  docs/drill-evidence-v2/, verified by Node AND Python independent
+  verifiers (no shared code). Fresh clone 81/81. Commit 57e2391, CI success.
+  Still NOT vendor/Atlassian restore, NOT other-organization validation.
+- Terms of Service published:
+  https://mohamad824.github.io/backupblindspot-privacy/terms.html HTTP 200
+  (privacy repo commit b6b3275). Distribution Terms field still needs the
+  URL entered in the developer console (browser step).
+- Daily scheduled Evidence Drift Monitor: scheduledTrigger deployed
+  development v3.3.0 then production v3.4.0 — minor only, no new scopes,
+  installation link unaffected (re-click before submit). Scheduled run
+  reads inventory/graph asApp, tenant production records only, deduplicated
+  alerts. First scheduled execution not yet observed (daily interval).
+- Tes 81/81, lint bersih. Video tetap HELD, belum submit.

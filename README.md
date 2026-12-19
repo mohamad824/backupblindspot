@@ -42,7 +42,7 @@ return a real fail-closed verdict instead of asking for an id;
 Teamwork Graph links owner team/goal. Receipts are hash-chained (integrity,
 not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
 
-## Hardened evidence gate (policy v3)
+## Hardened evidence gate (policy v4)
 - Anti-replay: nonces are consumed atomically (KVS FAIL_IF_EXISTS); the same
   nonce with a different payload/record/kind/site is rejected. The signature
   binds connector, kind, record, tenant/site, nonce and expiry.
@@ -80,11 +80,43 @@ not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
   verified independently (`connector/verify-evidence.mjs`). Evidence of an
   examination, not a guarantee of recovery.
 - **Evidence Drift Monitor:** rechecks records, detects verdict downgrades
-  vs the previous receipt, forecasts evidence/backup/drill expiry, and
-  creates one deduplicated Jira alert issue per distinct downgrade (when a
-  projectKey is supplied). Runs on demand; scheduledTrigger wiring is
-  deferred post-submission to avoid manifest major-version and
-  installation-link invalidation.
+  vs the previous receipt, forecasts evidence/backup/drill/dependency
+  expiry, and creates one deduplicated Jira alert issue per distinct
+  downgrade (when a projectKey/alertProjectKey is configured; otherwise the
+  pending alert is recorded deduplicated in KVS). Runs on demand AND daily
+  via Forge scheduledTrigger (deployed development v3.3.0 / production
+  v3.4.0, minor version only — no new scopes, installation link unaffected;
+  still re-click before submit).
+
+## Signed recovery dependency graph (policy v4, 19 Dec 2026)
+Recovery dependencies are proven only by signed graph evidence
+(`connector/sign-dependency-graph.mjs`, admin-enrolled trust): typed nodes
+(application, database, identity, API, service, restore target, runbook,
+automation, Marketplace app, backup), requires edges, blocked/unverified
+propagation through transitive dependencies, cycle detection (no valid
+recovery order = fail closed), orphan core nodes rejected, and a
+topological recovery order shown in the UI. Self-declared
+`record.dependencies` never count as ready. Forge cannot auto-discover
+external databases, IdPs, APIs or installed Marketplace apps — the graph
+is signed by the admin/CMDB who knows it, and labelled as such.
+
+## Restore harness v2 + independent validation (19 Dec 2026)
+`connector/restore-drill.mjs` accepts a directory or .zip export (zip-slip
+entries rejected), validates attachment manifest bytes+sha256 against the
+restored binaries, counts users/groups/automation rules/Marketplace
+app-data records, and derives RPO from export.json provenance.
+`connector/make-synthetic-export.mjs` generates a clearly labelled
+synthetic Atlassian-style export (8 projects, 5 spaces, 120 issues,
+40 pages, 10 binary attachments, 12 users, 6 automation rules, 15 app-data
+records). Drill run 19 Dec 2026 on that synthetic zip: counts/samples/
+attachment manifest/semantic validation all matched; signed evidence in
+docs/drill-evidence-v2/, verified ok by BOTH independent verifiers
+(`connector/verify-evidence.mjs` Node and `connector/verify-evidence.py`
+Python, no shared code with the engine). Fresh GitHub clone: 81/81 tests.
+Still NOT a vendor/Atlassian restore and NOT other-organization validation:
+no vendor credentials exist, and that remains unproven and unclaimed.
+
+Terms of Service: https://mohamad824.github.io/backupblindspot-privacy/terms.html
 
 ## Run
 `npm ci && npm test` — see docs/EVIDENCE.md, docs/CONNECTORS.md,
@@ -97,4 +129,4 @@ docs/AUDIT-REPORT.md. Forge: `forge deploy`, `forge install`.
 Inventory, coverage matrix, marketplace scanner, automation/config gap, dependency graph, recovery feasibility, drill verification, retention/expiry, business impact, audit receipt, remediation planner, executive dashboard — computed from each check (src/core/modules.js), shown in UI.
 
 ## Nilai jujur
-Desain 9,2/10, implementasi aktual 9,0/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.3.0 (development v3.2.0, minor only — no manifest scope/module change, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED 1 receipt), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 76/76 (termasuk adversarial semantic/attestation/drift). Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence/); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
+Desain 9,2/10, implementasi aktual 9,1/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.4.0 (development v3.3.0, minor only — scheduledTrigger module added, no new scopes, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED 1 receipt), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 81/81 (termasuk adversarial semantic/attestation/drift/dependency-graph). Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence/); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.

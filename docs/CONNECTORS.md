@@ -33,3 +33,13 @@ This proves the drill pipeline end-to-end. It is NOT an Atlassian Backup
 and Restore execution and NOT a vendor restore: no vendor credentials were
 available, and that remains unproven and unclaimed. A vendor/admin runs the
 same harness on their real export, or signs their own drill job evidence.
+
+## Dependency graph evidence + harness v2 (19 Dec 2026)
+Dependency evidence kind `dependency`: items are typed graph nodes, payload
+carries `edges` (requires). Sign with connector/sign-dependency-graph.mjs
+(admin/CMDB/IdP owner; Forge cannot auto-discover external dependencies).
+Enroll the connector with kinds including `dependency`.
+Restore harness accepts .zip exports (zip-slip rejected), validates the
+attachment manifest against restored binaries, and derives RPO from
+export.json. Second independent verifier: connector/verify-evidence.py
+(Python, RFC 8032 Ed25519, no shared code).
