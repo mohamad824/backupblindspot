@@ -8,9 +8,10 @@ import { validateSemanticRestore } from '../src/core/semantic-validator.js';
 import { detectDrift, alertDedupeKeys, alertEventDedupeKey } from '../src/core/drift-monitor.js';
 import { reconcileDependencyScope, reconcileRecoveryEvidence } from '../src/core/reconciliation.js';
 import { buildAttestationRecord, signAttestation, verifyAttestation, publicKeyFingerprint } from '../src/core/attestation.js';
-import { verifyAttestationIndependent } from '../connector/verify-evidence.mjs';
+import { verifyAttestationIndependent, verifyEvidenceIndependent } from '../connector/verify-evidence.mjs';
 import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from '../src/core/signed-evidence.js';
-import { evaluate, CRITICAL_SURFACES } from '../src/core/engine.js';
+import { evaluate, CRITICAL_SURFACES, evidenceEnvelope } from '../src/core/engine.js';
+import { createPublicKey, verify as cryptoVerify } from 'node:crypto';
 import { demoRecord, DEMO_INVENTORY, DEMO_GRAPH } from '../src/core/demo.js';
 
 const goodBundle = () => ({
@@ -177,4 +178,80 @@ test('audit P1 python verifier enforces engine policy, not only signature', () =
     extra: { edges: [] },
     completeness: completenessFor(depItems, 'cmdb', 'deps', checkedAt, 'cmdb'), privateKey });
   assert.match(runPy(dep).reason, /declares no scope/);
+});
+
+test('audit P1 node verifier enforces engine policy, not only signature', () => {
+  const { publicKey, privateKey } = generateConnectorKeyPair();
+  const checkedAt = new Date().toISOString();
+  const pub = createPublicKey({ key: Buffer.from(publicKey, 'base64'), format: 'der', type: 'spki' });
+  // Every case below is signed as-is: prove the Ed25519 signature itself is
+  // valid, so the Node verifier's rejection can only be the policy gate
+  // (ported from policy_check in connector/verify-evidence.py).
+  const assertPolicyRejected = (ev, pattern) => {
+    assert.equal(cryptoVerify(null, Buffer.from(evidenceEnvelope(ev)), pub,
+      Buffer.from(ev.signature.value, 'base64')), true, 'signature must be valid');
+    const rejected = verifyEvidenceIndependent(ev, publicKey);
+    assert.equal(rejected.ok, false);
+    assert.match(rejected.reason, pattern);
+  };
+  const coverage = (items, extra = {}) => buildSignedEvidence({ connectorId: 'vendor-1',
+    kind: 'coverage', source: 'vendor', checkedAt, siteId: 'tenant-1', recordId: 'BB-1',
+    items, completeness: completenessFor(items, 'vendor inventory', 'all critical', checkedAt, 'vendor'),
+    privateKey, ...extra });
+  const items = CRITICAL_SURFACES.map(surface => ({ surface, status: 'covered' }));
+  assert.equal(verifyEvidenceIndependent(coverage(items, {
+    backup: { backupId: 'b1', status: 'complete',
+      createdAt: new Date(Date.now() - 3600e3).toISOString(),
+      expiresAt: new Date(Date.now() + 29 * 864e5).toISOString() } }), publicKey).ok, true);
+  // Unknown surface status, missing critical surface, lying itemCount.
+  assertPolicyRejected(coverage(items.map(i =>
+    i.surface === 'jira' ? { ...i, status: 'probably' } : i)), /unknown coverage status/);
+  assertPolicyRejected(coverage(items.slice(1)), /missing critical surfaces/);
+  assertPolicyRejected(coverage(items, { completeness: {
+    ...completenessFor(items, 'vendor inventory', 'all critical', checkedAt, 'vendor'),
+    itemCount: items.length + 1 } }), /itemCount lies/);
+  // Unknown kind, stale evidence, non-existent calendar date (Date.parse
+  // would normalize 30 Feb; the strict policy timestamp must reject it).
+  assertPolicyRejected(buildSignedEvidence({ connectorId: 'vendor-1', kind: 'bogus',
+    source: 'vendor', checkedAt, siteId: 'tenant-1', recordId: 'BB-1', items,
+    completeness: completenessFor(items, 'vendor inventory', 'all critical', checkedAt, 'vendor'),
+    privateKey }), /unknown evidence kind/);
+  const staleAt = new Date(Date.now() - 8 * 864e5).toISOString();
+  assertPolicyRejected(coverage(items, { checkedAt: staleAt, completeness:
+    completenessFor(items, 'vendor inventory', 'all critical', staleAt, 'vendor') }),
+    /evidence stale/);
+  assertPolicyRejected(coverage(items, { checkedAt: '2026-02-30T00:00:00.000Z' }),
+    /checkedAt is not a valid ISO timestamp/);
+  // Dependency evidence without declared scope, and with a recovery cycle.
+  const depItems = [{ id: 'service', type: 'service', status: 'ready' }];
+  assertPolicyRejected(buildSignedEvidence({ connectorId: 'vendor-1', kind: 'dependency',
+    source: 'cmdb', checkedAt, siteId: 'tenant-1', recordId: 'BB-1', items: depItems,
+    extra: { edges: [] },
+    completeness: completenessFor(depItems, 'cmdb', 'deps', checkedAt, 'cmdb'), privateKey }),
+    /declares no scope/);
+  const core = [['backup', 'backup'], ['restoreTarget', 'restoreTarget'],
+    ['identityAdmin', 'identity'], ['appsAutomation', 'automation'],
+    ['runbookOwner', 'runbook'], ['service', 'service']]
+    .map(([id, type]) => ({ id, type, status: 'ready' }));
+  assertPolicyRejected(buildSignedEvidence({ connectorId: 'vendor-1', kind: 'dependency',
+    source: 'cmdb', checkedAt, siteId: 'tenant-1', recordId: 'BB-1', items: core,
+    extra: { scope: { projects: ['KAN'], spaces: ['FIN'] },
+      edges: [...core.filter(n => n.id !== 'service')
+        .map(n => ({ from: 'service', to: n.id, relation: 'requires' })),
+        { from: 'backup', to: 'service', relation: 'requires' }] },
+    completeness: completenessFor(core, 'cmdb', 'deps', checkedAt, 'cmdb'), privateKey }),
+    /dependency cycle/);
+  // Drill evidence whose semantic validation detail has a failed check.
+  const checkIds = ['issue_project_refs', 'page_space_refs', 'attachment_issue_refs',
+    'project_permission_refs', 'project_workflow_refs', 'issue_status_refs',
+    'metadata_completeness', 'duplicate_keys'];
+  const drillItem = { restoreId: 'd1', completedAt: checkedAt, validation: { semantic: {
+    ok: true, violationCount: 0,
+    checks: checkIds.map(id => ({ id, checked: true, pass: id !== 'duplicate_keys',
+      violationCount: 0, violations: [] })) } } };
+  assertPolicyRejected(buildSignedEvidence({ connectorId: 'drill-conn', kind: 'drill',
+    source: 'drill harness', checkedAt, siteId: 'tenant-1', recordId: 'BB-1',
+    items: [drillItem],
+    completeness: completenessFor([drillItem], 'manifest recount', 'bundle', checkedAt, 'op'),
+    privateKey }), /semantic check duplicate_keys failed\/skipped/);
 });

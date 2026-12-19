@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectDrift, alertDedupeKey, evidenceExpiryForecast } from '../src/core/drift-monitor.js';
+import { detectDrift, alertDedupeKey, alertEventDedupeKey, evidenceExpiryForecast } from '../src/core/drift-monitor.js';
 
 const now = Date.parse('2026-12-19T00:00:00.000Z');
 const prev = { coverage: 'COVERED', recovery: 'RECOVERABLE', failedRules: [], fingerprint: 'fp1' };
@@ -43,4 +43,14 @@ test('drift adversarial: dedupe key stable for same downgrade, differs for anoth
   const d3 = detectDrift(prev, { ...r, recovery: 'BLOCKED', failedRules: ['dependency_restore_target'] }, {}, now);
   assert.notEqual(alertDedupeKey('BB-1', d1), alertDedupeKey('BB-1', d3));
   assert.notEqual(alertDedupeKey('BB-1', d1), alertDedupeKey('BB-2', d1));
+});
+
+test('drift adversarial: successive scope drifts have distinct dedupe identities', () => {
+  const base = { coverage: 'COVERED', recovery: 'RECOVERABLE', failedRules: [] };
+  const d1 = detectDrift({ ...base, fingerprint: 'fp1' }, { ...base, fingerprint: 'fp2' }, {}, now);
+  const d2 = detectDrift({ ...base, fingerprint: 'fp2' }, { ...base, fingerprint: 'fp3' }, {}, now);
+  const e1 = d1.alertEvents.find(e => e.kind === 'scope-drift');
+  const e2 = d2.alertEvents.find(e => e.kind === 'scope-drift');
+  assert.deepEqual(e1.identity, { from: 'fp1', to: 'fp2' });
+  assert.notEqual(alertEventDedupeKey('BB-1', e1), alertEventDedupeKey('BB-1', e2));
 });

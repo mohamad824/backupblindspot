@@ -152,7 +152,7 @@
   alerts. First scheduled execution not yet observed (daily interval).
 - Tes 81/81, lint bersih. Video tetap HELD, belum submit.
 
-## Audit-fix round (19 Dec 2026, policy v5, 23 rules, 89/89 tests)
+## Audit-fix round (19 Dec 2026, policy v5, 23 rules, 92/92 tests)
 - Semantic validator: missing required references (page spaceKey,
   attachment issueKey, issue projectKey/status, project
   permissionScheme/workflow) are violations; absent collections/registries
@@ -173,7 +173,14 @@
 - Attestation verifier identity bound to keyId + SHA-256 key fingerprint
   inside the signed body; wrong-key presentation rejected by engine and
   both independent verifiers.
-- Deploy development v3.4.0 + production v3.5.0 (minor only, no new
+- Deploy development v3.4.0 + production v3.6.0 (minor only, no new
   scopes/modules; installations Up-to-date). Lint bersih.
 - Video tetap HELD, belum submit. Restore vendor/Atlassian nyata dan
   validasi organisasi lain tetap belum terbukti.
+
+## Audit round 2 (19 Dec 2026)
+- OSV: dependency overrides updated; OSV API batch over lockfile: 0 vulnerable packages. CI OSV-Scanner now blocking (continue-on-error removed).
+- Scope-drift alert identity carries old->new fingerprint; successive drifts dedupe separately.
+- Remediation owner derives from signed dependency graph runbook node, not self-declared record.dependencies.
+- Node verifier enforces full engine policy equal to Python verifier (331-mutation parity check, 0 reason mismatches).
+- package.json version synced to production 3.6.0. Screenshots: three distinct demo-state images.

@@ -41,7 +41,7 @@ export const DRIFT_EVENT_SEVERITY = {
   'evidence-expiring': 'warning',
 };
 const SEVERITY_RANK = { critical: 3, high: 2, warning: 1 };
-export function driftAlertEvents({ downgraded, from, to, newFailures, scopeDrifted, expired, expiringSoon }) {
+export function driftAlertEvents({ downgraded, from, to, newFailures, scopeDrifted, scopeFrom, scopeTo, expired, expiringSoon }) {
   const events = [];
   const add = (kind, detail, identity) => events.push(
     { kind, severity: DRIFT_EVENT_SEVERITY[kind], detail, identity });
@@ -53,7 +53,7 @@ export function driftAlertEvents({ downgraded, from, to, newFailures, scopeDrift
   if (newFailures?.length) add('new-critical-failure',
     `new failing rules: ${newFailures.join(', ')}`,
     { rules: [...newFailures].sort() });
-  if (scopeDrifted) add('scope-drift', 'scope fingerprint changed since previous check', {});
+  if (scopeDrifted) add('scope-drift', `scope fingerprint changed ${scopeFrom} -> ${scopeTo}`, { from: scopeFrom, to: scopeTo });
   if (expiringSoon?.length) add('evidence-expiring',
     `expiring within 7d: ${expiringSoon.map(f => `${f.label} (${f.daysLeft}d)`).join(', ')}`,
     { kinds: expiringSoon.map(f => f.kind).sort() });
@@ -84,7 +84,7 @@ export function detectDrift(prev, result, record, now) {
   const scopeDrifted = !!(prev.fingerprint && result.fingerprint && prev.fingerprint !== result.fingerprint);
   const downgraded = delta < 0;
   const events = driftAlertEvents({ downgraded, from, to, newFailures,
-    scopeDrifted, expired, expiringSoon });
+    scopeDrifted, scopeFrom: prev.fingerprint, scopeTo: result.fingerprint, expired, expiringSoon });
   return { transition: downgraded ? 'downgrade' : delta > 0 ? 'improvement' : 'unchanged',
     downgraded, alert: events.length > 0, alertEvents: events,
     severity: maxSeverity(events), from, to, newFailures, scopeDrifted,

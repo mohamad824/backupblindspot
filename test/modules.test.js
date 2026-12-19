@@ -20,3 +20,12 @@ test('proven drill dashboard low risk', () => {
   assert.equal(m.executiveDashboard.recovery, 'RECOVERABLE');
   assert.equal(m.drillVerification.measuredRtoHours, 3);
 });
+test('remediation owner comes from signed graph, not self-declared dependencies', () => {
+  const rec = demoRecord('marketplace-uncovered');
+  rec.dependencies = { runbookOwner: 'ready' };
+  const ctx = { checkedAt: new Date().toISOString(), inventory: DEMO_INVENTORY, graph: DEMO_GRAPH };
+  const result = evaluate(rec, ctx);
+  result.dependencyGraph = null;
+  const m = buildModules(rec, ctx, result);
+  assert.ok(m.remediationPlanner.every(r => r.owner.startsWith('UNASSIGNED')));
+});

@@ -8,6 +8,9 @@ export function buildModules(record, ctx, result) {
   const backup = record?.coverageEvidence?.payload?.backup || null;
   const drill = record?.drillEvidence?.payload?.items?.[0] || null;
   const dep = record?.dependencies || {};
+  const signedNodes = result.dependencyGraph?.nodes || [];
+  const runbookNode = signedNodes.find(n => n.type === 'runbook' || n.id === 'runbookOwner');
+  const ownerLabel = runbookNode?.effectiveStatus === 'ready' ? 'runbook owner (signed dependency graph)' : 'UNASSIGNED — assign owner first';
   const parsedNow = parseTimestamp(ctx.checkedAt); const now = Number.isFinite(parsedNow) ? parsedNow : 0;
   const matrix = CRITICAL_SURFACES.map(surface => ({ surface,
     status: byKey[surface]?.status || 'unverified',
@@ -18,10 +21,10 @@ export function buildModules(record, ctx, result) {
     action: g.surface === 'marketplaceAppData'
       ? 'Enable vendor backup/export for Marketplace app data and sign coverage evidence'
       : `Close ${g.status} coverage for ${g.surface} and re-sign evidence`,
-    owner: dep.runbookOwner === 'ready' ? 'runbook owner' : 'UNASSIGNED — assign owner first' }));
+    owner: ownerLabel }));
   if (result.recovery !== 'RECOVERABLE') remediation.push({ priority: remediation.length + 1,
     surface: 'restore-drill', action: 'Run restore drill to empty sandbox, validate contents, sign drill evidence',
-    owner: dep.runbookOwner === 'ready' ? 'runbook owner' : 'UNASSIGNED — assign owner first' });
+    owner: ownerLabel });
   const riskScore = Math.min(100, gaps.length * 12 +
     (result.recovery === 'BLOCKED' ? 30 : result.recovery === 'RECOVERABLE' ? 0 : 15) +
     (result.coverage === 'UNVERIFIED' ? 20 : 0));

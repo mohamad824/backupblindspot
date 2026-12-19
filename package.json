@@ -1,6 +1,6 @@
 {
   "name": "backupblindspot",
-  "version": "0.2.0",
+  "version": "3.6.0",
   "private": true,
   "type": "module",
   "description": "BackupBlindspot \u2014 Your backup succeeded. What did it leave behind? (Codegeist 2026)",
@@ -20,5 +20,17 @@
   },
   "devDependencies": {
     "@forge/cli": "^16.2.0"
+  },
+  "overrides": {
+    "prosemirror-view": "1.42.3",
+    "https-proxy-agent": "9.1.0",
+    "css-what": "8.1.0",
+    "websocket-driver": "0.8.3",
+    "minimatch": "11.0.19",
+    "cross-spawn": "8.0.0",
+    "diff": "9.0.0",
+    "semver": "7.8.6",
+    "terser": "5.51.4",
+    "uuid": "14.0.3"
   }
 }

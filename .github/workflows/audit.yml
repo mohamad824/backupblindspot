@@ -19,7 +19,6 @@ jobs:
       - name: OSV-Scanner
         uses: google/osv-scanner-action/osv-scanner-action@v2.2.4
         with: { scan-args: "--recursive ./" }
-        continue-on-error: true
       - name: Semgrep
         uses: semgrep/semgrep-action@v1
         with: { config: "p/javascript p/security-audit" }

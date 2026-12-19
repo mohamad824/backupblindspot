@@ -1,8 +1,14 @@
 // Independent evidence verifier. Deliberately does NOT import the app engine:
-// it re-implements canonical JSON, payload digest and the signature envelope
-// from the published spec (docs/CONNECTORS.md) so a third party can check a
-// signed evidence file with only the enrolled public key. If this verifier
-// and the engine ever disagree, that is a bug worth failing closed on.
+// it re-implements canonical JSON, payload digest, the signature envelope
+// AND the engine policy gate (kind allowlist, strict/fresh timestamps, expiry
+// window, completeness attestation, coverage shape, dependency graph
+// structure + declared scope, drill semantic detail) from the published spec
+// (docs/CONNECTORS.md), ported 1:1 from connector/verify-evidence.py
+// policy_check, so a third party can check a signed evidence file with only
+// the enrolled public key. Signature-valid but policy-invalid evidence is
+// rejected here exactly as the engine and the Python verifier reject it. If
+// this verifier and the engine ever disagree, that is a bug worth failing
+// closed on.
 //
 // Usage: node connector/verify-evidence.mjs evidence.json <publicKeyBase64Der>
 import { createHash, createPublicKey, verify } from 'node:crypto';
@@ -14,18 +20,223 @@ const canonical = v => v === null || typeof v !== 'object' ? JSON.stringify(v)
   : `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`;
 const sha256 = s => createHash('sha256').update(s).digest('hex'); // string or Buffer
 
+// --- Engine policy gate (policy v5), ported 1:1 from verify-evidence.py ---
+const CRITICAL_SURFACES = ['jira', 'confluence', 'attachments', 'automation',
+  'assets', 'marketplaceAppData', 'configuration', 'identityAdmin'];
+const COVERAGE_STATUSES = ['covered', 'partial', 'uncovered', 'unverified'];
+const BACKUP_STATUSES = ['complete', 'incomplete', 'failed', 'expired'];
+const EVIDENCE_KINDS = ['coverage', 'drill', 'dependency'];
+const SEMANTIC_CHECK_IDS = ['issue_project_refs', 'page_space_refs', 'attachment_issue_refs',
+  'project_permission_refs', 'project_workflow_refs', 'issue_status_refs',
+  'metadata_completeness', 'duplicate_keys'];
+const CORE_NODES = { backup: 'backup', restoreTarget: 'restoreTarget',
+  identityAdmin: 'identity', appsAutomation: 'automation',
+  runbookOwner: 'runbook', service: 'service' };
+const NODE_TYPES = ['application', 'database', 'identity', 'api', 'service',
+  'restoreTarget', 'runbook', 'owner', 'automation', 'marketplaceApp', 'backup'];
+const NODE_STATUSES = ['ready', 'blocked', 'unverified'];
+const EVIDENCE_FRESH_MS = 7 * 24 * 3600 * 1000;
+const CLOCK_SKEW_MS = 5 * 60 * 1000;
+const TS_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|[+-]\d{2}:\d{2})$/;
+
+// Python truthiness for JSON values: [] and {} are falsy there, truthy in JS.
+const pyTruthy = v => Array.isArray(v) ? v.length > 0
+  : v && typeof v === 'object' ? Object.keys(v).length > 0 : Boolean(v);
+const isDict = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+// Python numeric equality: True == 1 and False == 0, but "1" != 1.
+const pyNumEq = (v, n) => (typeof v === 'number' && v === n)
+  || (typeof v === 'boolean' && (v ? 1 : 0) === n);
+// Python str() for reason strings: None/True/False, list/dict reprs.
+const pyRepr = v => typeof v !== 'string' ? pyStr(v)
+  : v.includes("'") && !v.includes('"')
+    ? `"${v.replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t')}"`
+    : `'${v.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t')}'`;
+const pyStr = v => v === null || v === undefined ? 'None'
+  : v === true ? 'True' : v === false ? 'False'
+  : Array.isArray(v) ? `[${v.map(pyRepr).join(', ')}]`
+  : isDict(v) ? `{${Object.entries(v).map(([k, val]) => `${pyRepr(k)}: ${pyRepr(val)}`).join(', ')}}`
+  : String(v);
+
+// Strict ISO timestamp, matching Python parse_ts: same regex, then real
+// calendar/clock/offset validation (Date.parse would normalize 2026-02-30
+// and T24:00 instead of rejecting them; Python also accepts offsets like
+// +00:60 as long as the total stays strictly under 24h).
+function parseTs(v) {
+  if (typeof v !== 'string') return null;
+  const m = TS_RE.exec(v);
+  if (!m) return null;
+  const [year, month, day, hour, minute, second] = m.slice(1, 7).map(Number);
+  const ms = m[7] ? Number(m[7].padEnd(3, '0')) : 0;
+  if (year < 1 || month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59)
+    return null;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  if (day < 1 || day > daysInMonth) return null;
+  let offsetMinutes = 0;
+  if (m[8] !== 'Z') {
+    offsetMinutes = (m[8][0] === '-' ? -1 : 1)
+      * (Number(m[8].slice(1, 3)) * 60 + Number(m[8].slice(4, 6)));
+    if (Math.abs(offsetMinutes) >= 24 * 60) return null;
+  }
+  const d = new Date(0);
+  d.setUTCFullYear(year, month - 1, day);
+  d.setUTCHours(hour, minute, second, ms);
+  return d.getTime() - offsetMinutes * 60000;
+}
+
+// Returns reason string if policy-invalid, else null. Same checks, same
+// order, same reason strings as policy_check in verify-evidence.py; where
+// Python would crash on a non-object where an object is required, this
+// fails closed with the corresponding policy reason instead.
+export function policyCheck(ev, nowMs) {
+  if (!EVIDENCE_KINDS.includes(ev.kind)) return `unknown evidence kind ${pyStr(ev.kind)}`;
+  if (!pyTruthy(ev.connectorId) || typeof ev.connectorId !== 'string')
+    return 'connectorId missing';
+  if (!pyTruthy(ev.recordId)) return 'recordId missing';
+  const payload = isDict(ev.payload) ? ev.payload : {};
+  if (!pyTruthy(payload.siteId)) return 'payload siteId missing (tenant binding)';
+  const checked = parseTs(ev.checkedAt);
+  if (checked === null) return 'checkedAt is not a valid ISO timestamp';
+  if (checked > nowMs + CLOCK_SKEW_MS) return 'checkedAt future-dated';
+  if (nowMs - checked > EVIDENCE_FRESH_MS) return 'evidence stale (>7d)';
+  const expires = parseTs(ev.expiresAt);
+  if (expires === null) return 'expiresAt is not a valid ISO timestamp';
+  if (expires <= nowMs) return 'evidence expired';
+  if (expires <= checked || expires - checked > EVIDENCE_FRESH_MS + CLOCK_SKEW_MS)
+    return 'evidence expiry window invalid (>7d from checkedAt)';
+  const items = payload.items;
+  if (!Array.isArray(items)) return 'payload items missing';
+  const c = isDict(payload.completeness) ? payload.completeness : {};
+  if (!pyTruthy(c.complete) || !pyNumEq(c.itemCount, items.length)
+      || !pyTruthy(c.method) || !pyTruthy(c.inventoryScope))
+    return 'inventory completeness attestation missing or itemCount lies';
+  const attested = parseTs(c.attestedAt);
+  if (attested === null) return 'completeness attestedAt is not a valid ISO timestamp';
+  if (attested > nowMs + CLOCK_SKEW_MS) return 'completeness attestation future-dated';
+  if (nowMs - attested > EVIDENCE_FRESH_MS) return 'completeness attestation stale';
+  const kind = ev.kind;
+  if (kind === 'coverage') {
+    const seen = new Set();
+    for (const item of items) {
+      if (!isDict(item)) return 'coverage item is not an object';
+      if (!CRITICAL_SURFACES.includes(item.surface))
+        return `unknown coverage surface ${pyStr(item.surface)}`;
+      if (seen.has(item.surface)) return `duplicate coverage surface ${pyStr(item.surface)}`;
+      seen.add(item.surface);
+      if (!COVERAGE_STATUSES.includes(item.status))
+        return `unknown coverage status ${pyStr(item.status)} for ${pyStr(item.surface)}`;
+    }
+    const missing = CRITICAL_SURFACES.filter(k => !seen.has(k));
+    if (missing.length)
+      return `coverage evidence missing critical surfaces: ${missing.join(', ')}`;
+    if (items.length !== CRITICAL_SURFACES.length)
+      return 'coverage evidence must contain exactly one item per critical surface';
+    const backup = payload.backup;
+    if (backup !== null && backup !== undefined) {
+      const b = isDict(backup) ? backup : {};
+      if (!BACKUP_STATUSES.includes(b.status)) return `unknown backup status ${pyStr(b.status)}`;
+      const created = parseTs(b.createdAt); const bexp = parseTs(b.expiresAt);
+      if (created === null || bexp === null)
+        return 'backup timestamps are not valid ISO timestamps';
+      if (created > nowMs + CLOCK_SKEW_MS) return 'backup createdAt future-dated';
+      if (bexp <= created) return 'backup expiry precedes creation';
+    }
+  } else if (kind === 'dependency') {
+    const scope = payload.scope;
+    if (!isDict(scope) || !Array.isArray(scope.projects) || !Array.isArray(scope.spaces))
+      return 'dependency graph declares no scope (projects/spaces) to reconcile';
+    const nodes = new Map();
+    for (const item of items) {
+      if (!isDict(item) || !pyTruthy(item.id)) return 'dependency node invalid';
+      if (nodes.has(item.id)) return `duplicate dependency node ${pyStr(item.id)}`;
+      if (!NODE_TYPES.includes(item.type))
+        return `unknown dependency node type ${pyStr(item.type)}`;
+      if (!NODE_STATUSES.includes(item.status))
+        return `unknown dependency status ${pyStr(item.status)}`;
+      nodes.set(item.id, item);
+    }
+    for (const [coreId, coreType] of Object.entries(CORE_NODES)) {
+      if (!nodes.has(coreId)) return `dependency graph missing core node ${coreId}`;
+      if (nodes.get(coreId).type !== coreType)
+        return `core dependency ${coreId} must be type ${coreType}`;
+    }
+    const edges = payload.edges;
+    if (!Array.isArray(edges)) return 'dependency graph edges missing';
+    const requires = new Map([...nodes.keys()].map(id => [id, []]));
+    const seenEdges = new Set();
+    for (const e of edges) {
+      if (!isDict(e) || !nodes.has(e.from) || !nodes.has(e.to))
+        return 'dependency edge endpoint unknown';
+      if (e.from === e.to) return 'dependency self-loop';
+      if (e.relation !== null && e.relation !== undefined && e.relation !== 'requires')
+        return `unknown dependency relation ${pyStr(e.relation)}`;
+      const key = JSON.stringify([e.from, e.to]);
+      if (seenEdges.has(key)) return 'duplicate dependency edge';
+      seenEdges.add(key);
+      requires.get(e.from).push(e.to);
+    }
+    const reachable = new Set(); const stack = ['service'];
+    while (stack.length) {
+      const cur = stack.pop();
+      for (const dep of requires.get(cur) || []) {
+        if (!reachable.has(dep)) { reachable.add(dep); stack.push(dep); }
+      }
+    }
+    const orphan = Object.keys(CORE_NODES).filter(i => i !== 'service' && !reachable.has(i));
+    if (orphan.length)
+      return `core dependencies not required by service: ${orphan.join(', ')}`;
+    const state = new Map();
+    const visit = nid => {
+      if (state.get(nid) === 'done') return false;
+      if (state.get(nid) === 'visiting') return true;
+      state.set(nid, 'visiting');
+      for (const dep of requires.get(nid) || []) if (visit(dep)) return true;
+      state.set(nid, 'done');
+      return false;
+    };
+    for (const id of nodes.keys())
+      if (visit(id)) return 'dependency cycle: no valid recovery order';
+  } else if (kind === 'drill') {
+    if (items.length !== 1) return 'drill evidence must contain exactly one drill';
+    const first = isDict(items[0]) ? items[0] : {};
+    const completed = parseTs(first.completedAt);
+    if (completed === null) return 'drill completedAt is not a valid ISO timestamp';
+    if (completed > nowMs + CLOCK_SKEW_MS) return 'drill completedAt future-dated';
+    const validation = first.validation;
+    const sem = isDict(validation) ? validation.semantic
+      : pyTruthy(validation) ? {} : undefined;
+    if (sem !== null && sem !== undefined) {
+      const s = isDict(sem) ? sem : {};
+      if (s.ok !== true || !pyNumEq(s.violationCount, 0))
+        return 'semantic restore validation not ok';
+      const rawChecks = s.checks;
+      const checks = Array.isArray(rawChecks) ? rawChecks
+        : pyTruthy(rawChecks)
+          ? Array(typeof rawChecks === 'string' ? rawChecks.length
+              : isDict(rawChecks) ? Object.keys(rawChecks).length : 0).fill(null)
+          : [];
+      const byId = new Map();
+      for (const chk of checks) if (isDict(chk)) byId.set(chk.id, chk);
+      if (checks.length !== SEMANTIC_CHECK_IDS.length)
+        return 'semantic check set incomplete';
+      for (const cid of SEMANTIC_CHECK_IDS) {
+        const chk = byId.get(cid);
+        if (!pyTruthy(chk) || chk.checked !== true || chk.pass !== true
+            || !pyNumEq(chk.violationCount, 0) || pyTruthy(chk.violations))
+          return `semantic check ${cid} failed/skipped`;
+      }
+    }
+  }
+  return null;
+}
+
 export function verifyEvidenceIndependent(ev, publicKeyBase64Der, now = Date.now()) {
   const fail = reason => ({ ok: false, reason });
-  if (!ev || typeof ev !== 'object') return fail('not an evidence object');
+  if (!ev || typeof ev !== 'object' || Array.isArray(ev)) return fail('not an evidence object');
   if (ev.digest !== sha256(canonical(ev.payload))) return fail('digest does not match payload');
   if (!ev.nonce || ev.nonce.length < 8) return fail('nonce missing/short');
-  const expires = Date.parse(ev.expiresAt); const checked = Date.parse(ev.checkedAt);
-  if (!Number.isFinite(expires) || !Number.isFinite(checked)) return fail('timestamps invalid');
-  if (expires <= now) return fail('evidence expired');
-  if (checked > now + 5 * 60 * 1000) return fail('checkedAt future-dated');
-  const c = ev.payload?.completeness;
-  if (!c?.complete || c.itemCount !== ev.payload?.items?.length)
-    return fail('completeness attestation missing or itemCount lies');
+  const reason = policyCheck(ev, now);
+  if (reason) return fail(reason);
   if (ev.signature?.alg !== 'ed25519') return fail('only ed25519 independently verifiable here');
   const envelope = canonical({ connectorId: ev.connectorId, kind: ev.kind, source: ev.source,
     checkedAt: ev.checkedAt, nonce: ev.nonce, expiresAt: ev.expiresAt,
