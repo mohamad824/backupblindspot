@@ -130,8 +130,7 @@ connector evidence, never claimed live.
   inventory; RECOVERABLE requires live inventory, signed
   coverage/dependency evidence, and the signed drill to agree.
 - **Blindspot case** (Judge Demo `restore-succeeds-dependency-missing`,
-  DEMO-SCENARIO signed demo evidence, in repo source; production v3.9.0
-  predates it): backup complete, all 8 surfaces covered, signed drill
+  DEMO-SCENARIO signed demo evidence, production v3.10.0 deployed 19 Dec 2026 includes it): backup complete, all 8 surfaces covered, signed drill
   restored + semantically validated inside RTO/RPO with unchanged scope
   and clean reconciliation — every ordinary restore check passes — yet
   the Marketplace app install/configuration and external IdP/SSO admin

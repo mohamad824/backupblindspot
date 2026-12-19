@@ -1,6 +1,6 @@
 {
   "name": "backupblindspot",
-  "version": "3.9.0",
+  "version": "3.10.0",
   "private": true,
   "type": "module",
   "description": "BackupBlindspot \u2014 Your backup succeeded. What did it leave behind? (Codegeist 2026)",

@@ -3,6 +3,7 @@ import ForgeReconciler, { Button, Code, Heading, Inline, Lozenge, SectionMessage
 import { invoke, view } from '@forge/bridge';
 
 const SCENARIOS = [
+  ['restore-succeeds-dependency-missing', '★ Start here: Restore OK, app/SSO/config missing → BLOCKED'],
   ['covered-not-proven', 'Backup green, no drill'],
   ['marketplace-uncovered', 'Marketplace data left behind'],
   ['partial-coverage', 'Partial + unknown surfaces'],
@@ -16,7 +17,6 @@ const SCENARIOS = [
   ['expired-backup', 'Expired backup'],
   ['unvalidated-restore', 'Restore unvalidated'],
   ['semantic-orphan', 'Semantic orphan after restore'],
-  ['restore-succeeds-dependency-missing', 'Restore OK, app/SSO/config missing'],
 ];
 const shortList = (items, n = 8) => !items?.length ? 'none'
   : items.slice(0, n).join(', ') + (items.length > n ? ` +${items.length - n} more` : '');
@@ -68,8 +68,11 @@ const App = () => {
       <Text>1. What is actually backed up? 2. What was left behind?
         3. What has no recovery dependency? 4. What has been restore-tested?
         5. What cannot be proven yet?</Text>
-      <Button appearance="primary" isDisabled={busy} onClick={() => run('demo', { scenario: 'covered-not-proven' })}>
-        Check backup coverage (Judge Demo)
+      <Text>Judge path (30 seconds): 1) Run the blindspot case below — restore succeeds,
+        yet app/SSO/config do not come back, verdict COVERED / BLOCKED. 2) Compare with
+        “Fresh validated drill” → RECOVERABLE. 3) Verify the receipt chain.</Text>
+      <Button appearance="primary" isDisabled={busy} onClick={() => run('demo', { scenario: 'restore-succeeds-dependency-missing' })}>
+        ★ Start here: restore OK, dependency missing (Judge Demo)
       </Button>
       {!isPanel && (
         <Stack space="space.100">

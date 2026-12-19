@@ -332,8 +332,7 @@
   (**DEMO-SCENARIO**, bukti demo bertanda tangan kunci demo efemeral,
   trustLevel demo di audit — BUKAN restore vendor/Atlassian, BUKAN bukti
   produksi; restore vendor/Atlassian nyata tetap belum terbukti).
-  Skenario + tombol UI ada di source repo; production v3.9.0 mendahului
-  skenario ini dan tidak berubah (tidak ada deploy baru).
+  Skenario + tombol UI ada di source repo; production v3.10.0 memuatnya (deploy 19 Dec 2026 malam, instalasi Up-to-date).
 - Yang lolos (pemeriksaan restore biasa): backup complete + belum
   kedaluwarsa, 8/8 permukaan kritis covered termasuk marketplaceAppData,
   drill bertanda tangan segar (10 hari), isi hasil restore tervalidasi
