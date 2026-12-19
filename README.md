@@ -51,4 +51,4 @@ docs/AUDIT-REPORT.md. Forge: `forge deploy`, `forge install`.
 Inventory, coverage matrix, marketplace scanner, automation/config gap, dependency graph, recovery feasibility, drill verification, retention/expiry, business impact, audit receipt, remediation planner, executive dashboard — computed from each check (src/core/modules.js), shown in UI.
 
 ## Nilai jujur
-Desain 9,2/10. Implementasi aktual dinilai dari bukti live di docs/EVIDENCE.md; tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence berlabel.
+Desain 9,2/10, implementasi aktual 8,5/10 per 19 Dec 2026: GitHub public + CI audit hijau, distribution Sharing with anyone, installation link click-tested, production v2.1.0 UI live, Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence berlabel; authenticated external MCP tools/list belum terbukti.

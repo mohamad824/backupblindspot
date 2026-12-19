@@ -33,3 +33,14 @@
 - GitHub public https://github.com/mohamad824/backupblindspot pushed;
   privacy https://mohamad824.github.io/backupblindspot-privacy/ HTTP 200.
   First CI failed only Gitleaks root-commit parent range; tests passed.
+- Distribution: Sharing with anyone (M Zul, support email, privacy URL,
+  stores personal data No). Installation link click-tested 19 Dec 2026:
+  Get BackupBlindspot / By M Zul, Jira+Confluence, Get app (not clicked).
+  Signed link kept in submission draft only, not in public repo.
+- Live UI proof: production v2.1.0 Up to date on enterprise demo site,
+  global page tagline + Live inventory check + Judge Demo Mode visible.
+- Rovo live proof: agent answered "Are we actually recoverable?" with
+  UNVERIFIED / UNVERIFIED, Coverage != Recoverable, Metadata is not Proof.
+- CI audit run 50441703697 success. Video held by Zul, untouched.
+- Nilai implementasi aktual naik ke 8,5/10 (GitHub CI hijau, installation
+  link teruji, Rovo live terbukti; MCP external + restore nyata belum).
