@@ -8,5 +8,5 @@ authorization, distributed receipt concurrency (8 instances, fork/orphan
 audit, legacy migration), atomic nonce replay, strict timestamps,
 admin-enrolled trust vs self-registered keys, coverage allowlist/duplicate
 rejection, tenant fingerprint, pagination, privacy (no hardcoded identity,
-secret stripping). 49/49 tests. Results recorded at submission time in the
+secret stripping). 61/61 tests (incl. Rovo principal normalization, receipt read-back persistence, empty-chain rejection). Results recorded at submission time in the
 draft; CI status is the public evidence.

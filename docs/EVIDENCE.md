@@ -67,3 +67,15 @@
   CI audit run 50445742859 success. Installation link in draft predates
   v3 scopes: regenerate + click-test in browser before submit; do not
   treat the stored link as final until then.
+
+- Final sync 19 Dec 2026 (supersedes pending/regenerate notes above):
+  v3.1.0 live-verified in browser on one-atlas-h3p9x.atlassian.net — live
+  inventory 25 Jira projects + 12 Confluence spaces, Coverage UNVERIFIED /
+  Recovery UNVERIFIED (no signed evidence, fail-closed), receipt chain
+  VERIFIED (integrity only) with 1 receipt; Rovo agent answered
+  UNVERIFIED/UNVERIFIED via check_backup_coverage. Final installation link
+  regenerated and click-tested (Get BackupBlindspot / By M Zul, Jira +
+  Confluence, Get app not clicked); full signed link stored only in the
+  submission draft, never in this public repo or reports. Tests 61/61,
+  lint clean. Video still HELD by Zul; not submitted. Authenticated
+  external MCP tools/list and real vendor restore still not proven.
