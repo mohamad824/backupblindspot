@@ -48,8 +48,9 @@ test('empty record fail-closed', () => {
   const r = evaluate({}, ctx());
   assert.equal(r.coverage, 'UNVERIFIED'); assert.notEqual(r.recovery, 'RECOVERABLE');
 });
-test('bogus dependencies never ready', () => {
+test('bogus/self-declared dependencies never prove readiness', () => {
   const r = demoRecord('proven-by-drill');
-  r.dependencies = { restoreTarget: 'yes', identityAdmin: true, appsAutomation: 1, runbookOwner: 'ready' };
-  neverRecoverable(r, 'bogus deps');
+  r.dependencies = { restoreTarget: 'ready', identityAdmin: 'ready', appsAutomation: 'ready', runbookOwner: 'ready' };
+  delete r.dependencyEvidence; // self-declared ready without signed graph
+  neverRecoverable(r, 'self-declared deps without signed graph');
 });

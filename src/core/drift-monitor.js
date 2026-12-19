@@ -24,6 +24,7 @@ export function evidenceExpiryForecast(record, now) {
   };
   push('coverage-evidence', record?.coverageEvidence?.expiresAt, 'signed coverage evidence');
   push('drill-evidence', record?.drillEvidence?.expiresAt, 'signed drill evidence');
+  push('dependency-evidence', record?.dependencyEvidence?.expiresAt, 'signed dependency graph evidence');
   push('backup', record?.coverageEvidence?.payload?.backup?.expiresAt, 'latest backup');
   const drillAt = parseTimestamp(record?.drillEvidence?.payload?.items?.[0]?.completedAt);
   if (Number.isFinite(drillAt))

@@ -7,8 +7,9 @@
 // drill whose scope fingerprint still matches today's live inventory does.
 import { createHash, createPublicKey, verify as cryptoVerify, createHmac, timingSafeEqual } from 'node:crypto';
 
-export const POLICY_VERSION = 'backupblindspot.policy/v3';
+export const POLICY_VERSION = 'backupblindspot.policy/v4';
 import { semanticValidationOk } from './semantic-validator.js';
+import { validateDependencyGraph } from './dependency-graph.js';
 export const COVERAGE_STATUSES = ['covered', 'partial', 'uncovered', 'unverified'];
 export const BACKUP_STATUSES = ['complete', 'incomplete', 'failed', 'expired'];
 export const CLOCK_SKEW_MS = 5 * 60 * 1000;
@@ -153,6 +154,10 @@ export function verifySignedEvidence(ev, record, kind, now, ctx = {}) {
       if (backupExpires <= created) return fail('backup expiry precedes creation');
     }
   }
+  if (kind === 'dependency') {
+    const graph = validateDependencyGraph(items, ev.payload.edges);
+    if (!graph.ok) return fail(graph.reason);
+  }
   if (kind === 'drill') {
     if (items.length !== 1) return fail('drill evidence must contain exactly one drill');
     const completed = parseTimestamp(items[0]?.completedAt);
@@ -265,9 +270,26 @@ export function evaluate(record, ctx = {}) {
       : 'latest backup complete and unexpired');
 
   // --- Recovery readiness machine (separate; coverage != recoverable) ---
-  const dep = record?.dependencies || {};
+  // Dependencies are proven only by signed graph evidence. Self-declared
+  // record.dependencies are shown for context but never count as ready.
+  const depEv = verifySignedEvidence(record?.dependencyEvidence, record, 'dependency', t, ctx);
+  const depGraph = depEv.ok
+    ? validateDependencyGraph(record.dependencyEvidence.payload.items, record.dependencyEvidence.payload.edges)
+    : null;
+  add('dependency_evidence_signed', 'recovery', depEv.ok && depGraph?.ok,
+    depEv.ok ? `signed dependency graph from ${depEv.audit.connectorId}: ${depGraph.nodes.length} typed nodes, recovery order ${depGraph.recoveryOrder.join(' -> ')}`
+      : `dependency graph evidence rejected: ${depEv.reason} — self-declared dependencies are not proof`);
+  add('dependency_graph_ready', 'recovery', depGraph?.serviceStatus === 'ready',
+    !depGraph ? 'no valid signed dependency graph'
+      : depGraph.serviceStatus === 'ready' ? 'every transitive recovery dependency ready; topological recovery order valid, no cycles'
+      : depGraph.blockers.length ? `recovery BLOCKED by dependency: ${depGraph.blockers.join(', ')} (propagated through requires edges)`
+      : `dependency unverified: ${depGraph.unverified.join(', ')}`);
+  const dep = depGraph ? { restoreTarget: depGraph.effective.restoreTarget,
+    identityAdmin: depGraph.effective.identityAdmin,
+    appsAutomation: depGraph.effective.appsAutomation,
+    runbookOwner: depGraph.effective.runbookOwner } : {};
   const depRule = (id, v, label) => add(id, 'recovery', v === 'ready',
-    v === 'ready' ? `${label} ready` : v === 'blocked' ? `${label} BLOCKED` : `${label} unverified`);
+    v === 'ready' ? `${label} ready (signed graph, propagated)` : v === 'blocked' ? `${label} BLOCKED (signed graph)` : `${label} unverified — signed graph evidence required`);
   depRule('dependency_restore_target', dep.restoreTarget, 'empty restore target/sandbox');
   depRule('dependency_identity_admin', dep.identityAdmin, 'identity/admin recovery path');
   depRule('dependency_apps_automation', dep.appsAutomation, 'Marketplace apps + automation dependencies');
@@ -340,7 +362,7 @@ export function evaluate(record, ctx = {}) {
     blindspots: [...uncovered.map(k => ({ surface: k, kind: 'uncovered' })),
       ...partial.map(k => ({ surface: k, kind: 'partial' })),
       ...unknown.map(k => ({ surface: k, kind: 'unverified' }))],
-    audits: [cov.audit, drill.audit].filter(Boolean),
+    audits: [cov.audit, drill.audit, depEv.audit].filter(Boolean), dependencyGraph: depGraph,
     answers: {
       backedUp: cov.ok ? covItems.filter(i => i.status === 'covered').map(i => i.surface) : [],
       leftBehind: [...uncovered, ...partial],

@@ -7,6 +7,7 @@ import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from '
 import { demoRecord, DEMO_INVENTORY, DEMO_GRAPH } from '../src/core/demo.js';
 import { consumeNonce } from '../src/nonce-store.js';
 import { validateEnrollment, isTrustAdmin, keyFingerprint } from '../src/core/trust.js';
+import { coreDependencyNodes, coreDependencyEdges } from '../src/core/dependency-graph.js';
 
 const TENANT = 'tenant-123';
 function atomicKv() {
@@ -39,12 +40,18 @@ function productionRecord(now = new Date()) {
     source: 'vendor', checkedAt, siteId: TENANT, recordId: 'BB-PROD-1', items: drillItems,
     completeness: completenessFor(drillItems, 'vendor drill', 'drill', checkedAt, 'vendor'),
     privateKey });
+  const depNodes = coreDependencyNodes();
+  const dependencyEvidence = buildSignedEvidence({ connectorId: 'vendor-1', kind: 'dependency',
+    source: 'vendor', checkedAt, siteId: TENANT, recordId: 'BB-PROD-1', items: depNodes,
+    extra: { edges: coreDependencyEdges() },
+    completeness: completenessFor(depNodes, 'vendor dependency graph', 'core dependencies', checkedAt, 'vendor'),
+    privateKey });
   const record = { id: 'BB-PROD-1', siteId: TENANT, environment: 'production',
     ownerAccountId: 'owner', surfaces: CRITICAL_SURFACES.map(key => ({ key, critical: true })),
     rpoHours: 24, rtoHours: 8, connectors: {},
     dependencies: { restoreTarget: 'ready', identityAdmin: 'ready', appsAutomation: 'ready', runbookOwner: 'ready' },
-    coverageEvidence, drillEvidence };
-  const trustedConnectors = { 'vendor-1': { publicKey, kinds: ['coverage', 'drill'],
+    coverageEvidence, drillEvidence, dependencyEvidence };
+  const trustedConnectors = { 'vendor-1': { publicKey, kinds: ['coverage', 'drill', 'dependency'],
     siteId: TENANT, status: 'approved', trustLevel: 'admin-enrolled', approvedBy: 'site-admin',
     keyFingerprint: keyFingerprint(publicKey) } };
   const ctx = { checkedAt, tenantId: TENANT, trustedConnectors,

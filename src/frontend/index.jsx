@@ -133,7 +133,12 @@ const App = () => {
                 </Inline>
               ))}
             </Stack>
-            <Heading size="small">Dependency impact graph</Heading>
+            <Heading size="small">Recovery dependency graph (signed evidence)</Heading>
+            <Text>{result.modules.dependencyGraph.source}. Forge cannot auto-discover external
+              databases, IdPs, APIs or installed Marketplace apps; the graph arrives as signed
+              connector evidence and blocked/unverified status propagates through requires edges.</Text>
+            {result.modules.dependencyGraph.recoveryOrder?.length > 0 &&
+              <Text>Recovery order: {result.modules.dependencyGraph.recoveryOrder.join(' → ')}</Text>}
             {result.modules.dependencyGraph.edges.map(([from, to]) => {
               const node = id => result.modules.dependencyGraph.nodes.find(n => n.id === id);
               return <Text key={`${from}-${to}`}>{node(from)?.label} ({node(from)?.state})

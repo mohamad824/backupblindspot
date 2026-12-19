@@ -3,6 +3,7 @@
 import { CRITICAL_SURFACES, scopeFingerprint } from './engine.js';
 import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from './signed-evidence.js';
 import { semanticDemoValidation, validateSemanticRestore } from './semantic-validator.js';
+import { coreDependencyNodes, coreDependencyEdges } from './dependency-graph.js';
 
 export const DEMO_ID = 'BB-DEMO-JUDGE';
 export const DEMO_INVENTORY = { status: 'ok', projects: ['KAN', 'OPS'], spaces: ['FIN', 'ENG'],
@@ -56,11 +57,18 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
       completeness: completenessFor(drillItems, 'demo drill', 'restore drill', checkedAt, 'demo'),
       privateKey }) : null;
 
+  const depNodes = coreDependencyNodes({ restoreTarget: scenario === 'dependency-blocked' ? 'blocked' : 'ready' });
+  const dependencyEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'dependency',
+    source: 'demo-reference-connector (labelled demo dependency graph, not auto-discovered)',
+    checkedAt, siteId: 'demo-site', recordId: DEMO_ID, items: depNodes,
+    extra: { edges: coreDependencyEdges() },
+    completeness: completenessFor(depNodes, 'demo dependency graph inventory', 'core recovery dependencies', checkedAt, 'demo'),
+    privateKey });
   return { id: DEMO_ID, siteId: 'demo-site', surfaces, rpoHours: 24, rtoHours: 8,
-    connectors: { 'demo-connector': { publicKey, kinds: ['coverage', 'drill'], trustLevel: 'demo', siteId: 'demo-site', status: 'approved' } },
+    connectors: { 'demo-connector': { publicKey, kinds: ['coverage', 'drill', 'dependency'], trustLevel: 'demo', siteId: 'demo-site', status: 'approved' } },
     dependencies: { restoreTarget: scenario === 'dependency-blocked' ? 'blocked' : 'ready',
       identityAdmin: 'ready', appsAutomation: 'ready', runbookOwner: 'ready' },
-    coverageEvidence, drillEvidence, demo: true, environment: 'demo' };
+    coverageEvidence, drillEvidence, dependencyEvidence, demo: true, environment: 'demo' };
 }
 export const DEMO_SCENARIOS = ['covered-not-proven', 'marketplace-uncovered', 'partial-coverage',
   'dependency-blocked', 'proven-by-drill', 'scope-drift', 'stale-drill', 'forged-evidence',

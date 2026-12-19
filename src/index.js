@@ -18,6 +18,7 @@ import { buildModules } from './core/modules.js';
 import { semanticDemoValidation } from './core/semantic-validator.js';
 import { buildAttestationRecord } from './core/attestation.js';
 import { detectDrift, alertDedupeKey } from './core/drift-monitor.js';
+import { coreDependencyNodes, coreDependencyEdges } from './core/dependency-graph.js';
 import { randomUUID } from 'node:crypto';
 import { consumeEvidenceNonces } from './nonce-store.js';
 import { trustKey, validateEnrollment, isTrustAdmin } from './core/trust.js';
@@ -40,7 +41,7 @@ export const tenantOf = (context, payload = null) => context?.cloudId ||
   String(context?.installContext || '').match(/::site\/([^/]+)/)?.[1] || null;
 async function loadTrustedConnectors(record) {
   const out = {};
-  for (const ev of [record?.coverageEvidence, record?.drillEvidence]) {
+  for (const ev of [record?.coverageEvidence, record?.drillEvidence, record?.dependencyEvidence]) {
     if (!ev?.connectorId || out[ev.connectorId]) continue;
     const enrolled = await kvs.get(trustKey(record.siteId, ev.connectorId)).catch(() => null);
     if (enrolled) out[ev.connectorId] = enrolled;
@@ -62,7 +63,7 @@ async function loadChain(id) {
   return chain.slice(-200);
 }
 export function sanitizeEvidence(ev) {
-  if (!ev?.payload || !ev?.signature || !ev?.connectorId || !['coverage', 'drill'].includes(ev.kind)) return null;
+  if (!ev?.payload || !ev?.signature || !ev?.connectorId || !['coverage', 'drill', 'dependency'].includes(ev.kind)) return null;
   return { connectorId: String(ev.connectorId).slice(0, 100), kind: ev.kind, source: ev.source,
     checkedAt: ev.checkedAt, recordId: ev.recordId, nonce: ev.nonce, expiresAt: ev.expiresAt, digest: ev.digest,
     payload: stripSecrets(ev.payload),
@@ -91,7 +92,7 @@ async function ensureLiveRecord(principal, tenantId) {
     surfaces: CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true })),
     rpoHours: 24, rtoHours: 8, connectors: {},
     dependencies: existing?.dependencies || {}, coverageEvidence: existing?.coverageEvidence || null,
-    drillEvidence: existing?.drillEvidence || null };
+    drillEvidence: existing?.drillEvidence || null, dependencyEvidence: existing?.dependencyEvidence || null };
   await kvs.set(`record:${id}`, record);
   const index = (await kvs.get('record-index')) || [];
   if (!index.includes(id)) await kvs.set('record-index', [...index, id]);
@@ -254,14 +255,20 @@ resolver.define('signedDemo', async ({ context }) => {
     source: src, checkedAt, siteId: demoSiteId, recordId: id, items: drillItems,
     completeness: completenessFor(drillItems, 'labelled demo drill', 'restore drill', checkedAt, 'demo'),
     privateKey });
+  const depNodes = coreDependencyNodes();
+  const dependencyEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'dependency',
+    source: src, checkedAt, siteId: demoSiteId, recordId: id, items: depNodes,
+    extra: { edges: coreDependencyEdges() },
+    completeness: completenessFor(depNodes, 'labelled demo dependency graph', 'core recovery dependencies', checkedAt, 'demo'),
+    privateKey });
   const record = { id, siteId: demoSiteId, environment: 'demo', demo: true,
     ownerAccountId: reg.ownerAccountId,
     surfaces: CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true })),
     rpoHours: 24, rtoHours: 8,
-    connectors: { 'demo-connector': { publicKey, kinds: ['coverage', 'drill'],
+    connectors: { 'demo-connector': { publicKey, kinds: ['coverage', 'drill', 'dependency'],
       trustLevel: 'demo', siteId: demoSiteId, status: 'approved' } },
     dependencies: { restoreTarget: 'ready', identityAdmin: 'ready', appsAutomation: 'ready', runbookOwner: 'ready' },
-    coverageEvidence, drillEvidence };
+    coverageEvidence, drillEvidence, dependencyEvidence };
   await kvs.set(`record:${id}`, record);
   return runCheck(record, { ...ctx, tenantId: demoSiteId });
 });
@@ -312,17 +319,18 @@ resolver.define('registerRecord', async ({ payload, context }) => {
     // Connector keys from the owner payload are NEVER trusted or stored.
     connectors: {}, dependencies: dep,
     coverageEvidence: sanitizeEvidence(payload.coverageEvidence),
-    drillEvidence: sanitizeEvidence(payload.drillEvidence) };
+    drillEvidence: sanitizeEvidence(payload.drillEvidence),
+    dependencyEvidence: sanitizeEvidence(payload.dependencyEvidence) };
   // Validate supplied evidence against admin-enrolled trust before consuming
   // nonces, so forged payloads cannot burn a legitimate nonce.
   const trustedConnectors = await loadTrustedConnectors(record);
   const probe = evaluate(record, { checkedAt: nowIso(), tenantId, trustedConnectors,
     hmacConnectors: hmacConnectors(),
     inventory: { status: 'ok', projects: [], spaces: [], tenantId }, graph: { status: 'empty', teams: [], goals: [] } });
-  for (const [kind, ev] of [['coverage', record.coverageEvidence], ['drill', record.drillEvidence]]) {
+  for (const [kind, ev] of [['coverage', record.coverageEvidence], ['drill', record.drillEvidence], ['dependency', record.dependencyEvidence]]) {
     if (payload?.[`${kind}Evidence`] && !ev) return refused(`Invalid ${kind} evidence shape.`);
     if (ev && !probe.audits.some(a => a.connectorId === ev.connectorId && a.nonce === ev.nonce))
-      return refused(`Invalid ${kind} evidence: ${probe.rules.find(r => r.id === `${kind === 'coverage' ? 'coverage' : 'drill'}_evidence_signed`)?.detail || 'rejected'}`);
+      return refused(`Invalid ${kind} evidence: ${probe.rules.find(r => r.id === `${kind}_evidence_signed`)?.detail || 'rejected'}`);
   }
   const replay = await consumeEvidenceNonces(kvs, record, probe.audits);
   if (!replay.ok) return refused(replay.reason);

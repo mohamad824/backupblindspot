@@ -17,8 +17,8 @@ export function validateEnrollment(payload, tenantId, principal) {
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,99}$/.test(connectorId)) return fail('connectorId invalid.');
   if (connectorId === 'demo-connector') return fail('demo-connector is reserved for labelled demo records.');
   const kinds = Array.isArray(payload?.kinds)
-    ? [...new Set(payload.kinds.filter(k => ['coverage', 'drill'].includes(k)))] : [];
-  if (!kinds.length) return fail('kinds must include coverage and/or drill.');
+    ? [...new Set(payload.kinds.filter(k => ['coverage', 'drill', 'dependency'].includes(k)))] : [];
+  if (!kinds.length) return fail('kinds must include coverage, drill and/or dependency.');
   const publicKey = String(payload?.publicKey || '');
   try {
     const key = createPublicKey({ key: Buffer.from(publicKey, 'base64'), format: 'der', type: 'spki' });
