@@ -8,7 +8,7 @@ import { evaluate, parseTimestamp, CRITICAL_SURFACES, scopeFingerprint }
   from '../src/core/engine.js';
 import { buildSignedEvidence, completenessFor, generateConnectorKeyPair }
   from '../src/core/signed-evidence.js';
-import { coreDependencyNodes, coreDependencyEdges } from '../src/core/dependency-graph.js';
+import { coreDependencyNodes, coreDependencyEdges, dependencyCompletenessFor } from '../src/core/dependency-graph.js';
 import { semanticDemoValidation } from '../src/core/semantic-validator.js';
 
 const SEED = 20261219;
@@ -32,7 +32,9 @@ function buildWithDepStatuses(statuses) {
   const sign = (kind, items, extra = {}) => buildSignedEvidence({
     connectorId: 'vendor-1', kind, source: 'vendor', checkedAt, siteId: SITE,
     recordId: REC, items, privateKey,
-    completeness: completenessFor(items, 'inventory', 'scope', checkedAt, 'vendor'), ...extra });
+    completeness: kind === 'dependency'
+      ? dependencyCompletenessFor(items, 'inventory', 'scope + per-class inventory', checkedAt, 'vendor')
+      : completenessFor(items, 'inventory', 'scope', checkedAt, 'vendor'), ...extra });
   const record = { id: REC, siteId: SITE, rtoHours: 8, rpoHours: 24,
     surfaces: CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true })),
     coverageEvidence: sign('coverage', covItems, { backup: { backupId: 'bk-1',

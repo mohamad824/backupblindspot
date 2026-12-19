@@ -129,6 +129,21 @@ discrepancy; RECOVERABLE requires reconciliation, not just three
 separately-signed claims. Forge cannot auto-discover
 external databases, IdPs, APIs or installed Marketplace apps — the graph
 is signed by the admin/CMDB who knows it, and labelled as such.
+**Per-class inventory attestation:** dependency evidence must carry one
+signed `inventorySources` entry per required class (`marketplaceApp`,
+`identity`, `automation`, `api`, `database`, `application`), each stating
+how that class was inventoried, `complete: true`, and an `itemCount`
+exactly matching the graph nodes of that type; a zero count is allowed
+only with its stated method (e.g. "Marketplace app inventory export: none
+installed"). Omitting a whole class — the old free-text `inventoryScope`
+("core recovery dependencies") path — is now rejected fail-closed inside
+`dependency_evidence_signed` (still 23 rules), with the missing/lying
+class named, and can never reach RECOVERABLE. Honest boundary: a
+connector can still lie in a signed per-class attestation, and Forge
+still cannot auto-discover these classes; the attestation makes the lie
+explicit, signed, and auditable — it does not make it impossible.
+(This gate is in repo source on this branch; not yet deployed, so the
+production version above does not include it.)
 
 ## The blindspot case: restore succeeds, the service does not recover
 Judge Demo scenario `restore-succeeds-dependency-missing`

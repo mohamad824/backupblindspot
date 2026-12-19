@@ -56,6 +56,8 @@ const CORE_NODES = { backup: 'backup', restoreTarget: 'restoreTarget',
 const NODE_TYPES = ['application', 'database', 'identity', 'api', 'service',
   'restoreTarget', 'runbook', 'owner', 'automation', 'marketplaceApp', 'backup'];
 const NODE_STATUSES = ['ready', 'blocked', 'unverified'];
+const REQUIRED_INVENTORY_CLASSES = ['marketplaceApp', 'identity', 'automation',
+  'api', 'database', 'application'];
 const EVIDENCE_FRESH_MS = 7 * 24 * 3600 * 1000;
 const CLOCK_SKEW_MS = 5 * 60 * 1000;
 const TS_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?(Z|[+-]\d{2}:\d{2})$/;
@@ -224,6 +226,37 @@ export function policyCheck(ev, nowMs) {
     };
     for (const id of nodes.keys())
       if (visit(id)) return 'dependency cycle: no valid recovery order';
+    // Per-class inventory attestation (mirrors engine): omitting a whole
+    // dependency class, or a count that lies, fails closed.
+    const sources = c.inventorySources;
+    if (!Array.isArray(sources))
+      return 'dependency inventory attestation missing inventorySources for classes: '
+        + REQUIRED_INVENTORY_CLASSES.join(', ')
+        + ' (free-text inventoryScope cannot prove a dependency class was inventoried; '
+        + 'silent omission of a whole class fails closed)';
+    const problems = []; const seenClasses = new Set();
+    for (const entry of sources) {
+      const cls = isDict(entry) ? entry.class : undefined;
+      if (!REQUIRED_INVENTORY_CLASSES.includes(cls)) {
+        problems.push(`unknown dependency inventory class ${pyStr(cls)}`); continue;
+      }
+      if (seenClasses.has(cls)) {
+        problems.push(`duplicate dependency inventory class ${cls}`); continue;
+      }
+      seenClasses.add(cls);
+      const actual = items.filter(n => isDict(n) && n.type === cls).length;
+      if (typeof entry.method !== 'string' || !entry.method.trim())
+        problems.push(`dependency inventory class ${cls} has no inventory method`
+          + (actual === 0 ? ' (a zero count must state how the class was checked, e.g. "inventory export: none installed")' : ''));
+      if (entry.complete !== true)
+        problems.push(`dependency inventory class ${cls} is not attested complete (complete !== true)`);
+      if (!Number.isSafeInteger(entry.itemCount) || entry.itemCount !== actual)
+        problems.push(`dependency inventory class ${cls} itemCount ${pyStr(entry.itemCount)} != ${actual} graph node(s) of that type`);
+    }
+    for (const cls of REQUIRED_INVENTORY_CLASSES)
+      if (!seenClasses.has(cls))
+        problems.push(`dependency inventory attestation missing class ${cls}`);
+    if (problems.length) return problems.join('; ');
   } else if (kind === 'drill') {
     if (items.length !== 1) return 'drill evidence must contain exactly one drill';
     const first = isDict(items[0]) ? items[0] : {};

@@ -47,6 +47,20 @@ Dependency evidence kind `dependency`: items are typed graph nodes, payload
 carries `edges` (requires). Sign with connector/sign-dependency-graph.mjs
 (admin/CMDB/IdP owner; Forge cannot auto-discover external dependencies).
 Enroll the connector with kinds including `dependency`.
+Completeness must include `inventorySources`: exactly one signed entry per
+required class (`marketplaceApp`, `identity`, `automation`, `api`,
+`database`, `application`), each `{class, method, itemCount, complete: true}`
+with `itemCount` exactly matching the graph nodes of that type. Zero is
+allowed only with a stated method (e.g. "Marketplace app inventory export:
+none installed"); missing/duplicate/unknown class, missing method,
+`complete !== true`, or a count mismatch is rejected fail-closed with the
+class named — by the engine and both independent verifiers. The signer
+accepts optional per-class `inventoryMethods` in its input JSON; defaults
+state the operator inventoried that class and never fabricate
+auto-discovery. Honest boundary: a connector can still lie in a signed
+per-class attestation, and Forge still cannot auto-discover these classes;
+attestation makes the lie explicit, signed, and auditable, not impossible.
+Free-text `inventoryScope` alone no longer proves completeness.
 Restore harness accepts .zip exports (zip-slip rejected), validates the
 attachment manifest against restored binaries, and derives RPO from
 export.json. Second independent verifier: connector/verify-evidence.py
@@ -56,6 +70,9 @@ export.json. Second independent verifier: connector/verify-evidence.py
 - Dependency evidence must declare its scope (projects/spaces); the engine
   reconciles it exactly against live Jira/Confluence inventory.
   Live-but-undeclared or declared-but-not-live entries fail closed.
+- Dependency evidence must attest a per-class inventory (`inventorySources`,
+  see above): omission of a whole dependency class is rejected, not
+  silently treated as "none".
 - Drill evidence must carry Semantic Restore Validator per-check detail;
   missing required references (page spaceKey, attachment issueKey, issue
   projectKey/status, project permissionScheme/workflow) are violations,

@@ -8,7 +8,7 @@ import { evaluate, parseTimestamp, canonical, CRITICAL_SURFACES, scopeFingerprin
   from '../src/core/engine.js';
 import { buildSignedEvidence, completenessFor, generateConnectorKeyPair }
   from '../src/core/signed-evidence.js';
-import { coreDependencyNodes, coreDependencyEdges } from '../src/core/dependency-graph.js';
+import { coreDependencyNodes, coreDependencyEdges, dependencyCompletenessFor } from '../src/core/dependency-graph.js';
 import { semanticDemoValidation, validateSemanticRestore } from '../src/core/semantic-validator.js';
 import { buildModules } from '../src/core/modules.js';
 import { classifyProvenance } from '../src/core/provenance.js';
@@ -41,7 +41,9 @@ function buildValid(mut = {}) {
   const sign = (kind, items, extra = {}) => buildSignedEvidence({
     connectorId: 'vendor-1', kind, source: 'vendor', checkedAt, siteId: SITE,
     recordId: REC, items, privateKey,
-    completeness: completenessFor(items, 'inventory', 'scope', checkedAt, 'vendor'),
+    completeness: kind === 'dependency'
+      ? dependencyCompletenessFor(items, 'inventory', 'scope + per-class inventory', checkedAt, 'vendor')
+      : completenessFor(items, 'inventory', 'scope', checkedAt, 'vendor'),
     ...extra });
   const record = { id: REC, siteId: SITE,
     surfaces: CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true })),

@@ -7,7 +7,7 @@ import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from '
 import { demoRecord, DEMO_INVENTORY, DEMO_GRAPH } from '../src/core/demo.js';
 import { consumeNonce } from '../src/nonce-store.js';
 import { validateEnrollment, isTrustAdmin, keyFingerprint } from '../src/core/trust.js';
-import { coreDependencyNodes, coreDependencyEdges } from '../src/core/dependency-graph.js';
+import { coreDependencyNodes, coreDependencyEdges, dependencyCompletenessFor } from '../src/core/dependency-graph.js';
 
 const TENANT = 'tenant-123';
 function atomicKv() {
@@ -44,7 +44,7 @@ function productionRecord(now = new Date()) {
   const dependencyEvidence = buildSignedEvidence({ connectorId: 'vendor-1', kind: 'dependency',
     source: 'vendor', checkedAt, siteId: TENANT, recordId: 'BB-PROD-1', items: depNodes,
     extra: { edges: coreDependencyEdges(), scope: { projects: ['KAN'], spaces: ['FIN'] } },
-    completeness: completenessFor(depNodes, 'vendor dependency graph', 'core dependencies', checkedAt, 'vendor'),
+    completeness: dependencyCompletenessFor(depNodes, 'vendor dependency graph', 'core dependencies + per-class inventory', checkedAt, 'vendor'),
     privateKey });
   const record = { id: 'BB-PROD-1', siteId: TENANT, environment: 'production',
     ownerAccountId: 'owner', surfaces: CRITICAL_SURFACES.map(key => ({ key, critical: true })),

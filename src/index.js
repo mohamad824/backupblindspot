@@ -18,7 +18,7 @@ import { buildModules } from './core/modules.js';
 import { semanticDemoValidation } from './core/semantic-validator.js';
 import { buildAttestationRecord } from './core/attestation.js';
 import { detectDrift, alertDedupeKeys } from './core/drift-monitor.js';
-import { coreDependencyNodes, coreDependencyEdges } from './core/dependency-graph.js';
+import { coreDependencyNodes, coreDependencyEdges, dependencyCompletenessFor } from './core/dependency-graph.js';
 import { randomUUID } from 'node:crypto';
 import { consumeEvidenceNonces } from './nonce-store.js';
 import { trustKey, validateEnrollment, isTrustAdmin } from './core/trust.js';
@@ -286,7 +286,7 @@ resolver.define('signedDemo', async ({ context }) => {
   const dependencyEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'dependency',
     source: src, checkedAt, siteId: demoSiteId, recordId: id, items: depNodes,
     extra: { edges: coreDependencyEdges(), scope: { projects: ctx.inventory.projects || [], spaces: ctx.inventory.spaces || [], surfaces: CRITICAL_SURFACES, declaredBy: 'labelled demo CMDB' } },
-    completeness: completenessFor(depNodes, 'labelled demo dependency graph', 'core recovery dependencies', checkedAt, 'demo'),
+    completeness: dependencyCompletenessFor(depNodes, 'labelled demo dependency graph', 'core recovery dependencies + per-class inventory attestation (labelled demo)', checkedAt, 'demo'),
     privateKey });
   const record = { id, siteId: demoSiteId, environment: 'demo', demo: true,
     ownerAccountId: reg.ownerAccountId,

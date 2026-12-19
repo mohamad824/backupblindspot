@@ -150,6 +150,8 @@ CORE_NODES = {"backup": "backup", "restoreTarget": "restoreTarget",
 NODE_TYPES = ["application", "database", "identity", "api", "service",
               "restoreTarget", "runbook", "owner", "automation", "marketplaceApp", "backup"]
 NODE_STATUSES = ["ready", "blocked", "unverified"]
+REQUIRED_INVENTORY_CLASSES = ["marketplaceApp", "identity", "automation",
+                              "api", "database", "application"]
 EVIDENCE_FRESH_MS = 7 * 24 * 3600 * 1000
 CLOCK_SKEW_MS = 5 * 60 * 1000
 _TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$")
@@ -302,6 +304,37 @@ def policy_check(ev, now_ms):
             return False
         if any(visit(i) for i in list(nodes)):
             return "dependency cycle: no valid recovery order"
+        # Per-class inventory attestation (mirrors engine): omitting a whole
+        # dependency class, or a count that lies, fails closed.
+        sources = c.get("inventorySources")
+        if not isinstance(sources, list):
+            return ("dependency inventory attestation missing inventorySources for classes: "
+                    + ", ".join(REQUIRED_INVENTORY_CLASSES)
+                    + " (free-text inventoryScope cannot prove a dependency class was inventoried; "
+                    + "silent omission of a whole class fails closed)")
+        problems, seen_classes = [], set()
+        for entry in sources:
+            cls = entry.get("class") if isinstance(entry, dict) else None
+            if cls not in REQUIRED_INVENTORY_CLASSES:
+                problems.append(f"unknown dependency inventory class {cls}"); continue
+            if cls in seen_classes:
+                problems.append(f"duplicate dependency inventory class {cls}"); continue
+            seen_classes.add(cls)
+            actual = sum(1 for n in items if isinstance(n, dict) and n.get("type") == cls)
+            method = entry.get("method")
+            if not isinstance(method, str) or not method.strip():
+                problems.append(f"dependency inventory class {cls} has no inventory method"
+                    + (' (a zero count must state how the class was checked, e.g. "inventory export: none installed")' if actual == 0 else ""))
+            if entry.get("complete") is not True:
+                problems.append(f"dependency inventory class {cls} is not attested complete (complete !== true)")
+            count = entry.get("itemCount")
+            if isinstance(count, bool) or not isinstance(count, (int, float)) or count != actual:
+                problems.append(f"dependency inventory class {cls} itemCount {count} != {actual} graph node(s) of that type")
+        for cls in REQUIRED_INVENTORY_CLASSES:
+            if cls not in seen_classes:
+                problems.append(f"dependency inventory attestation missing class {cls}")
+        if problems:
+            return "; ".join(problems)
     elif kind == "drill":
         if len(items) != 1:
             return "drill evidence must contain exactly one drill"

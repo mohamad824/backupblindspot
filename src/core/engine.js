@@ -9,7 +9,8 @@ import { createHash, createPublicKey, verify as cryptoVerify, createHmac, timing
 
 export const POLICY_VERSION = 'backupblindspot.policy/v5';
 import { semanticValidationOk } from './semantic-validator.js';
-import { validateDependencyGraph } from './dependency-graph.js';
+import { validateDependencyGraph, validateDependencyInventory,
+  REQUIRED_DEPENDENCY_INVENTORY_CLASSES } from './dependency-graph.js';
 import { reconcileRecoveryEvidence, reconcileDependencyScope } from './reconciliation.js';
 export const COVERAGE_STATUSES = ['covered', 'partial', 'uncovered', 'unverified'];
 export const BACKUP_STATUSES = ['complete', 'incomplete', 'failed', 'expired'];
@@ -204,6 +205,12 @@ export function verifySignedEvidence(ev, record, kind, now, ctx = {}) {
   if (kind === 'dependency') {
     const graph = validateDependencyGraph(items, ev.payload.edges);
     if (!graph.ok) return fail(graph.reason);
+    // Per-class inventory attestation: signed + graph-valid is not enough.
+    // Omitting a whole dependency class (Marketplace apps / IdP / automation
+    // / APIs / databases / applications) must fail closed, never silently
+    // yield service=ready. Folded into dependency_evidence_signed below.
+    const inventory = validateDependencyInventory(items, c);
+    if (!inventory.ok) return fail(inventory.reason);
   }
   if (kind === 'drill') {
     if (items.length !== 1) return fail('drill evidence must contain exactly one drill');
@@ -329,7 +336,7 @@ export function evaluate(record, ctx = {}) {
     ? validateDependencyGraph(record.dependencyEvidence.payload.items, record.dependencyEvidence.payload.edges)
     : null;
   add('dependency_evidence_signed', 'recovery', depEv.ok && depGraph?.ok,
-    depEv.ok ? `signed dependency graph from ${depEv.audit.connectorId}: ${depGraph.nodes.length} typed nodes, recovery order ${depGraph.recoveryOrder.join(' -> ')}`
+    depEv.ok ? `signed dependency graph from ${depEv.audit.connectorId}: ${depGraph.nodes.length} typed nodes, per-class inventory attested (${REQUIRED_DEPENDENCY_INVENTORY_CLASSES.map(cls => `${cls}=${depGraph.nodes.filter(n => n.type === cls).length}`).join(', ')}), recovery order ${depGraph.recoveryOrder.join(' -> ')}`
       : `dependency graph evidence rejected: ${depEv.reason} — self-declared dependencies are not proof`);
   add('dependency_graph_ready', 'recovery', depGraph?.serviceStatus === 'ready',
     !depGraph ? 'no valid signed dependency graph'

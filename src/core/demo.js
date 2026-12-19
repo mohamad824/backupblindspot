@@ -3,7 +3,7 @@
 import { CRITICAL_SURFACES, scopeFingerprint } from './engine.js';
 import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from './signed-evidence.js';
 import { semanticDemoValidation, validateSemanticRestore } from './semantic-validator.js';
-import { coreDependencyNodes, coreDependencyEdges } from './dependency-graph.js';
+import { coreDependencyNodes, coreDependencyEdges, dependencyCompletenessFor } from './dependency-graph.js';
 
 export const DEMO_ID = 'BB-DEMO-JUDGE';
 export const DEMO_INVENTORY = { status: 'ok', projects: ['KAN', 'OPS'], spaces: ['FIN', 'ENG'],
@@ -86,7 +86,7 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
     source: 'demo-reference-connector (labelled demo dependency graph, not auto-discovered)',
     checkedAt, siteId: 'demo-site', recordId: DEMO_ID, items: depNodes,
     extra: { edges: depEdges, scope: { projects: DEMO_INVENTORY.projects, spaces: DEMO_INVENTORY.spaces, surfaces: CRITICAL_SURFACES, declaredBy: 'demo CMDB (labelled)' } },
-    completeness: completenessFor(depNodes, 'demo dependency graph inventory', 'core recovery dependencies', checkedAt, 'demo'),
+    completeness: dependencyCompletenessFor(depNodes, 'demo dependency graph inventory', 'core recovery dependencies + per-class inventory attestation (labelled demo)', checkedAt, 'demo'),
     privateKey });
   return { id: DEMO_ID, siteId: 'demo-site', surfaces, rpoHours: 24, rtoHours: 8,
     connectors: { 'demo-connector': { publicKey, kinds: ['coverage', 'drill', 'dependency'], trustLevel: 'demo', siteId: 'demo-site', status: 'approved' } },

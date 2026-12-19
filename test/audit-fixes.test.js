@@ -10,6 +10,7 @@ import { reconcileDependencyScope, reconcileRecoveryEvidence } from '../src/core
 import { buildAttestationRecord, signAttestation, verifyAttestation, publicKeyFingerprint } from '../src/core/attestation.js';
 import { verifyAttestationIndependent, verifyEvidenceIndependent } from '../connector/verify-evidence.mjs';
 import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from '../src/core/signed-evidence.js';
+import { dependencyCompletenessFor } from '../src/core/dependency-graph.js';
 import { evaluate, CRITICAL_SURFACES, evidenceEnvelope } from '../src/core/engine.js';
 import { createPublicKey, verify as cryptoVerify } from 'node:crypto';
 import { demoRecord, DEMO_INVENTORY, DEMO_GRAPH } from '../src/core/demo.js';
@@ -176,7 +177,7 @@ test('audit P1 python verifier enforces engine policy, not only signature', () =
   const dep = buildSignedEvidence({ connectorId: 'vendor-1', kind: 'dependency',
     source: 'cmdb', checkedAt, siteId: 'tenant-1', recordId: 'BB-1', items: depItems,
     extra: { edges: [] },
-    completeness: completenessFor(depItems, 'cmdb', 'deps', checkedAt, 'cmdb'), privateKey });
+    completeness: dependencyCompletenessFor(depItems, 'cmdb', 'deps + per-class inventory', checkedAt, 'cmdb'), privateKey });
   assert.match(runPy(dep).reason, /declares no scope/);
 });
 
@@ -227,7 +228,7 @@ test('audit P1 node verifier enforces engine policy, not only signature', () => 
   assertPolicyRejected(buildSignedEvidence({ connectorId: 'vendor-1', kind: 'dependency',
     source: 'cmdb', checkedAt, siteId: 'tenant-1', recordId: 'BB-1', items: depItems,
     extra: { edges: [] },
-    completeness: completenessFor(depItems, 'cmdb', 'deps', checkedAt, 'cmdb'), privateKey }),
+    completeness: dependencyCompletenessFor(depItems, 'cmdb', 'deps + per-class inventory', checkedAt, 'cmdb'), privateKey }),
     /declares no scope/);
   const core = [['backup', 'backup'], ['restoreTarget', 'restoreTarget'],
     ['identityAdmin', 'identity'], ['appsAutomation', 'automation'],
@@ -239,7 +240,7 @@ test('audit P1 node verifier enforces engine policy, not only signature', () => 
       edges: [...core.filter(n => n.id !== 'service')
         .map(n => ({ from: 'service', to: n.id, relation: 'requires' })),
         { from: 'backup', to: 'service', relation: 'requires' }] },
-    completeness: completenessFor(core, 'cmdb', 'deps', checkedAt, 'cmdb'), privateKey }),
+    completeness: dependencyCompletenessFor(core, 'cmdb', 'deps + per-class inventory', checkedAt, 'cmdb'), privateKey }),
     /dependency cycle/);
   // Drill evidence whose semantic validation detail has a failed check.
   const checkIds = ['issue_project_refs', 'page_space_refs', 'attachment_issue_refs',
