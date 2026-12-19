@@ -37,6 +37,8 @@ Backup and Restore does not support Marketplace app data, backups expire
 after 30 days, incomplete backups lose data, restore needs an empty target —
 those documented limits are first-class blindspots here.
 Rovo agent, skill, and MCP share four actions over one deterministic engine;
+with no recordId they default to the live site check (BB-LIVE-CHECK) and
+return a real fail-closed verdict instead of asking for an id;
 Teamwork Graph links owner team/goal. Receipts are hash-chained (integrity,
 not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
 
@@ -68,4 +70,4 @@ docs/AUDIT-REPORT.md. Forge: `forge deploy`, `forge install`.
 Inventory, coverage matrix, marketplace scanner, automation/config gap, dependency graph, recovery feasibility, drill verification, retention/expiry, business impact, audit receipt, remediation planner, executive dashboard — computed from each check (src/core/modules.js), shown in UI.
 
 ## Nilai jujur
-Desain 9,2/10, implementasi aktual 8,7/10 per 19 Dec 2026: GitHub public + CI audit hijau, distribution Sharing with anyone, installation link click-tested, production v2.1.0 UI live, Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence berlabel; authenticated external MCP tools/list belum terbukti.
+Desain 9,2/10, implementasi aktual 8,7/10 per 19 Dec 2026: GitHub public + CI audit hijau, distribution Sharing with anyone, installation link click-tested, production v3.0.0 UI live, Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence berlabel; authenticated external MCP tools/list belum terbukti.

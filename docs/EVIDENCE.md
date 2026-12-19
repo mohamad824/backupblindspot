@@ -13,7 +13,7 @@
 - App registered f972ab98-d394-4a4d-8b8b-2ac83a7b32a3, lint clean, deployed
   development+production v2.0.0, installing Jira+Confluence on
   freshmandate.atlassian.net and one-atlas-h3p9x.atlassian.net.
-- Tests 35/35 local. Secret scan clean.
+- Tests 54/54 local. Secret scan clean.
 - MCP endpoint unauthenticated POST 401 (OAuth-protected); authenticated
   external tools/list NOT proven, not claimed.
 - GitHub repo creation rate-limited ("too many repositories, too quickly");
@@ -26,7 +26,7 @@
   at privacy/index.html ready to publish when limit clears.
 - Forge install list verified: development+production v2 up-to-date,
   Jira+Confluence on freshmandate.atlassian.net and
-  one-atlas-h3p9x.atlassian.net. Lint clean. Tests 35/35.
+  one-atlas-h3p9x.atlassian.net. Lint clean. Tests 54/54.
 - MCP endpoint unauthenticated POST 401 re-verified.
 - Distribution/installation link + live UI/Rovo proof: browser-only,
   pending parent agent. Video held by Zul, untouched.
@@ -37,7 +37,7 @@
   stores personal data No). Installation link click-tested 19 Dec 2026:
   Get BackupBlindspot / By M Zul, Jira+Confluence, Get app (not clicked).
   Signed link kept in submission draft only, not in public repo.
-- Live UI proof: production v2.1.0 Up to date on enterprise demo site,
+- Live UI proof: production v3.0.0 Up to date on enterprise demo site,
   global page tagline + Live inventory check + Judge Demo Mode visible.
 - Rovo live proof: agent answered "Are we actually recoverable?" with
   UNVERIFIED / UNVERIFIED, Coverage != Recoverable, Metadata is not Proof.
