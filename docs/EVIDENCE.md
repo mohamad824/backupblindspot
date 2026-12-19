@@ -63,3 +63,7 @@
   loudly), empty chain is NOT verified, orphan legacy head recovers from
   genesis, first demo verify seeds one labelled DEMO-SCENARIO receipt and
   reads it back. Tests 61/61, lint clean. Video held.
+- Deployed development+production v3.1.0, all 4 installations Up-to-date,
+  CI audit run 50445742859 success. Installation link in draft predates
+  v3 scopes: regenerate + click-test in browser before submit; do not
+  treat the stored link as final until then.
