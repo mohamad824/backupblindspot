@@ -30,3 +30,6 @@
 - MCP endpoint unauthenticated POST 401 re-verified.
 - Distribution/installation link + live UI/Rovo proof: browser-only,
   pending parent agent. Video held by Zul, untouched.
+- GitHub public https://github.com/mohamad824/backupblindspot pushed;
+  privacy https://mohamad824.github.io/backupblindspot-privacy/ HTTP 200.
+  First CI failed only Gitleaks root-commit parent range; tests passed.
