@@ -141,8 +141,10 @@
   Still NOT vendor/Atlassian restore, NOT other-organization validation.
 - Terms of Service published:
   https://mohamad824.github.io/backupblindspot-privacy/terms.html HTTP 200
-  (privacy repo commit b6b3275). Distribution Terms field still needs the
-  URL entered in the developer console (browser step).
+  (privacy repo commit b6b3275). The URL was entered and saved in the
+  Atlassian Developer Console Distribution controls on 19 Dec 2026; the
+  console confirmed “Distribution controls updated” and the value persisted
+  after reload. No new installation link was generated.
 - Daily scheduled Evidence Drift Monitor: scheduledTrigger deployed
   development v3.3.0 then production v3.4.0 — minor only, no new scopes,
   installation link unaffected (re-click before submit). Scheduled run

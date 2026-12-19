@@ -117,6 +117,10 @@ Still NOT a vendor/Atlassian restore and NOT other-organization validation:
 no vendor credentials exist, and that remains unproven and unclaimed.
 
 Terms of Service: https://mohamad824.github.io/backupblindspot-privacy/terms.html
+— entered and saved in the Atlassian Developer Console Distribution
+controls on 19 Dec 2026 (console confirmed “Distribution controls
+updated”; verified persisted after reload). No new installation link was
+generated.
 
 ## Run
 `npm ci && npm test` — see docs/EVIDENCE.md, docs/CONNECTORS.md,
