@@ -79,3 +79,19 @@
   submission draft, never in this public repo or reports. Tests 61/61,
   lint clean. Video still HELD by Zul; not submitted. Authenticated
   external MCP tools/list and real vendor restore still not proven.
+- 19 Dec 2026 kekurangan follow-up: restore-drill harness
+  (connector/restore-drill.mjs) run for real on a synthetic export bundle:
+  backup -> empty target -> recount/rehash, all matched (15 files), signed
+  drill evidence + public key committed under docs/drill-evidence/,
+  ephemeral private key discarded. Independent verifier
+  (connector/verify-evidence.mjs, no engine import) verified it ok:true;
+  tests prove engine/verifier agreement and joint forgery rejection.
+  Tests 65/65. Still NOT proven: real vendor (Rewind/Revyz/HYCU) or
+  Atlassian restore (no credentials; Forge cannot access Backup
+  Management APIs), other-organization user validation, authenticated
+  external MCP tools/list. MCP new variable for next attempt: protected-
+  resource metadata now lists app scopes (read:jira-work, read:space:
+  confluence, read:all:twg, ...); retry OAuth with RFC 8707 resource=
+  parameter + scope subset matching the manifest, then tools/list.
+  Consent step needs browser; not claimed until tools/list returns.
+  Video still HELD by Zul.

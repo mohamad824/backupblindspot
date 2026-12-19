@@ -1,0 +1,48 @@
+// Independent evidence verifier. Deliberately does NOT import the app engine:
+// it re-implements canonical JSON, payload digest and the signature envelope
+// from the published spec (docs/CONNECTORS.md) so a third party can check a
+// signed evidence file with only the enrolled public key. If this verifier
+// and the engine ever disagree, that is a bug worth failing closed on.
+//
+// Usage: node connector/verify-evidence.mjs evidence.json <publicKeyBase64Der>
+import { createHash, createPublicKey, verify } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const canonical = v => v === null || typeof v !== 'object' ? JSON.stringify(v)
+  : Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
+  : `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`;
+const sha256 = s => createHash('sha256').update(s).digest('hex');
+
+export function verifyEvidenceIndependent(ev, publicKeyBase64Der, now = Date.now()) {
+  const fail = reason => ({ ok: false, reason });
+  if (!ev || typeof ev !== 'object') return fail('not an evidence object');
+  if (ev.digest !== sha256(canonical(ev.payload))) return fail('digest does not match payload');
+  if (!ev.nonce || ev.nonce.length < 8) return fail('nonce missing/short');
+  const expires = Date.parse(ev.expiresAt); const checked = Date.parse(ev.checkedAt);
+  if (!Number.isFinite(expires) || !Number.isFinite(checked)) return fail('timestamps invalid');
+  if (expires <= now) return fail('evidence expired');
+  if (checked > now + 5 * 60 * 1000) return fail('checkedAt future-dated');
+  const c = ev.payload?.completeness;
+  if (!c?.complete || c.itemCount !== ev.payload?.items?.length)
+    return fail('completeness attestation missing or itemCount lies');
+  if (ev.signature?.alg !== 'ed25519') return fail('only ed25519 independently verifiable here');
+  const envelope = canonical({ connectorId: ev.connectorId, kind: ev.kind, source: ev.source,
+    checkedAt: ev.checkedAt, nonce: ev.nonce, expiresAt: ev.expiresAt,
+    recordId: ev.recordId, siteId: ev.payload?.siteId || null,
+    digest: ev.digest, payload: ev.payload });
+  try {
+    const key = createPublicKey({ key: Buffer.from(publicKeyBase64Der, 'base64'), format: 'der', type: 'spki' });
+    if (!verify(null, Buffer.from(envelope), key, Buffer.from(ev.signature.value, 'base64')))
+      return fail('Ed25519 signature invalid');
+  } catch (e) { return fail(`verification error: ${e.message}`); }
+  return { ok: true, connectorId: ev.connectorId, kind: ev.kind, recordId: ev.recordId,
+    siteId: ev.payload.siteId, checkedAt: ev.checkedAt, expiresAt: ev.expiresAt };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
+  const ev = JSON.parse(readFileSync(process.argv[2], 'utf8'));
+  const result = verifyEvidenceIndependent(ev, process.argv[3]);
+  console.log(JSON.stringify(result, null, 2));
+  process.exit(result.ok ? 0 : 1);
+}

@@ -1,0 +1,60 @@
+{
+  "connectorId": "restore-drill-harness",
+  "kind": "drill",
+  "source": "synthetic export-bundle restore drill harness run 19 Dec 2026 (not Atlassian/vendor restore)",
+  "checkedAt": "2026-12-19T05:14:14.190Z",
+  "recordId": "BB-LIVE-CHECK",
+  "nonce": "1797657254190-kd4afhxqg6",
+  "expiresAt": "2026-12-26T05:14:14.190Z",
+  "digest": "326c58ea90fba5f682c966087a6587d97c1e9320da4c99dd3ee02803c8929031",
+  "payload": {
+    "siteId": "d4de3b1a-dd9e-4565-950a-b205810c51c6",
+    "items": [
+      {
+        "restoreId": "drill-1797657254190",
+        "target": "empty sandbox target (local drill harness)",
+        "completedAt": "2026-12-19T05:14:14.190Z",
+        "measuredRtoHours": 0.0001,
+        "measuredRpoHours": 1,
+        "scopeFingerprint": null,
+        "validation": {
+          "countsMatch": true,
+          "samplesMatch": true,
+          "attachmentsMatch": true,
+          "filesChecked": 15,
+          "mismatches": [],
+          "missing": []
+        },
+        "countsBefore": {
+          "files": 15,
+          "projects": 8,
+          "spaces": 5,
+          "issues": 120,
+          "pages": 40,
+          "attachments": 10
+        },
+        "countsAfter": {
+          "files": 15,
+          "projects": 8,
+          "spaces": 5,
+          "issues": 120,
+          "pages": 40,
+          "attachments": 10
+        }
+      }
+    ],
+    "completeness": {
+      "complete": true,
+      "method": "restore drill harness manifest recount+rehash",
+      "inventoryScope": "export bundle files",
+      "itemCount": 1,
+      "attestedAt": "2026-12-19T05:14:14.190Z",
+      "attestor": "drill operator"
+    }
+  },
+  "signature": {
+    "alg": "ed25519",
+    "keyId": null,
+    "value": "Sath0yLLNvdmi7vFy3ZaHqAbNGSxFBsoFdz3G0KHKYXU5UfCfLDW7PFYJmwPpACdLmSJSMmtEX5fcsr3Iv0vBw=="
+  }
+}

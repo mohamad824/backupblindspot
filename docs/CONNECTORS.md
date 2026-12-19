@@ -15,3 +15,21 @@ completedAt, measured RTO/RPO, scope fingerprint, content validation.
 Signature proves origin/integrity, not source truth; content validation and
 live scope fingerprint are the independent checks. No real vendor connector
 has been run for this submission; the in-app signed demo is labelled.
+
+## Restore drill harness + independent verifier (19 Dec 2026)
+`connector/restore-drill.mjs` performs a real backup -> empty-target restore
+-> recount/rehash validation cycle on an export bundle directory and emits
+signed drill evidence in the engine's exact shape. It refuses a non-empty
+target (empty-target rule). `connector/verify-evidence.mjs` re-implements
+canonical JSON/digest/envelope from this spec without importing the app
+engine, so a third party can verify evidence with only the enrolled public
+key; engine and independent verifier are tested to agree, and to both
+reject forgery.
+Run 19 Dec 2026 on a clearly synthetic export bundle (8 projects, 5 spaces,
+120 issues, 40 pages, 10 attachments): counts/samples/attachments all
+matched, 15 files rehashed, signed evidence + public key in
+docs/drill-evidence/ (ephemeral private key discarded after signing).
+This proves the drill pipeline end-to-end. It is NOT an Atlassian Backup
+and Restore execution and NOT a vendor restore: no vendor credentials were
+available, and that remains unproven and unclaimed. A vendor/admin runs the
+same harness on their real export, or signs their own drill job evidence.
