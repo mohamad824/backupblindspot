@@ -4,20 +4,21 @@ modules:
   jira:globalPage:
     - key: backupblindspot-page
       resource: main
-      resolver: {function: resolver}
+      resolver: { function: resolver }
       render: native
       title: BackupBlindspot
   jira:issuePanel:
     - key: backupblindspot-panel
       resource: main
-      resolver: {function: resolver}
+      resolver: { function: resolver }
       render: native
       title: BackupBlindspot
       icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
   rovo:agent:
     - key: backupblindspot-agent
       name: BackupBlindspot
-      description: Independent Backup Coverage and Recovery Readiness Verification for Atlassian.
+      description: Independent Backup Coverage and Recovery Readiness Verification for
+        Atlassian.
       prompt: |
         You are BackupBlindspot. Your backup succeeded. What did it leave behind?
         You never decide coverage or recovery yourself: call check_backup_coverage
@@ -30,94 +31,268 @@ modules:
         - What did our backup leave behind?
         - Are we actually recoverable?
         - Which surfaces are uncovered?
-      actions: [check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill]
-      skills: [backup-coverage]
+      actions:
+        [
+          check_backup_coverage,
+          explain_blindspot,
+          list_uncovered_surfaces,
+          request_restore_drill
+        ]
+      skills: [ backup-coverage ]
   rovo:skill:
     - key: backup-coverage
-      source: {dir: skills/backup-coverage}
+      source: { dir: skills/backup-coverage }
       dependencies:
-        tools: [check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill]
+        tools:
+          [
+            check_backup_coverage,
+            explain_blindspot,
+            list_uncovered_surfaces,
+            request_restore_drill
+          ]
   rovo:mcp:
     - key: backupblindspot-mcp
       name: BackupBlindspot MCP
-      tools: [check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill]
+      tools:
+        [
+          check_backup_coverage,
+          explain_blindspot,
+          list_uncovered_surfaces,
+          request_restore_drill
+        ]
   action:
     - key: check_backup_coverage
       name: Check backup coverage
-      function: checkBackupCoverage-fn
+      function: check-coverage-fn
       actionVerb: GET
-      description: Deterministic BackupBlindspot check: coverage and recovery are separate verdicts; metadata never yields RECOVERABLE.
+      description: 'Deterministic BackupBlindspot check: coverage and recovery are
+        separate verdicts; metadata never yields RECOVERABLE.'
       inputs:
-        recordId: {title: Record ID, type: string, required: false, description: 'Record id, for example BB-2026-001.'}
-        issueKey: {title: Issue key, type: string, required: false, description: 'Jira issue carrying BB- record id.'}
+        recordId:
+          title: Record ID
+          type: string
+          required: false
+          description: Record id, for example BB-2026-001.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue carrying BB- record id.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Project for remediation issue creation.
       outputs:
-        verdict: {description: Overall verdict, type: string, nullable: false}
-        coverage: {description: COVERED/PARTIAL/UNCOVERED/UNVERIFIED, type: string, nullable: false}
-        recovery: {description: RECOVERABLE/PARTIAL/BLOCKED/UNVERIFIED/STALE-DRILL, type: string, nullable: false}
-        failedRules: {description: Comma-separated failed rules, type: string, nullable: false}
-        receiptHash: {description: SHA-256 receipt hash, type: string, nullable: false}
-        explanation: {description: Exact per-rule reasons, type: string, nullable: false}
-        graphContext: {description: Teamwork Graph owner context, type: string, nullable: false}
-      outputContext: {entityName: backupCheck, outputType: OBJECT, outputDomain: jira}
+        verdict:
+          description: Overall verdict
+          type: string
+          nullable: false
+        coverage:
+          description: COVERED/PARTIAL/UNCOVERED/UNVERIFIED
+          type: string
+          nullable: false
+        recovery:
+          description: RECOVERABLE/PARTIAL/BLOCKED/UNVERIFIED/STALE-DRILL
+          type: string
+          nullable: false
+        failedRules:
+          description: Comma-separated failed rules
+          type: string
+          nullable: false
+        receiptHash:
+          description: SHA-256 receipt hash
+          type: string
+          nullable: false
+        explanation:
+          description: Exact per-rule reasons
+          type: string
+          nullable: false
+        graphContext:
+          description: Teamwork Graph owner context
+          type: string
+          nullable: false
+      outputContext:
+        entityName: backupCheck
+        outputType: OBJECT
+        outputDomain: jira
+
     - key: explain_blindspot
       name: Explain blindspot
-      function: explainBlindspot-fn
+      function: explain-fn
       actionVerb: GET
-      description: Deterministic BackupBlindspot check: coverage and recovery are separate verdicts; metadata never yields RECOVERABLE.
+      description: 'Deterministic BackupBlindspot check: coverage and recovery are
+        separate verdicts; metadata never yields RECOVERABLE.'
       inputs:
-        recordId: {title: Record ID, type: string, required: false, description: 'Record id, for example BB-2026-001.'}
-        issueKey: {title: Issue key, type: string, required: false, description: 'Jira issue carrying BB- record id.'}
+        recordId:
+          title: Record ID
+          type: string
+          required: false
+          description: Record id, for example BB-2026-001.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue carrying BB- record id.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Project for remediation issue creation.
       outputs:
-        verdict: {description: Overall verdict, type: string, nullable: false}
-        coverage: {description: COVERED/PARTIAL/UNCOVERED/UNVERIFIED, type: string, nullable: false}
-        recovery: {description: RECOVERABLE/PARTIAL/BLOCKED/UNVERIFIED/STALE-DRILL, type: string, nullable: false}
-        failedRules: {description: Comma-separated failed rules, type: string, nullable: false}
-        receiptHash: {description: SHA-256 receipt hash, type: string, nullable: false}
-        explanation: {description: Exact per-rule reasons, type: string, nullable: false}
-        graphContext: {description: Teamwork Graph owner context, type: string, nullable: false}
-      outputContext: {entityName: backupCheck, outputType: OBJECT, outputDomain: jira}
+        verdict:
+          description: Overall verdict
+          type: string
+          nullable: false
+        coverage:
+          description: COVERED/PARTIAL/UNCOVERED/UNVERIFIED
+          type: string
+          nullable: false
+        recovery:
+          description: RECOVERABLE/PARTIAL/BLOCKED/UNVERIFIED/STALE-DRILL
+          type: string
+          nullable: false
+        failedRules:
+          description: Comma-separated failed rules
+          type: string
+          nullable: false
+        receiptHash:
+          description: SHA-256 receipt hash
+          type: string
+          nullable: false
+        explanation:
+          description: Exact per-rule reasons
+          type: string
+          nullable: false
+        graphContext:
+          description: Teamwork Graph owner context
+          type: string
+          nullable: false
+      outputContext:
+        entityName: backupCheck
+        outputType: OBJECT
+        outputDomain: jira
+
     - key: list_uncovered_surfaces
       name: List uncovered surfaces
-      function: listUncoveredSurfaces-fn
+      function: list-uncovered-fn
       actionVerb: GET
-      description: Deterministic BackupBlindspot check: coverage and recovery are separate verdicts; metadata never yields RECOVERABLE.
+      description: 'Deterministic BackupBlindspot check: coverage and recovery are
+        separate verdicts; metadata never yields RECOVERABLE.'
       inputs:
-        recordId: {title: Record ID, type: string, required: false, description: 'Record id, for example BB-2026-001.'}
-        issueKey: {title: Issue key, type: string, required: false, description: 'Jira issue carrying BB- record id.'}
+        recordId:
+          title: Record ID
+          type: string
+          required: false
+          description: Record id, for example BB-2026-001.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue carrying BB- record id.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Project for remediation issue creation.
       outputs:
-        verdict: {description: Overall verdict, type: string, nullable: false}
-        coverage: {description: COVERED/PARTIAL/UNCOVERED/UNVERIFIED, type: string, nullable: false}
-        recovery: {description: RECOVERABLE/PARTIAL/BLOCKED/UNVERIFIED/STALE-DRILL, type: string, nullable: false}
-        failedRules: {description: Comma-separated failed rules, type: string, nullable: false}
-        receiptHash: {description: SHA-256 receipt hash, type: string, nullable: false}
-        explanation: {description: Exact per-rule reasons, type: string, nullable: false}
-        graphContext: {description: Teamwork Graph owner context, type: string, nullable: false}
-      outputContext: {entityName: backupCheck, outputType: OBJECT, outputDomain: jira}
+        verdict:
+          description: Overall verdict
+          type: string
+          nullable: false
+        coverage:
+          description: COVERED/PARTIAL/UNCOVERED/UNVERIFIED
+          type: string
+          nullable: false
+        recovery:
+          description: RECOVERABLE/PARTIAL/BLOCKED/UNVERIFIED/STALE-DRILL
+          type: string
+          nullable: false
+        failedRules:
+          description: Comma-separated failed rules
+          type: string
+          nullable: false
+        receiptHash:
+          description: SHA-256 receipt hash
+          type: string
+          nullable: false
+        explanation:
+          description: Exact per-rule reasons
+          type: string
+          nullable: false
+        graphContext:
+          description: Teamwork Graph owner context
+          type: string
+          nullable: false
+      outputContext:
+        entityName: backupCheck
+        outputType: OBJECT
+        outputDomain: jira
+
     - key: request_restore_drill
       name: Request restore drill
-      function: requestRestoreDrill-fn
+      function: request-drill-fn
       actionVerb: CREATE
-      description: ONLY posts a Jira comment REQUESTING a restore drill. Never runs backup/restore, never proof of recoverability.
+      description: ONLY posts a Jira comment REQUESTING a restore drill. Never runs
+        backup/restore, never proof of recoverability.
       inputs:
-        recordId: {title: Record ID, type: string, required: false, description: 'Record id, for example BB-2026-001.'}
-        issueKey: {title: Issue key, type: string, required: false, description: 'Jira issue carrying BB- record id.'}
+        recordId:
+          title: Record ID
+          type: string
+          required: false
+          description: Record id, for example BB-2026-001.
+        issueKey:
+          title: Issue key
+          type: string
+          required: false
+          description: Jira issue carrying BB- record id.
+        projectKey:
+          title: Project key
+          type: string
+          required: false
+          description: Project for remediation issue creation.
       outputs:
-        verdict: {description: Overall verdict, type: string, nullable: false}
-        coverage: {description: COVERED/PARTIAL/UNCOVERED/UNVERIFIED, type: string, nullable: false}
-        recovery: {description: RECOVERABLE/PARTIAL/BLOCKED/UNVERIFIED/STALE-DRILL, type: string, nullable: false}
-        failedRules: {description: Comma-separated failed rules, type: string, nullable: false}
-        receiptHash: {description: SHA-256 receipt hash, type: string, nullable: false}
-        explanation: {description: Exact per-rule reasons, type: string, nullable: false}
-        graphContext: {description: Teamwork Graph owner context, type: string, nullable: false}
-      outputContext: {entityName: backupCheck, outputType: OBJECT, outputDomain: jira}
+        verdict:
+          description: Overall verdict
+          type: string
+          nullable: false
+        coverage:
+          description: COVERED/PARTIAL/UNCOVERED/UNVERIFIED
+          type: string
+          nullable: false
+        recovery:
+          description: RECOVERABLE/PARTIAL/BLOCKED/UNVERIFIED/STALE-DRILL
+          type: string
+          nullable: false
+        failedRules:
+          description: Comma-separated failed rules
+          type: string
+          nullable: false
+        receiptHash:
+          description: SHA-256 receipt hash
+          type: string
+          nullable: false
+        explanation:
+          description: Exact per-rule reasons
+          type: string
+          nullable: false
+        graphContext:
+          description: Teamwork Graph owner context
+          type: string
+          nullable: false
+      outputContext:
+        entityName: backupCheck
+        outputType: OBJECT
+        outputDomain: jira
+
   function:
-    - {key: resolver, handler: index.handler}
-    - {key: checkBackupCoverage-fn, handler: index.checkBackupCoverage}
-    - {key: explainBlindspot-fn, handler: index.explainBlindspot}
-    - {key: listUncoveredSurfaces-fn, handler: index.listUncoveredSurfaces}
-    - {key: requestRestoreDrill-fn, handler: index.requestRestoreDrill}
+    - { key: resolver, handler: index.handler }
+    - { key: check-coverage-fn, handler: index.checkBackupCoverage }
+    - { key: explain-fn, handler: index.explainBlindspot }
+    - { key: list-uncovered-fn, handler: index.listUncoveredSurfaces }
+    - { key: request-drill-fn, handler: index.requestRestoreDrill }
 resources:
-  - {key: main, path: src/frontend/index.jsx}
+  - { key: main, path: src/frontend/index.jsx }
 permissions:
   scopes:
     - read:chat:rovo
@@ -133,11 +308,22 @@ permissions:
     - read:graph:page:confluence
     - read:graph:goal:atlassian
 app:
-  runtime: {name: nodejs24.x, memoryMB: 256, architecture: arm64}
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
   compatibility:
-    jira: {required: true}
-    confluence: {required: false}
+    jira:
+      required: true
+    confluence:
+      required: false
   rovo:
     tag: backup
     description: Independent backup coverage and recovery readiness verification.
-    keywords: [backup, recovery, restore-drill, audit, blindspot]
+    keywords:
+      - backup
+      - recovery
+      - restore-drill
+      - audit
+      - blindspot
+  id: ari:cloud:ecosystem::app/f972ab98-d394-4a4d-8b8b-2ac83a7b32a3

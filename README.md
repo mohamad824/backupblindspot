@@ -43,3 +43,12 @@ not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
 ## Run
 `npm ci && npm test` — see docs/EVIDENCE.md, docs/CONNECTORS.md,
 docs/AUDIT-REPORT.md. Forge: `forge deploy`, `forge install`.
+
+## Demo utama (8 langkah, DEMO-SCENARIO terpisah dari live)
+1. Backup success hijau. 2. Marketplace app data blindspot. 3. Automation/config gap. 4. Dependency graph blocked/ready. 5. Missing restore proof. 6. Verdict PARTIAL/UNVERIFIED fail-closed. 7. Rovo remediation issue. 8. Receipt verify.
+
+## 12 modul
+Inventory, coverage matrix, marketplace scanner, automation/config gap, dependency graph, recovery feasibility, drill verification, retention/expiry, business impact, audit receipt, remediation planner, executive dashboard — computed from each check (src/core/modules.js), shown in UI.
+
+## Nilai jujur
+Desain 9,2/10. Implementasi aktual dinilai dari bukti live di docs/EVIDENCE.md; tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence berlabel.

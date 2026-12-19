@@ -14,6 +14,7 @@ import { appendReceiptSerialized } from './receipt-store.js';
 import { principalOf, authorizeRecord, authorizeRegistration } from './core/auth.js';
 import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from './core/signed-evidence.js';
 import { scopeFingerprint } from './core/engine.js';
+import { buildModules } from './core/modules.js';
 
 const nowIso = () => new Date().toISOString();
 export const DRILL_DISCLAIMER = 'request_restore_drill only posts a Jira comment REQUESTING a restore drill (status: requested). It does NOT run a backup or restore, and is NOT proof of recoverability; only a later signed, content-validated drill can prove it.';
@@ -72,7 +73,7 @@ async function runCheck(record, ctx) {
   const receipt = await appendReceiptSerialized(kvs, record.id,
     prevHash => ({ receipt: buildReceipt(record, ctx, result, prevHash),
       bundle: { recordId: record.id, checkedAt: ctx.checkedAt, source: ctx.source } }));
-  return { ...result, receiptHash: receipt.hash, receiptWritten: true,
+  return { ...result, modules: buildModules(record, ctx, result), receiptHash: receipt.hash, receiptWritten: true,
     explanation: explain(result), graphContext: ctx.graph ? formatGraphContext(ctx.graph) : '',
     inventory: ctx.inventory, disclaimer: 'Backup success is not recovery proof. Metadata alone never yields RECOVERABLE.' };
 }
@@ -112,7 +113,22 @@ export async function requestRestoreDrill(payload, context) {
   if (r.coverage === 'UNVERIFIED' && r.recovery === 'UNVERIFIED') {
     out.explanation = `Refused (blocked-unverified): fix evidence/inventory first. ${DRILL_DISCLAIMER}`; return out;
   }
-  if (!payload?.issueKey) { out.explanation = `status: failed — issueKey required to post the drill request. ${DRILL_DISCLAIMER}`; return out; }
+  if (payload?.projectKey) {
+    try {
+      const res = await api.asUser().requestJira(route`/rest/api/3/issue`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { project: { key: payload.projectKey },
+          summary: `BackupBlindspot remediation: coverage ${r.coverage}, recovery ${r.recovery}`,
+          issuetype: { name: 'Task' },
+          description: { type: 'doc', version: 1, content: [{ type: 'paragraph',
+            content: [{ type: 'text', text: `Blindspots: ${JSON.stringify(r.blindspots)}. Remediation: ${JSON.stringify(r.modules?.remediationPlanner || [])}. ${DRILL_DISCLAIMER}` }] }] } } }) });
+      const body = await res.json().catch(() => ({}));
+      out.explanation = res.ok ? `status: requested — remediation issue ${body.key || ''} created. ${DRILL_DISCLAIMER}`
+        : `status: failed — remediation issue HTTP ${res.status}. ${DRILL_DISCLAIMER}`;
+      return out;
+    } catch (e) { out.explanation = `status: failed — ${e.message}. ${DRILL_DISCLAIMER}`; return out; }
+  }
+  if (!payload?.issueKey) { out.explanation = `status: failed — issueKey or projectKey required. ${DRILL_DISCLAIMER}`; return out; }
   try {
     const res = await api.asUser().requestJira(route`/rest/api/3/issue/${payload.issueKey}/comment`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

@@ -1,3 +1,8 @@
+---
+name: backup-coverage
+description: Independent backup coverage and recovery readiness verification. Coverage never automatically means recoverable.
+---
+
 # BackupBlindspot skill
 
 Your backup succeeded. What did it leave behind?

@@ -91,6 +91,20 @@ const App = () => {
             Restore-tested: {result.answers.restoreTested.join('; ') || 'not proven'} ·
             Unproven: {result.answers.unproven.join(', ') || 'none'}</Text>}
           {result.rules?.map(r => <Text key={r.id}>{r.pass ? '✓' : '✗'} [{r.axis}] {r.id}: {r.detail}</Text>)}
+          {result.modules && <Stack space="space.050">
+            <Heading size="medium">12 modules</Heading>
+            <Text>Inventory: {result.modules.inventory.projects.join(', ')} / {result.modules.inventory.spaces.join(', ')}</Text>
+            <Text>Coverage matrix: {result.modules.coverageMatrix.map(m => `${m.surface}=${m.status}`).join(' · ')}</Text>
+            <Text>Marketplace scanner: {result.modules.marketplaceScanner.status} — {result.modules.marketplaceScanner.note}</Text>
+            <Text>Automation/config gap: {result.modules.automationConfigGap.map(m => `${m.surface}=${m.status}`).join(' · ')}</Text>
+            <Text>Dependency graph: {JSON.stringify(result.modules.dependencyGraph.states)}</Text>
+            <Text>Recovery feasibility: {result.modules.recoveryFeasibility.verdict}, blockers {result.modules.recoveryFeasibility.blockers.join(', ') || 'none'}</Text>
+            <Text>Drill verification: {JSON.stringify(result.modules.drillVerification)}</Text>
+            <Text>Retention/expiry: {JSON.stringify(result.modules.retentionExpiry)}</Text>
+            <Text>Business impact: risk {result.modules.businessImpact.riskScore}/100 — {result.modules.businessImpact.statement}</Text>
+            <Text>Remediation planner: {result.modules.remediationPlanner.map(r => `#${r.priority} ${r.action} (${r.owner})`).join(' | ') || 'none'}</Text>
+            <Text>Executive dashboard: {result.modules.executiveDashboard.overall}, proof {result.modules.executiveDashboard.proofLevel}/5</Text>
+          </Stack>}
           <Text>{result.graphContext}</Text>
           <Text>Receipt <Code>{result.receiptHash || 'none (refused checks write no receipt)'}</Code></Text>
         </Stack>
