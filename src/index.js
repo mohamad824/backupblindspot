@@ -10,7 +10,7 @@ import { evaluate, buildReceipt, verifyChain, CRITICAL_SURFACES, stripSecrets } 
 import { demoRecord, DEMO_ID, DEMO_INVENTORY, DEMO_GRAPH, DEMO_SCENARIOS } from './core/demo.js';
 import { fetchLiveInventory } from './inventory.js';
 import { fetchOwnerContext, formatGraphContext } from './teamwork-graph.js';
-import { appendReceiptSerialized } from './receipt-store.js';
+import { appendReceiptSerialized, loadReceiptChain } from './receipt-store.js';
 import { principalOf, authorizeRecord, authorizeRegistration } from './core/auth.js';
 import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from './core/signed-evidence.js';
 import { scopeFingerprint } from './core/engine.js';
@@ -50,10 +50,10 @@ async function isSiteAdmin(principal) {
     return body?.permissions?.ADMINISTER?.havePermission === true;
   } catch { return false; }
 }
-async function loadChain(id, max = 50) {
-  const out = []; let h = await kvs.get(`head:${id}`); if (h && typeof h !== 'string') h = h.hash;
-  while (h && out.length < max) { const r = await kvs.get(`receipt:${h}`); if (!r) break; out.unshift(r); h = r.prevHash; }
-  return out;
+async function loadChain(id) {
+  // Authoritative child-claim chain; head key is only a cache.
+  const chain = await loadReceiptChain(kvs, id);
+  return chain.slice(-200);
 }
 export function sanitizeEvidence(ev) {
   if (!ev?.payload || !ev?.signature || !ev?.connectorId || !['coverage', 'drill'].includes(ev.kind)) return null;
