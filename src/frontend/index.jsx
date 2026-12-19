@@ -3,19 +3,21 @@ import ForgeReconciler, { Button, Code, Heading, Inline, Lozenge, SectionMessage
 import { invoke, view } from '@forge/bridge';
 
 const SCENARIOS = [
-  ['covered-not-proven', 'Backup green, no drill → COVERED — RECOVERY NOT PROVEN'],
-  ['marketplace-uncovered', 'Marketplace app data left behind → PARTIAL'],
-  ['partial-coverage', 'Partial + unknown surfaces → PARTIAL'],
-  ['dependency-blocked', 'No empty restore target → BLOCKED'],
-  ['proven-by-drill', 'Fresh validated drill → RECOVERABLE'],
-  ['scope-drift', 'Scope changed since drill → PARTIAL'],
-  ['stale-drill', 'Drill 120d old → STALE-DRILL'],
-  ['forged-evidence', 'Forged evidence → UNVERIFIED'],
-  ['metadata-only', 'Metadata only, unsigned → UNVERIFIED'],
-  ['incomplete-backup', 'Incomplete backup → PARTIAL'],
-  ['expired-backup', 'Expired backup → PARTIAL'],
-  ['unvalidated-restore', 'Restore unvalidated → PARTIAL'],
+  ['covered-not-proven', 'Backup green, no drill'],
+  ['marketplace-uncovered', 'Marketplace data left behind'],
+  ['partial-coverage', 'Partial + unknown surfaces'],
+  ['dependency-blocked', 'No empty restore target'],
+  ['proven-by-drill', 'Fresh validated drill'],
+  ['scope-drift', 'Scope changed since drill'],
+  ['stale-drill', 'Drill 120 days old'],
+  ['forged-evidence', 'Forged evidence'],
+  ['metadata-only', 'Metadata only, unsigned'],
+  ['incomplete-backup', 'Incomplete backup'],
+  ['expired-backup', 'Expired backup'],
+  ['unvalidated-restore', 'Restore unvalidated'],
 ];
+const shortList = (items, n = 8) => !items?.length ? 'none'
+  : items.slice(0, n).join(', ') + (items.length > n ? ` +${items.length - n} more` : '');
 const statusAppearance = st => st === 'covered' || st === 'ready' || st === 'RECOVERABLE' ? 'success'
   : st === 'partial' || st === 'STALE-DRILL' ? 'inprogress'
   : st === 'uncovered' || st === 'blocked' || st === 'BLOCKED' ? 'removed' : 'moved';
@@ -36,11 +38,13 @@ const App = () => {
       <Text>Independent Backup Coverage &amp; Recovery Readiness Verification for Atlassian.
         Not a backup app. Not a restore tool. Not a monitoring dashboard.
         Backup success is not recovery proof.</Text>
-      <Inline space="space.100">
-        <Lozenge appearance="inprogress">Intelligence: Rovo · MCP · Teamwork Graph</Lozenge>
-        <Lozenge appearance="moved">Control: two deterministic verdict machines</Lozenge>
-        <Lozenge appearance="success">Trust: signed evidence + hash-chained receipt</Lozenge>
+      <Inline space="space.100" shouldWrap>
+        <Lozenge appearance="inprogress">Intelligence</Lozenge>
+        <Lozenge appearance="moved">Control</Lozenge>
+        <Lozenge appearance="success">Trust</Lozenge>
       </Inline>
+      <Text>Intelligence: Rovo, MCP, Teamwork Graph. Control: two deterministic
+        verdict machines. Trust: signed evidence, hash-chained receipt.</Text>
       <Heading size="medium">Five questions</Heading>
       <Text>1. What is actually backed up? 2. What was left behind?
         3. What has no recovery dependency? 4. What has been restore-tested?
@@ -67,11 +71,11 @@ const App = () => {
             Only a fresh signed drill with validated contents and unchanged scope proves it.</Text>
           <Heading size="medium">Judge Demo Mode</Heading>
           <Text>Labelled DEMO-SCENARIO in UI and receipt. Click in any order.</Text>
-          <Inline space="space.100">
+          <Stack space="space.100">
             {SCENARIOS.map(([key, label]) => (
               <Button key={key} isDisabled={busy} onClick={() => run('demo', { scenario: key })}>{label}</Button>
             ))}
-          </Inline>
+          </Stack>
           <Button isDisabled={busy} onClick={async () => setChain(await invoke('verifyChain', { recordId: 'BB-DEMO-JUDGE' }))}>
             Verify receipt chain
           </Button>
@@ -97,10 +101,9 @@ const App = () => {
           {result.rules?.map(r => <Text key={r.id}>{r.pass ? '✓' : '✗'} [{r.axis}] {r.id}: {r.detail}</Text>)}
           {result.modules && <Stack space="space.150">
             <Heading size="medium">Executive recovery dashboard</Heading>
-            <Inline space="space.100">
-              <Lozenge appearance={statusAppearance(result.coverage === 'COVERED' ? 'covered' : result.coverage.toLowerCase())}>
-                Coverage {result.coverage}</Lozenge>
-              <Lozenge appearance={statusAppearance(result.recovery)}>Recovery {result.recovery}</Lozenge>
+            <Inline space="space.100" shouldWrap>
+              <Lozenge appearance={statusAppearance(result.coverage === 'COVERED' ? 'covered' : result.coverage.toLowerCase())}>{result.coverage}</Lozenge>
+              <Lozenge appearance={statusAppearance(result.recovery)}>{result.recovery}</Lozenge>
               <Lozenge appearance="inprogress">Proof {result.proofLevel}/5</Lozenge>
               <Lozenge appearance={result.modules.businessImpact.riskScore >= 50 ? 'removed' : 'inprogress'}>
                 Risk {result.modules.businessImpact.riskScore}/100</Lozenge>
@@ -108,22 +111,24 @@ const App = () => {
             <Text>Risk {riskBar(result.modules.businessImpact.riskScore)} {result.modules.businessImpact.statement}</Text>
             <Text>Tenant {result.modules.executiveDashboard.tenantId || 'unbound'} · Scope fingerprint {String(result.modules.executiveDashboard.fingerprint || 'none').slice(0, 16)}…</Text>
             <Heading size="small">Backup coverage matrix</Heading>
-            <Inline space="space.100">
+            <Stack space="space.050">
               {result.modules.coverageMatrix.map(m => (
-                <Lozenge key={m.surface} appearance={statusAppearance(m.status)}>{m.surface}: {m.status}</Lozenge>
+                <Inline key={m.surface} space="space.100" shouldWrap>
+                  <Lozenge appearance={statusAppearance(m.status)}>{m.status}</Lozenge>
+                  <Text>{m.surface}</Text>
+                </Inline>
               ))}
-            </Inline>
+            </Stack>
             <Heading size="small">Dependency impact graph</Heading>
             {result.modules.dependencyGraph.edges.map(([from, to]) => {
               const node = id => result.modules.dependencyGraph.nodes.find(n => n.id === id);
-              return <Inline key={`${from}-${to}`} space="space.100">
-                <Lozenge appearance={statusAppearance(node(from)?.state)}>{node(from)?.label}: {node(from)?.state}</Lozenge>
-                <Text>→</Text>
-                <Lozenge appearance={statusAppearance(node(to)?.state)}>{node(to)?.label}: {node(to)?.state}</Lozenge>
-              </Inline>;
+              return <Text key={`${from}-${to}`}>{node(from)?.label} ({node(from)?.state})
+                {' → '}{node(to)?.label} ({node(to)?.state})</Text>;
             })}
             <Heading size="small">12 modules</Heading>
-            <Text>Inventory: {result.modules.inventory.projects.join(', ')} / {result.modules.inventory.spaces.join(', ')}</Text>
+            <Text>Inventory ({result.modules.inventory.status}): {result.modules.inventory.projects.length} Jira projects
+              [{shortList(result.modules.inventory.projects)}], {result.modules.inventory.spaces.length} Confluence
+              spaces [{shortList(result.modules.inventory.spaces)}]</Text>
             <Text>Marketplace scanner: {result.modules.marketplaceScanner.status} — {result.modules.marketplaceScanner.note}</Text>
             <Text>Automation/config gap: {result.modules.automationConfigGap.map(m => `${m.surface}=${m.status}`).join(' · ')}</Text>
             <Text>Recovery feasibility: {result.modules.recoveryFeasibility.verdict}, blockers {result.modules.recoveryFeasibility.blockers.join(', ') || 'none'}</Text>

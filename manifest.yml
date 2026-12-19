@@ -27,6 +27,9 @@ modules:
         signed restore drill with validated contents and unchanged scope does.
         Never invent backup status: Forge cannot read Atlassian Backup Management.
         request_restore_drill only posts a Jira comment requesting a drill.
+        If the user gives no recordId or issueKey, call check_backup_coverage
+        with no inputs: it defaults to the live site check (BB-LIVE-CHECK)
+        and returns a real verdict. Never ask for a record id first.
       conversationStarters:
         - What did our backup leave behind?
         - Are we actually recoverable?
@@ -72,7 +75,7 @@ modules:
           title: Record ID
           type: string
           required: false
-          description: Record id, for example BB-2026-001.
+          description: Record id, for example BB-2026-001. Omit for the default live site check (BB-LIVE-CHECK).
         issueKey:
           title: Issue key
           type: string
@@ -128,7 +131,7 @@ modules:
           title: Record ID
           type: string
           required: false
-          description: Record id, for example BB-2026-001.
+          description: Record id, for example BB-2026-001. Omit for the default live site check (BB-LIVE-CHECK).
         issueKey:
           title: Issue key
           type: string
@@ -184,7 +187,7 @@ modules:
           title: Record ID
           type: string
           required: false
-          description: Record id, for example BB-2026-001.
+          description: Record id, for example BB-2026-001. Omit for the default live site check (BB-LIVE-CHECK).
         issueKey:
           title: Issue key
           type: string
@@ -240,7 +243,7 @@ modules:
           title: Record ID
           type: string
           required: false
-          description: Record id, for example BB-2026-001.
+          description: Record id, for example BB-2026-001. Omit for the default live site check (BB-LIVE-CHECK).
         issueKey:
           title: Issue key
           type: string
@@ -299,6 +302,9 @@ permissions:
     - read:jira-work
     - write:jira-work
     - read:confluence-content.all
+    - read:confluence-content.summary
+    - read:confluence-user
+    - read:space:confluence
     - read:page:confluence
     - search:confluence
     - storage:app

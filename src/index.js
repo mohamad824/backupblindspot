@@ -63,6 +63,27 @@ export function sanitizeEvidence(ev) {
     signature: { alg: ev.signature.alg, keyId: ev.signature.keyId || null,
       value: String(ev.signature.value || '').slice(0, 512) } };
 }
+export const DEFAULT_RECORD_ID = 'BB-LIVE-CHECK';
+export const isDefaultCheck = payload => !payload?.recordId && !payload?.issueKey;
+// The default live-site record Rovo/MCP check when no recordId/issueKey is
+// given: registered/refreshed for the calling principal, evidence absent
+// unless previously supplied, so the verdict is real but fail-closed.
+async function ensureLiveRecord(principal, tenantId) {
+  const id = DEFAULT_RECORD_ID;
+  const existing = await kvs.get(`record:${id}`);
+  const reg = authorizeRegistration(existing, principal, id);
+  if (!reg.ok) return { error: reg.error };
+  const record = { id, siteId: tenantId || 'unbound-live-site', environment: 'production',
+    ownerAccountId: reg.ownerAccountId,
+    surfaces: CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true })),
+    rpoHours: 24, rtoHours: 8, connectors: {},
+    dependencies: existing?.dependencies || {}, coverageEvidence: existing?.coverageEvidence || null,
+    drillEvidence: existing?.drillEvidence || null };
+  await kvs.set(`record:${id}`, record);
+  const index = (await kvs.get('record-index')) || [];
+  if (!index.includes(id)) await kvs.set('record-index', [...index, id]);
+  return { record };
+}
 async function resolveRecord(payload) {
   let id = payload?.recordId || null;
   if (!id && payload?.issueKey) {
@@ -73,7 +94,7 @@ async function resolveRecord(payload) {
       if (!id) return { error: `Issue ${payload.issueKey} carries no BB- record id.` };
     } catch (e) { return { error: `Issue ${payload.issueKey} unreadable: ${e.message}` }; }
   }
-  if (!id) return { error: 'recordId or issueKey required; no default record is inspected.' };
+  if (!id) return { error: 'recordId or issueKey required here; action checks default to BB-LIVE-CHECK.' };
   if (id === DEMO_ID) return { record: demoRecord('covered-not-proven'), demo: true };
   const stored = await kvs.get(`record:${id}`);
   if (!stored) return { error: `Record ${id} not registered. Register it first (registerRecord).` };
@@ -112,7 +133,11 @@ async function liveCtx(principal, tenantId = null) {
 }
 async function actionCheck(payload, context) {
   const principal = principalOf(context);
-  const { record, error, demo } = await resolveRecord(payload || {});
+  // Rovo/MCP with no recordId/issueKey: default to the live site check so
+  // "Are we actually recoverable?" returns a verdict, not a request for an id.
+  const { record, error, demo } = isDefaultCheck(payload)
+    ? await ensureLiveRecord(principal, tenantOf(context))
+    : await resolveRecord(payload || {});
   if (error) return refused(error);
   const auth = authorizeRecord(record, principal, 'inspect');
   if (!auth.ok) return refused(auth.error);
@@ -178,22 +203,10 @@ resolver.define('liveCheck', async ({ context }) => {
   const tenantId = tenantOf(context);
   const principal = principalOf(context);
   if (!principal) return refused('Forbidden: no trusted principal for live check.');
-  const id = 'BB-LIVE-CHECK';
-  const existing = await kvs.get(`record:${id}`);
-  const reg = authorizeRegistration(existing, principal, id);
-  if (!reg.ok) return refused(reg.error);
+  const { record, error } = await ensureLiveRecord(principal, tenantId);
+  if (error) return refused(error);
   const ctx = await liveCtx(principal, tenantId);
-  // Register/refresh a record whose coverage evidence is absent: live
-  // inventory alone must verdict UNVERIFIED, never COVERED.
-  const record = { id, siteId: tenantId || 'unbound-live-site', environment: 'production',
-    ownerAccountId: reg.ownerAccountId,
-    surfaces: CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true })),
-    rpoHours: 24, rtoHours: 8, connectors: {},
-    dependencies: existing?.dependencies || {}, coverageEvidence: existing?.coverageEvidence || null,
-    drillEvidence: existing?.drillEvidence || null };
-  await kvs.set(`record:${id}`, record);
-  const index = (await kvs.get('record-index')) || [];
-  if (!index.includes(id)) await kvs.set('record-index', [...index, id]);
+  // Live inventory alone must verdict UNVERIFIED, never COVERED.
   return runCheck(record, ctx);
 });
 resolver.define('signedDemo', async ({ context }) => {

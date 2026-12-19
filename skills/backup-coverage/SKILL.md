@@ -16,3 +16,7 @@ automatically means RECOVERABLE. Metadata alone never proves recovery.
 Only a fresh signed restore drill with validated contents, met RTO/RPO,
 ready dependencies, and unchanged scope fingerprint yields RECOVERABLE.
 Never invent backup status; Forge cannot read Backup Management APIs.
+
+If the user gives no recordId or issueKey, call the tool with no inputs:
+it defaults to the live site check (BB-LIVE-CHECK) and returns a real
+verdict. Never ask for a record id first.
