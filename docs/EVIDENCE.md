@@ -44,3 +44,12 @@
 - CI audit run 50441703697 success. Video held by Zul, untouched.
 - Nilai implementasi aktual naik ke 8,5/10 (GitHub CI hijau, installation
   link teruji, Rovo live terbukti; MCP external + restore nyata belum).
+
+- 19 Dec critical fixes (policy v2): atomic nonce anti-replay
+  (FAIL_IF_EXISTS, exact re-evaluation idempotent, different payload/record
+  rejected), strict ISO timestamp validation (invalid/future/stale fail
+  closed), admin-enrolled tenant-bound connector trust with demo/production
+  separation, coverage status allowlist with duplicate/unknown rejection,
+  tenant-bound scope fingerprint, atomic child-claim receipt chain with
+  distributed fork/orphan tests. Tests 49/49. No real vendor drill run;
+  authenticated external MCP tools/list still not proven. Video held.

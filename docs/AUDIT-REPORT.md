@@ -4,6 +4,9 @@ Pipeline (.github/workflows/audit.yml): fresh npm ci, full test suite,
 Gitleaks, OSV-Scanner, Semgrep, CodeQL on push/PR.
 Local suite covers engine verdicts, demo scenarios, adversarial evidence
 (forgery, replay, completeness lies, future evidence, bogus dependencies),
-authorization, receipt concurrency, pagination, privacy (no hardcoded
-identity, secret stripping). Results recorded at submission time in the
+authorization, distributed receipt concurrency (8 instances, fork/orphan
+audit, legacy migration), atomic nonce replay, strict timestamps,
+admin-enrolled trust vs self-registered keys, coverage allowlist/duplicate
+rejection, tenant fingerprint, pagination, privacy (no hardcoded identity,
+secret stripping). 49/49 tests. Results recorded at submission time in the
 draft; CI status is the public evidence.

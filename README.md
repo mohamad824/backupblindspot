@@ -40,6 +40,23 @@ Rovo agent, skill, and MCP share four actions over one deterministic engine;
 Teamwork Graph links owner team/goal. Receipts are hash-chained (integrity,
 not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
 
+## Hardened evidence gate (policy v2)
+- Anti-replay: nonces are consumed atomically (KVS FAIL_IF_EXISTS); the same
+  nonce with a different payload/record/kind/site is rejected. The signature
+  binds connector, kind, record, tenant/site, nonce and expiry.
+- Timestamps: strict ISO-8601 only; invalid, future-dated or stale evidence,
+  completeness, backup and drill timestamps fail closed.
+- Trust: production connector keys are enrolled by a site admin
+  (enrollConnector, ADMINISTER or admin allowlist), bound to one tenant, and
+  revocable. Record owners cannot self-enroll; demo keys work only on
+  labelled demo records.
+- Coverage shape: status allowlist, exactly one item per critical surface,
+  duplicates and unknown surfaces rejected.
+- Tenant fingerprint: scope fingerprint includes the invocation tenant
+  (cloudId), so identical inventories on different tenants differ.
+- Receipts: atomic child-claim chain across instances (no fork/orphan under
+  contention); head key is only a cache.
+
 ## Run
 `npm ci && npm test` — see docs/EVIDENCE.md, docs/CONNECTORS.md,
 docs/AUDIT-REPORT.md. Forge: `forge deploy`, `forge install`.
@@ -51,4 +68,4 @@ docs/AUDIT-REPORT.md. Forge: `forge deploy`, `forge install`.
 Inventory, coverage matrix, marketplace scanner, automation/config gap, dependency graph, recovery feasibility, drill verification, retention/expiry, business impact, audit receipt, remediation planner, executive dashboard — computed from each check (src/core/modules.js), shown in UI.
 
 ## Nilai jujur
-Desain 9,2/10, implementasi aktual 8,5/10 per 19 Dec 2026: GitHub public + CI audit hijau, distribution Sharing with anyone, installation link click-tested, production v2.1.0 UI live, Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence berlabel; authenticated external MCP tools/list belum terbukti.
+Desain 9,2/10, implementasi aktual 8,7/10 per 19 Dec 2026: GitHub public + CI audit hijau, distribution Sharing with anyone, installation link click-tested, production v2.1.0 UI live, Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence berlabel; authenticated external MCP tools/list belum terbukti.

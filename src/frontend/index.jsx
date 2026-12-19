@@ -16,6 +16,10 @@ const SCENARIOS = [
   ['expired-backup', 'Expired backup → PARTIAL'],
   ['unvalidated-restore', 'Restore unvalidated → PARTIAL'],
 ];
+const statusAppearance = st => st === 'covered' || st === 'ready' || st === 'RECOVERABLE' ? 'success'
+  : st === 'partial' || st === 'STALE-DRILL' ? 'inprogress'
+  : st === 'uncovered' || st === 'blocked' || st === 'BLOCKED' ? 'removed' : 'moved';
+const riskBar = score => '█'.repeat(Math.round(score / 10)) + '░'.repeat(10 - Math.round(score / 10));
 const App = () => {
   const [moduleKey, setModuleKey] = useState('');
   const [result, setResult] = useState(null);
@@ -51,7 +55,7 @@ const App = () => {
             and computes the scope fingerprint. Forge cannot access the Atlassian Backup
             Management API or list installed Marketplace apps, so backup/app-data status only
             ever arrives as signed connector evidence — without it the verdict is UNVERIFIED,
-            never COVERED. Metadata alone never yields RECOVERABLE.</Text>
+            never COVERED. Metadata alone never yields RECOVERABLE. Production connector keys must be enrolled by a site admin and bound to this tenant; record owners cannot self-enroll. Nonces are consumed atomically; replay with a different payload is rejected.</Text>
           <Button isDisabled={busy} onClick={() => run('liveCheck')}>Run live inventory check</Button>
           <Text>Signed-connector demo (labelled, not a real backup vendor): ephemeral Ed25519
             connector signs demo coverage + drill evidence, verified through the production
@@ -91,19 +95,42 @@ const App = () => {
             Restore-tested: {result.answers.restoreTested.join('; ') || 'not proven'} ·
             Unproven: {result.answers.unproven.join(', ') || 'none'}</Text>}
           {result.rules?.map(r => <Text key={r.id}>{r.pass ? '✓' : '✗'} [{r.axis}] {r.id}: {r.detail}</Text>)}
-          {result.modules && <Stack space="space.050">
-            <Heading size="medium">12 modules</Heading>
+          {result.modules && <Stack space="space.150">
+            <Heading size="medium">Executive recovery dashboard</Heading>
+            <Inline space="space.100">
+              <Lozenge appearance={statusAppearance(result.coverage === 'COVERED' ? 'covered' : result.coverage.toLowerCase())}>
+                Coverage {result.coverage}</Lozenge>
+              <Lozenge appearance={statusAppearance(result.recovery)}>Recovery {result.recovery}</Lozenge>
+              <Lozenge appearance="inprogress">Proof {result.proofLevel}/5</Lozenge>
+              <Lozenge appearance={result.modules.businessImpact.riskScore >= 50 ? 'removed' : 'inprogress'}>
+                Risk {result.modules.businessImpact.riskScore}/100</Lozenge>
+            </Inline>
+            <Text>Risk {riskBar(result.modules.businessImpact.riskScore)} {result.modules.businessImpact.statement}</Text>
+            <Text>Tenant {result.modules.executiveDashboard.tenantId || 'unbound'} · Scope fingerprint {String(result.modules.executiveDashboard.fingerprint || 'none').slice(0, 16)}…</Text>
+            <Heading size="small">Backup coverage matrix</Heading>
+            <Inline space="space.100">
+              {result.modules.coverageMatrix.map(m => (
+                <Lozenge key={m.surface} appearance={statusAppearance(m.status)}>{m.surface}: {m.status}</Lozenge>
+              ))}
+            </Inline>
+            <Heading size="small">Dependency impact graph</Heading>
+            {result.modules.dependencyGraph.edges.map(([from, to]) => {
+              const node = id => result.modules.dependencyGraph.nodes.find(n => n.id === id);
+              return <Inline key={`${from}-${to}`} space="space.100">
+                <Lozenge appearance={statusAppearance(node(from)?.state)}>{node(from)?.label}: {node(from)?.state}</Lozenge>
+                <Text>→</Text>
+                <Lozenge appearance={statusAppearance(node(to)?.state)}>{node(to)?.label}: {node(to)?.state}</Lozenge>
+              </Inline>;
+            })}
+            <Heading size="small">12 modules</Heading>
             <Text>Inventory: {result.modules.inventory.projects.join(', ')} / {result.modules.inventory.spaces.join(', ')}</Text>
-            <Text>Coverage matrix: {result.modules.coverageMatrix.map(m => `${m.surface}=${m.status}`).join(' · ')}</Text>
             <Text>Marketplace scanner: {result.modules.marketplaceScanner.status} — {result.modules.marketplaceScanner.note}</Text>
             <Text>Automation/config gap: {result.modules.automationConfigGap.map(m => `${m.surface}=${m.status}`).join(' · ')}</Text>
-            <Text>Dependency graph: {JSON.stringify(result.modules.dependencyGraph.states)}</Text>
             <Text>Recovery feasibility: {result.modules.recoveryFeasibility.verdict}, blockers {result.modules.recoveryFeasibility.blockers.join(', ') || 'none'}</Text>
             <Text>Drill verification: {JSON.stringify(result.modules.drillVerification)}</Text>
             <Text>Retention/expiry: {JSON.stringify(result.modules.retentionExpiry)}</Text>
-            <Text>Business impact: risk {result.modules.businessImpact.riskScore}/100 — {result.modules.businessImpact.statement}</Text>
             <Text>Remediation planner: {result.modules.remediationPlanner.map(r => `#${r.priority} ${r.action} (${r.owner})`).join(' | ') || 'none'}</Text>
-            <Text>Executive dashboard: {result.modules.executiveDashboard.overall}, proof {result.modules.executiveDashboard.proofLevel}/5</Text>
+            <Text>Audit trust: {(result.audits || []).map(a => `${a.connectorId} (${a.trustLevel})`).join(', ') || 'no signed evidence accepted'}</Text>
           </Stack>}
           <Text>{result.graphContext}</Text>
           <Text>Receipt <Code>{result.receiptHash || 'none (refused checks write no receipt)'}</Code></Text>
