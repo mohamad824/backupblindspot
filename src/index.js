@@ -22,6 +22,8 @@ import { coreDependencyNodes, coreDependencyEdges } from './core/dependency-grap
 import { randomUUID } from 'node:crypto';
 import { consumeEvidenceNonces } from './nonce-store.js';
 import { trustKey, validateEnrollment, isTrustAdmin } from './core/trust.js';
+import { classifyProvenance } from './core/provenance.js';
+import { emptyUsageDay, recordUsage, summarizeUsage } from './core/usage-metrics.js';
 
 const nowIso = () => new Date().toISOString();
 export const DRILL_DISCLAIMER = 'request_restore_drill only posts a Jira comment REQUESTING a restore drill (status: requested). It does NOT run a backup or restore, and is NOT proof of recoverability; only a later signed, content-validated drill can prove it.';
@@ -134,7 +136,18 @@ async function runCheck(record, ctx) {
   const receipt = await appendReceiptSerialized(kvs, record.id,
     prevHash => ({ receipt: buildReceipt(record, fullCtx, result, prevHash),
       bundle: { recordId: record.id, checkedAt: ctx.checkedAt, source: ctx.source } }));
-  return { ...result, modules: buildModules(record, ctx, result), receiptHash: receipt.hash, receiptWritten: true, receiptPersisted: true,
+  const provenance = classifyProvenance({ record, ctx, result });
+  // Aggregate sustained-use telemetry (counts only, no identities). Demo and
+  // production are counted separately; telemetry failure never changes verdict.
+  try {
+    const date = String(ctx.checkedAt).slice(0, 10);
+    const day = await kvs.get(`usage:${date}`).catch(() => null);
+    await kvs.set(`usage:${date}`, recordUsage(day || emptyUsageDay(date),
+      { at: ctx.checkedAt, provenanceKind: provenance.kind, coverage: result.coverage, recovery: result.recovery }));
+    const index = (await kvs.get('usage-index').catch(() => null)) || [];
+    if (!index.includes(date)) await kvs.set('usage-index', [...index, date].slice(-370));
+  } catch {}
+  return { ...result, provenance, modules: buildModules(record, ctx, result), receiptHash: receipt.hash, receiptWritten: true, receiptPersisted: true,
     explanation: explain(result), graphContext: ctx.graph ? formatGraphContext(ctx.graph) : '', tenantId: result.tenantId,
     inventory: ctx.inventory, disclaimer: 'Backup success is not recovery proof. Metadata alone never yields RECOVERABLE.' };
 }
@@ -174,6 +187,7 @@ async function actionCheck(payload, context) {
   return runCheck(record, ctx);
 }
 const actionOut = r => ({ verdict: r.overall, coverage: r.coverage, recovery: r.recovery,
+  provenance: r.provenance?.label || 'PRODUCTION — live inventory + signed evidence gate',
   failedRules: r.failedRules?.join(', ') || 'none', receiptHash: r.receiptHash || 'none',
   explanation: r.explanation || '', graphContext: r.graphContext || '' });
 
@@ -283,7 +297,7 @@ resolver.define('signedDemo', async ({ context }) => {
     dependencies: { restoreTarget: 'ready', identityAdmin: 'ready', appsAutomation: 'ready', runbookOwner: 'ready' },
     coverageEvidence, drillEvidence, dependencyEvidence };
   await kvs.set(`record:${id}`, record);
-  return runCheck(record, { ...ctx, tenantId: demoSiteId });
+  return runCheck(record, { ...ctx, tenantId: demoSiteId, source: 'signed-demo' });
 });
 resolver.define('enrollConnector', async ({ payload, context }) => {
   const principal = principalOf(context);
@@ -450,6 +464,13 @@ export async function scheduledDriftMonitor(event, context) {
   return { monitored: monitored.length,
     alerts: monitored.filter(m => m.alert && m.alert.status !== 'none').length };
 }
+resolver.define('usageMetrics', async ({ context }) => {
+  if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
+  const index = (await kvs.get('usage-index').catch(() => null)) || [];
+  const days = [];
+  for (const date of index) { const d = await kvs.get(`usage:${date}`).catch(() => null); if (d) days.push(d); }
+  return { usage: summarizeUsage(days), days };
+});
 resolver.define('attestation', async ({ payload, context }) => {
   // Emits the unsigned Recovery Attestation Record for the current check.
   // Signing is done outside Forge by the verifier (sign-attestation.mjs);

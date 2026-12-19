@@ -29,6 +29,7 @@ const App = () => {
   const [chain, setChain] = useState(null);
   const [attestation, setAttestation] = useState(null);
   const [drift, setDrift] = useState(null);
+  const [usage, setUsage] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { view.getContext().then(c => setModuleKey(c.moduleKey || '')); }, []);
   const run = async (key, payload) => { setBusy(true);
@@ -87,6 +88,11 @@ const App = () => {
           <Button isDisabled={busy} onClick={async () => setChain(await invoke('verifyChain', { recordId: 'BB-DEMO-JUDGE' }))}>
             Verify receipt chain
           </Button>
+          <Button isDisabled={busy} onClick={async () => setUsage(await invoke('usageMetrics', {}))}>
+            Sustained-use metrics (aggregate, demo counted separately)
+          </Button>
+          {usage?.usage && <Text>Usage: {usage.usage.productionChecks} production check(s) on {usage.usage.productionDays} day(s);
+            {usage.usage.demoChecks} demo check(s) excluded. {usage.usage.note}</Text>}
           <Button isDisabled={busy} onClick={async () => setAttestation(await invoke('attestation', {}))}>
             Recovery Attestation Record (unsigned, sign outside Forge)
           </Button>
@@ -100,7 +106,11 @@ const App = () => {
       {busy && <Spinner />}
       {result && (
         <Stack space="space.100">
-          <SectionMessage appearance={result.recovery === 'RECOVERABLE' ? 'success' : 'warning'}
+          <SectionMessage appearance={result.provenance?.isDemo ? 'error' : 'info'}
+            title={result.provenance?.label || 'PRODUCTION — live inventory + signed evidence gate'}>
+            <Text>{result.provenance?.warning || 'Live site inventory. Backup/drill claims count only when signed by an admin-enrolled connector.'}</Text>
+          </SectionMessage>
+          <SectionMessage appearance={result.recovery === 'RECOVERABLE' && !result.provenance?.isDemo ? 'success' : 'warning'}
             title={`Coverage: ${result.coverage} · Recovery: ${result.recovery}`}>
             <Text>{result.overall} — proof level {result.proofLevel}/5.
               Coverage does not automatically mean recoverable.</Text>

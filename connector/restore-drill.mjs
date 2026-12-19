@@ -58,6 +58,19 @@ export function semanticBundle(dir) {
     statuses: readJsonArray(dir, 'statuses.json'),
   });
 }
+export const BUNDLE_ORIGINS = ['synthetic', 'vendor-export', 'atlassian-export', 'admin-export', 'unknown'];
+export function validateBundleOrigin({ origin = 'unknown', source = '', operator, organization, exportMeta }) {
+  if (!BUNDLE_ORIGINS.includes(origin)) throw new Error(`--bundle-origin must be one of ${BUNDLE_ORIGINS.join(', ')}`);
+  const syntheticMeta = /synthetic/i.test(exportMeta?.source || '');
+  if (syntheticMeta && origin !== 'synthetic')
+    throw new Error('export.json declares synthetic data: bundle origin cannot be relabelled as vendor/Atlassian');
+  if (['vendor-export', 'atlassian-export'].includes(origin) && (!operator || !organization))
+    throw new Error('vendor/Atlassian origin requires --operator and --organization attestation');
+  if (origin === 'synthetic' && /vendor restore|atlassian restore/i.test(source) && !/not .*vendor|not atlassian/i.test(source))
+    throw new Error('synthetic bundle cannot be labelled a vendor/Atlassian restore');
+  return { origin, operator: operator || null, organization: organization || null,
+    productionEvidence: ['vendor-export', 'atlassian-export', 'admin-export'].includes(origin) };
+}
 export function inventoryBundle(dir) {
   const files = walk(dir);
   const counts = { files: files.length, projects: 0, spaces: 0, issues: 0, pages: 0, attachments: 0,
@@ -168,6 +181,10 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     validation: drill.validation,
     countsBefore: drill.countsBefore, countsAfter: drill.countsAfter,
   };
+  const origin = validateBundleOrigin({ origin: arg('bundle-origin', /synthetic/i.test(drill.exportMeta?.source || '') ? 'synthetic' : 'unknown'),
+    source: arg('source', ''), operator: arg('operator'), organization: arg('organization'), exportMeta: drill.exportMeta });
+  item.bundleProvenance = { ...origin, bundleFiles: drill.countsBefore.files,
+    manifestSha256: createHash('sha256').update(JSON.stringify(drill.countsBefore)).digest('hex') };
   const checkedAt = new Date().toISOString();
   const base = {
     connectorId: arg('connector-id', 'restore-drill-harness'), kind: 'drill',

@@ -3,9 +3,9 @@
 Pipeline (.github/workflows/audit.yml): fresh npm ci, full test suite,
 Gitleaks, OSV-Scanner, Semgrep, CodeQL on push/PR.
 
-Current state 19 Dec 2026: policy v5, 23 rules, 13 modules, **92/92 tests**
-pass locally (re-verified 19 Dec 2026 before this sync). Production v3.6.0 /
-development v3.4.0 (minor only, no new scopes/modules; installation link
+Current state 19 Dec 2026: policy v5, 23 rules, 13 modules, **96/96 tests**
+pass locally (re-verified 19 Dec 2026 before this sync). Production v3.7.0 /
+development v3.5.0 (minor only, no new scopes/modules; installation link
 unaffected, re-click before submit).
 
 Suite coverage: engine verdicts (coverage/recovery separate, fail-closed),

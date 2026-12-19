@@ -152,7 +152,7 @@
   alerts. First scheduled execution not yet observed (daily interval).
 - Tes 81/81, lint bersih. Video tetap HELD, belum submit.
 
-## Audit-fix round (19 Dec 2026, policy v5, 23 rules, 92/92 tests)
+## Audit-fix round (19 Dec 2026, policy v5, 23 rules, 96/96 tests)
 - Semantic validator: missing required references (page spaceKey,
   attachment issueKey, issue projectKey/status, project
   permissionScheme/workflow) are violations; absent collections/registries
@@ -184,3 +184,24 @@
 - Remediation owner derives from signed dependency graph runbook node, not self-declared record.dependencies.
 - Node verifier enforces full engine policy equal to Python verifier (331-mutation parity check, 0 reason mismatches).
 - package.json version synced to production 3.6.0. Screenshots: three distinct demo-state images.
+
+## Kekurangan follow-up 19 Dec 2026 sore (kecuali video)
+- README stale check: screenshot audit cited 61/61 + v3.1.0, already
+  superseded (92/92, v3.6.0 at audit time). Added CI-blocking
+  connector/check-consistency.mjs (npm run check:docs): README/AUDIT version
+  must equal package.json, test claims consistent, screenshots distinct,
+  provenance labels present, synthetic drill labels intact.
+- Visual provenance: every result labelled DEMO-SCENARIO / SIGNED DEMO /
+  PRODUCTION in UI banner and Rovo/MCP output; demo RECOVERABLE never
+  rendered as production proof.
+- Sustained-use metrics: aggregate daily counts by provenance kind, no
+  identifiers; demo excluded; sustained use claimed only at 7 production
+  days. Not yet proven; operational impact unmeasured.
+- External validation: still NOT proven (no other organization). Honest
+  substitute: docs/EXTERNAL-VALIDATION.md third-party protocol + dual
+  independent verifiers + fresh-clone/CI evidence.
+- Vendor harness: bundle-origin guard rejects synthetic relabelled as
+  vendor/Atlassian; vendor origin requires operator+organization.
+  Real vendor/Atlassian restore still NOT proven. Video HELD.
+- Tests 96/96.
+- Deploy development v3.5.0 + production v3.7.0, minor only, installations Up-to-date.
