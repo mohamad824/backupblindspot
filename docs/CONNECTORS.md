@@ -25,11 +25,19 @@ canonical JSON/digest/envelope from this spec without importing the app
 engine, so a third party can verify evidence with only the enrolled public
 key; engine and independent verifier are tested to agree, and to both
 reject forgery.
-Run 19 Dec 2026 on a clearly synthetic export bundle (8 projects, 5 spaces,
-120 issues, 40 pages, 10 attachments): counts/samples/attachments all
-matched, 15 files rehashed, signed evidence + public key in
+First run 19 Dec 2026 on a clearly synthetic export bundle (8 projects,
+5 spaces, 120 issues, 40 pages, 10 attachments): counts/samples/attachments
+all matched, 15 files rehashed, signed evidence + public key in
 docs/drill-evidence/ (ephemeral private key discarded after signing).
-This proves the drill pipeline end-to-end. It is NOT an Atlassian Backup
+**That v1 evidence is superseded — use docs/drill-evidence-v2/ (harness v2
+section below).** v1 predates the semantic-detail policy; under current
+policy both independent verifiers return
+`{"ok": false, "reason": "semantic restore validation not ok"}` (exit 1)
+for it. It is kept only as audit trail and must not be cited as passing
+evidence; the current passing evidence is docs/drill-evidence-v2/, verified
+`ok:true` by both verifiers (exact commands and expected output in
+docs/EXTERNAL-VALIDATION.md). Either run proves only the drill pipeline
+end-to-end on a labelled synthetic bundle. It is NOT an Atlassian Backup
 and Restore execution and NOT a vendor restore: no vendor credentials were
 available, and that remains unproven and unclaimed. A vendor/admin runs the
 same harness on their real export, or signs their own drill job evidence.

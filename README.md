@@ -103,7 +103,11 @@ not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
   pending alerts are recorded deduplicated in KVS). Runs on demand AND daily
   via Forge scheduledTrigger (deployed development v3.3.0 / production
   v3.4.0, minor version only — no new scopes, installation link unaffected;
-  still re-click before submit).
+  still re-click before submit). **First scheduled execution not yet
+  observed as of 19 Dec 2026** — trigger deployment is not observation of
+  an execution, and none is claimed until a timestamped artefact (Forge
+  log invocation, scheduled-provenance receipt/usage day, or the alert
+  issue it created) is seen; see docs/EXTERNAL-VALIDATION.md.
 
 ## Signed recovery dependency graph + reconciliation (policy v5, 19 Dec 2026)
 Recovery dependencies are proven only by signed graph evidence

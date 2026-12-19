@@ -2,30 +2,270 @@
 
 Status 19 Dec 2026: **other-organization validation is NOT proven.**
 No second organization has installed BackupBlindspot or signed evidence.
-This file does not convert self-validation into external validation.
+This file does not convert self-validation into external validation. It
+gives an independent organization everything needed to validate (or refute)
+the claims without trusting us, and states exactly what result would count.
 
 ## What a third party can verify today without trusting us
-1. Fresh clone: `npm ci && npm test && npm run check:docs`.
-2. Verify committed drill evidence with two independent implementations:
-   `connector/verify-evidence.mjs` (Node) and `connector/verify-evidence.py`
-   (Python), neither importing the app engine.
-3. Inspect CI: tests, Gitleaks, blocking OSV-Scanner, Semgrep, CodeQL.
-4. Check screenshot hashes are distinct and drill-evidence source labels say
-   synthetic / not Atlassian-vendor.
-5. Install via the distribution link on a clean site, run Live inventory
-   (expect UNVERIFIED without signed evidence), then Judge Demo (banner must
-   read DEMO-SCENARIO — synthetic judge data, NOT production evidence).
+
+1. Fresh clone, full suite, docs guard:
+
+   ```sh
+   git clone https://github.com/mohamad824/backupblindspot
+   cd backupblindspot
+   npm ci && npm test && npm run check:docs
+   ```
+
+   Expected: `npm test` reports 121/121 passing; `npm run check:docs`
+   prints `{"ok": true, "problems": [], "version": "3.9.0",
+   "testClaim": "121", "screenshots": 3}` (pretty-printed).
+
+2. Verify the committed drill evidence with two independent implementations
+   — `connector/verify-evidence.mjs` (Node) and
+   `connector/verify-evidence.py` (Python) — neither importing the app
+   engine. Exact commands and expected output are in the next section.
+
+3. Inspect CI on GitHub: tests, Gitleaks, blocking OSV-Scanner, Semgrep,
+   CodeQL.
+
+4. Check the three screenshots in `docs/screenshots/` have distinct hashes
+   and the drill-evidence source labels say synthetic / not
+   Atlassian-vendor.
+
+5. Install via the distribution link on a clean site, run the live
+   inventory check (expect UNVERIFIED / UNVERIFIED without signed
+   evidence — fail-closed is the correct result, not a bug), then Judge
+   Demo (banner must read DEMO-SCENARIO — synthetic judge data, NOT
+   production evidence).
+
+## Exact verifier commands and expected output
+
+The verifier takes the evidence file and the enrolled **public** key
+(base64 DER, as committed in `connector-public-key.txt`) as arguments.
+Exit code 0 means `ok:true`; exit code 1 means `ok:false` with a reason.
+Both verifiers enforce the full policy gate (kind, strict/fresh
+timestamps, completeness, coverage shape, dependency structure + declared
+scope, drill semantic detail), not the signature alone — signature-valid
+but policy-invalid evidence is rejected.
+
+Current synthetic drill evidence (v2), verified 19 Dec 2026:
+
+```sh
+PUB=$(cat docs/drill-evidence-v2/connector-public-key.txt)
+node connector/verify-evidence.mjs docs/drill-evidence-v2/drill-evidence.json "$PUB"
+echo "exit=$?"
+python3 connector/verify-evidence.py docs/drill-evidence-v2/drill-evidence.json "$PUB"
+echo "exit=$?"
+```
+
+Expected output, Node verifier (exit 0):
+
+```json
+{
+  "ok": true,
+  "connectorId": "drill-harness-v2",
+  "kind": "drill",
+  "recordId": "BB-LIVE-CHECK",
+  "siteId": "synthetic-tenant",
+  "checkedAt": "2026-12-19T08:31:17.929Z",
+  "expiresAt": "2026-12-26T08:31:17.929Z"
+}
+```
+
+Expected output, Python verifier (exit 0):
+
+```json
+{
+  "ok": true,
+  "connectorId": "drill-harness-v2",
+  "kind": "drill",
+  "recordId": "BB-LIVE-CHECK",
+  "verifier": "python-independent"
+}
+```
+
+Superseded v1 evidence and the live-tenant snapshot must **fail** — that
+failure is the expected, correct result under current policy:
+
+```sh
+PUB1=$(cat docs/drill-evidence/connector-public-key.txt)
+node connector/verify-evidence.mjs docs/drill-evidence/drill-evidence.json "$PUB1"
+echo "exit=$?"
+PUBS=$(cat docs/live-tenant-snapshot/connector-public-key.txt)
+node connector/verify-evidence.mjs docs/live-tenant-snapshot/snapshot-evidence.json "$PUBS"
+echo "exit=$?"
+```
+
+Expected output for both (exit 1):
+
+```json
+{
+  "ok": false,
+  "reason": "semantic restore validation not ok"
+}
+```
+
+v1 predates the semantic-detail policy and is superseded by v2 (kept for
+audit trail; never cite it as passing evidence). The snapshot's signature
+is authentic but its semantic validation fails closed (project/space keys
+and registries were not captured and are never invented), so recovery is
+not proven by it.
+
+Freshness note: evidence is only fresh for 7 days. After
+`2026-12-26T08:31:17.929Z` the v2 commands above are expected to return
+`ok:false` with reason `evidence stale (>7d)` or `evidence expired`.
+That is correct fail-closed behaviour for old evidence, not tampering;
+re-running the drill harness produces fresh evidence.
+
+## Criteria: COVERED is not RECOVERABLE
+
+Two separate verdict machines; no code path turns one into the other.
+
+**COVERED** (coverage axis) requires all of: fresh (≤7d), unexpired,
+tenant-bound signed coverage evidence from an admin-enrolled connector;
+exactly one item per critical surface (jira, confluence, attachments,
+automation, assets, marketplaceAppData, configuration, identityAdmin),
+every surface `covered`; completeness attestation whose itemCount matches;
+strict ISO timestamps, nonce anti-replay. Anything missing, stale,
+duplicated, or unknown fails closed (PARTIAL / UNCOVERED / UNVERIFIED).
+
+**RECOVERABLE** (recovery axis, proof level 5/5) requires COVERED **plus**
+all of: a fresh signed restore drill into an **empty** target; semantic
+content validation passing all 8 per-check referential-integrity checks
+(issue→project, page→space, attachment→issue, permission-scheme,
+workflow, status registries, metadata completeness, duplicate keys —
+missing required references are violations, boolean-only claims are
+rejected); restored counts reconciling with the live scope; measured
+RTO/RPO; signed dependency graph reconciled against live inventory with
+no blocked/unverified core dependency; Recovery Evidence Reconciliation
+across live inventory + signed evidence + drill result; and an unchanged
+live scope fingerprint since the drill.
+
+Consequences an external validator should check explicitly:
+
+- Green backup job + COVERED + no drill verdicts
+  **COVERED — RECOVERY NOT PROVEN**, never RECOVERABLE.
+- Signed metadata / inventory snapshot alone proves at most coverage
+  (proof ≤2/5); metadata alone never yields RECOVERABLE.
+- A DEMO-SCENARIO or SIGNED DEMO result, even RECOVERABLE, is never
+  production proof; the provenance banner must say so.
+- Scope drift after a drill, expired evidence, or a stale drill must
+  downgrade the verdict (PARTIAL / STALE-DRILL / UNVERIFIED), not keep a
+  cached green.
+
+## Evidence Drift Monitor: what counts as observed
+
+The monitor rechecks records and alerts per event kind with severity —
+verdict-downgrade (critical), evidence-expired (critical),
+new-critical-failure (high), scope-drift (high), evidence-expiring ≤7d
+(warning) — with per-kind dedupe, on demand and daily via the Forge
+`scheduledTrigger` (`evidence-drift-monitor`, interval `day`, handler
+`index.scheduledDriftMonitor`; deployed production v3.4.0, minor version,
+no new scopes).
+
+**First scheduled execution: NOT yet observed as of 19 Dec 2026, and not
+claimed.** Deployment of the trigger is not observation of an execution.
+An execution counts as observed only with a timestamped artefact: a Forge
+log invocation of `drift-monitor-fn`, a scheduled-provenance receipt /
+usage-metric day (SCHEDULED-PRODUCTION), or the deduplicated Jira alert
+issue it created. An external validator reporting drift behaviour must
+state which artefact they saw, its timestamp, the event kinds/severities
+raised, and whether dedupe suppressed repeats — on-demand runs must be
+labelled on-demand, never reported as scheduled executions.
 
 ## Protocol for real other-organization validation
-An independent org admin: installs the app, enrolls their connector key
-(site-admin enrollment, tenant-bound), signs coverage/dependency evidence
-from their CMDB/vendor, runs `connector/restore-drill.mjs` on a real
-vendor/Atlassian export with `--bundle-origin vendor-export|atlassian-export
---operator <name> --organization <org>`, restores into an empty sandbox,
-and publishes the signed evidence + verifier output. Synthetic bundles are
-rejected if relabelled vendor/Atlassian by the harness origin guard.
+
+An independent org admin:
+
+1. Installs the app on their own site and runs the live check. Expected
+   without signed evidence: UNVERIFIED / UNVERIFIED (fail-closed).
+2. Generates a connector keypair outside Forge
+   (`connector/keygen.mjs`), keeps the private key in their own secret
+   store, and enrolls only the public key as site admin
+   (`enrollConnector`, bound to their tenant cloudId). Record owners
+   cannot self-enroll.
+3. Signs coverage and dependency evidence from their CMDB/vendor
+   (`connector/sign-evidence.mjs`,
+   `connector/sign-dependency-graph.mjs`) and submits it; checks whether
+   COVERED is reached only when every critical surface is covered.
+4. Restores a real vendor/Atlassian export into an empty sandbox target
+   and runs the drill harness on it, e.g.:
+
+   ```sh
+   BB_PRIVATE_KEY="$(cat connector-key.pem)" node connector/restore-drill.mjs \
+     --bundle ./export --target ./restore-target \
+     --site-id <tenantCloudId> --record-id BB-LIVE-CHECK \
+     --connector-id vendor-drill --source "vendor export restore drill" \
+     --bundle-origin vendor-export \
+     --operator <name> --organization <org> \
+     --scope-fingerprint <hex from live check> --rpo-hours 1
+   ```
+
+   `--bundle-origin` is one of `synthetic`, `live-tenant-snapshot`,
+   `vendor-export`, `atlassian-export`, `unknown`; vendor/Atlassian
+   origin requires `--operator` + `--organization` attestation, and the
+   origin guard rejects a synthetic/snapshot bundle relabelled as
+   vendor/Atlassian. The harness refuses a non-empty target.
+5. Verifies the signed drill evidence with both independent verifiers
+   (commands above, with their enrolled public key) and records the exact
+   output and exit codes.
+6. Re-runs the live check and records both verdicts and the provenance
+   label. RECOVERABLE is expected only if every criterion in the
+   COVERED≠RECOVERABLE section holds; anything less must read
+   RECOVERY NOT PROVEN / PARTIAL / STALE-DRILL / UNVERIFIED.
+7. Optionally leaves the app installed ≥24h and reports whether a
+   scheduled drift execution artefact (above) appears, and sustained use
+   only after 7 distinct production-check days.
+
+## Report template
+
+Copy, fill in, publish or send. Every field that does not apply is
+`n/a — <reason>`, never silently omitted.
+
+```text
+BackupBlindspot external validation report
+Organization: <name, or "anonymous org, <industry/size>">
+Validator role: <site admin / vendor / other>
+Date (UTC): <YYYY-MM-DD>
+App version / environment: <e.g. production v3.9.0>
+Site type: <Jira+Confluence, approx. projects/spaces counts only>
+Install result: <ok / error + message>
+Live check before evidence: Coverage <…> / Recovery <…>, provenance <…>
+Connector: <connectorId, kinds enrolled, public-key SHA-256 fingerprint>
+Coverage evidence: <source system, checkedAt, verifier output + exit code>
+Dependency evidence: <source, scope declared, verifier output + exit code>
+Drill: <bundle origin, operator, organization, empty target yes/no,
+        counts before/after, semantic checks passed x/8,
+        measured RTO/RPO hours, verifier output + exit code (Node + Python)>
+Live check after evidence: Coverage <…> / Recovery <…>, proof level <x/5>,
+        provenance <…>, scope fingerprint unchanged yes/no
+COVERED without drill shown as RECOVERY NOT PROVEN: <yes/no/not tested>
+Drift monitor: <on-demand result; scheduled artefact seen yes/no + type +
+        timestamp; event kinds/severities; dedupe behaviour>
+Sustained use: <distinct production-check days observed>
+What this proves: <…>
+What this does NOT prove: <…>
+Deviations / surprises / bugs found: <…>
+```
+
+## Never send secrets
+
+A validation report must never contain: connector **private** keys,
+HMAC secrets, Atlassian/vendor API tokens, passwords, session cookies,
+signed installation links, or customer content (issue/page bodies,
+attachment binaries, personal data). Only the public key (base64 DER or
+its SHA-256 fingerprint), the signed evidence JSON after reviewing its
+payload, verifier output, hashes, and aggregate counts are shareable.
+Note the evidence payload contains `siteId` (tenant binding) inside the
+signed envelope: publishing the evidence as-is discloses that identifier,
+so publish it only with the organization's consent — otherwise keep the
+evidence private and report the verifier commands, outputs, and exit
+codes from the local run instead. Redacting fields from signed evidence
+breaks the signature by design; a redacted file failing verification is
+expected and proves nothing either way.
 
 ## Sustained-use evidence
+
 The app records aggregate daily check counts by provenance kind
 (DEMO-SCENARIO / SIGNED-DEMO / LIVE-PRODUCTION / SCHEDULED-PRODUCTION) with
 no account or tenant identifiers. Demo checks never count toward sustained
