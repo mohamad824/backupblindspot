@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>BackupBlindspot Terms of Service</title></head><body>
+<h1>BackupBlindspot Terms of Service</h1>
+<p>Last updated: 19 December 2026. BackupBlindspot is an Atlassian Forge app by M Zul, provided for Codegeist 2026 evaluation.</p>
+<h2>What the app is</h2>
+<p>BackupBlindspot independently verifies backup coverage and recovery-readiness evidence inside the Atlassian site where it is installed. It is not a backup product, not a restore tool, and does not perform backups or restores. It cannot access Atlassian Backup Management APIs or list installed Marketplace apps; backup, app-data, dependency and drill status arrive only as signed connector evidence supplied by the site's administrators or vendors.</p>
+<h2>No guarantee of recovery</h2>
+<p>Verdicts (COVERED / PARTIAL / UNCOVERED / UNVERIFIED and RECOVERABLE / PARTIAL / BLOCKED / UNVERIFIED / STALE-DRILL) describe the evidence examined at check time, within the declared scope and scope fingerprint. A RECOVERABLE verdict means a fresh signed restore drill with validated contents was presented for that scope; it is not a warranty that any future restore will succeed. Attestation records are evidence of an examination, not a guarantee of recovery. You remain responsible for your own backup, restore testing, and disaster-recovery arrangements.</p>
+<h2>Evidence and responsibilities</h2>
+<p>Site administrators are responsible for enrolling connector keys, for the accuracy of signed evidence their connectors submit, and for acting on blindspots the app reports. Signature verification proves origin and integrity of evidence, not that the source system told the truth.</p>
+<h2>Data</h2>
+<p>See the <a href="./">Privacy Policy</a>. Evidence payloads are metadata only; secret values are stripped and never stored. Check records and hash-chained receipts are stored in Forge app storage within Atlassian.</p>
+<h2>Availability and liability</h2>
+<p>The app is provided "as is", without warranties of any kind, for evaluation purposes. To the maximum extent permitted by law, the author is not liable for data loss, failed restores, or decisions taken in reliance on verdicts. Nothing in these terms limits liability that cannot be limited by law.</p>
+<h2>Changes</h2>
+<p>These terms may be updated; the version published at this URL applies. Contact: mzul7734@gmail.com</p>
+</body></html>

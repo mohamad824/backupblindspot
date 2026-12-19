@@ -145,6 +145,18 @@ async function liveCtx(principal, tenantId = null) {
   const graph = await fetchOwnerContext((q, v) => api.asUser().requestTeamworkGraph(q, v), principal);
   return { checkedAt: nowIso(), inventory: { ...inventory, tenantId }, graph, tenantId, source: 'live-inventory+signed-evidence' };
 }
+async function scheduledCtx(record, tenantId) {
+  // Scheduled trigger has no user principal: read inventory and owner graph
+  // as the app. If either is unreadable the engine fail-closes (UNVERIFIED /
+  // PARTIAL) and drift detection reports it instead of hiding it.
+  const inventory = await fetchLiveInventory({
+    requestJira: r => api.asApp().requestJira(r),
+    requestConfluence: r => api.asApp().requestConfluence(r), route });
+  const graph = await fetchOwnerContext(
+    (q, v) => api.asApp().requestTeamworkGraph(q, v), record?.ownerAccountId);
+  return { checkedAt: nowIso(), inventory: { ...inventory, tenantId }, graph,
+    tenantId, source: 'scheduled-drift-monitor' };
+}
 async function actionCheck(payload, context) {
   const principal = actionPrincipalOf(payload, context);
   const tenantId = tenantOf(context, payload);
@@ -359,51 +371,74 @@ resolver.define('verifyChain', async ({ payload, context }) => {
   return { recordId: record.id, ...verifyChain(chain), receipts: chain.length,
     seededDemoReceipt };
 });
-resolver.define('monitor', async ({ payload, context }) => {
-  // Evidence Drift Monitor: recheck every record the caller may monitor,
-  // detect verdict downgrades vs the previous receipt, and (only when a
-  // projectKey is supplied) create one deduplicated Jira alert issue per
-  // distinct downgrade. Runs on demand; scheduledTrigger wiring is deferred
-  // post-submission to avoid manifest major-version/link invalidation.
-  const principal = principalOf(context);
+async function monitorRecords({ principal, tenantId, projectKey, scheduled }) {
   const index = (await kvs.get('record-index')) || [];
   const out = [];
   for (const id of index) {
     const record = await kvs.get(`record:${id}`);
-    if (!record || !authorizeRecord(record, principal, 'monitor', tenantOf(context)).ok) continue;
+    if (!record) continue;
+    if (scheduled) {
+      // System run: only this tenant's production records, never demo records.
+      if (record.demo || record.environment === 'demo') continue;
+      if (tenantId && record.siteId !== tenantId && record.siteId !== 'unbound-live-site') continue;
+    } else if (!authorizeRecord(record, principal, 'monitor', tenantId).ok) continue;
     const chain = await loadChain(id);
     const prev = chain.length ? chain[chain.length - 1] : null;
-    const ctx = await liveCtx(principal, tenantOf(context));
+    const ctx = scheduled ? await scheduledCtx(record, tenantId)
+      : await liveCtx(principal, tenantId);
     const r = await runCheck(record, ctx);
     if (r.error) { out.push({ recordId: id, error: r.error }); continue; }
     const drift = detectDrift(prev, r, record, Date.now());
     let alert = { status: drift.alert ? 'alert-due' : 'none' };
-    if (drift.alert && payload?.projectKey) {
+    const alertProject = projectKey || record.alertProjectKey || null;
+    if (drift.alert && alertProject) {
       const key = alertDedupeKey(id, drift);
       const seen = await kvs.get(key).catch(() => null);
       if (seen) alert = { status: 'deduplicated', issueKey: seen.issueKey || null };
       else {
         try {
-          const res = await api.asUser().requestJira(route`/rest/api/3/issue`, {
+          const requester = scheduled ? api.asApp() : api.asUser();
+          const res = await requester.requestJira(route`/rest/api/3/issue`, {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fields: { project: { key: payload.projectKey },
+            body: JSON.stringify({ fields: { project: { key: alertProject },
               summary: `BackupBlindspot drift alert ${id}: ${drift.from} -> ${drift.to}`,
               issuetype: { name: 'Task' },
               description: { type: 'doc', version: 1, content: [{ type: 'paragraph',
-                content: [{ type: 'text', text: `Evidence drift detected. ${drift.reasons.join('; ')}. Receipt ${r.receiptHash}. A safe verdict does not stay safe forever: re-sign evidence / re-run drill.` }] }] } } }) });
+                content: [{ type: 'text', text: `Evidence drift detected${scheduled ? ' by scheduled monitor' : ''}. ${drift.reasons.join('; ')}. Receipt ${r.receiptHash}. A safe verdict does not stay safe forever: re-sign evidence / re-run drill.` }] }] } } }) });
           const body = await res.json().catch(() => ({}));
           if (res.ok) { await kvs.set(key, { issueKey: body.key || null, at: nowIso() });
             alert = { status: 'created', issueKey: body.key || null }; }
           else alert = { status: `failed HTTP ${res.status}` };
         } catch (e) { alert = { status: `failed: ${e.message}` }; }
       }
+    } else if (drift.alert) {
+      // No alert project configured: record the pending alert deduplicated
+      // in KVS so the next UI/Rovo monitor run surfaces it exactly once.
+      const key = alertDedupeKey(id, drift);
+      const seen = await kvs.get(key).catch(() => null);
+      if (!seen) await kvs.set(key, { issueKey: null, pending: true, at: nowIso() });
+      alert = { status: seen ? 'deduplicated' : 'pending-no-alert-project' };
     }
     out.push({ recordId: id, coverage: r.coverage, recovery: r.recovery,
       overall: r.overall, drift, alert });
   }
-  return { monitored: out,
-    note: 'Drift monitor runs on demand with the same transition logic a scheduled trigger would use; scheduling is deferred post-submission to protect the installation link.' };
+  return out;
+}
+resolver.define('monitor', async ({ payload, context }) => {
+  const monitored = await monitorRecords({ principal: principalOf(context),
+    tenantId: tenantOf(context), projectKey: payload?.projectKey, scheduled: false });
+  return { monitored,
+    note: 'Evidence Drift Monitor also runs daily via Forge scheduledTrigger (same transition logic); on-demand run shown here.' };
 });
+// Forge scheduledTrigger handler (daily): rechecks this tenant's production
+// records as the app, detects downgrades, deduplicated alerts.
+export async function scheduledDriftMonitor(event, context) {
+  const tenantId = tenantOf(context);
+  const monitored = await monitorRecords({ principal: null, tenantId,
+    projectKey: null, scheduled: true });
+  return { monitored: monitored.length,
+    alerts: monitored.filter(m => m.alert && m.alert.status !== 'none').length };
+}
 resolver.define('attestation', async ({ payload, context }) => {
   // Emits the unsigned Recovery Attestation Record for the current check.
   // Signing is done outside Forge by the verifier (sign-attestation.mjs);

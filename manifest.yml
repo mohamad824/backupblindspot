@@ -288,8 +288,13 @@ modules:
         outputType: OBJECT
         outputDomain: jira
 
+  scheduledTrigger:
+    - key: evidence-drift-monitor
+      function: drift-monitor-fn
+      interval: day
   function:
     - { key: resolver, handler: index.handler }
+    - { key: drift-monitor-fn, handler: index.scheduledDriftMonitor }
     - { key: check-coverage-fn, handler: index.checkBackupCoverage }
     - { key: explain-fn, handler: index.explainBlindspot }
     - { key: list-uncovered-fn, handler: index.listUncoveredSurfaces }
