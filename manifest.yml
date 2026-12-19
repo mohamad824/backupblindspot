@@ -26,7 +26,9 @@ modules:
         means RECOVERABLE. Metadata alone never proves recovery; only a fresh
         signed restore drill with validated contents and unchanged scope does.
         Never invent backup status: Forge cannot read Atlassian Backup Management.
-        request_restore_drill only posts a Jira comment requesting a drill.
+        request_restore_drill only requests a drill: it creates a remediation
+        issue when projectKey is given, otherwise posts a Jira comment on
+        issueKey. It never runs a backup or restore.
         If the user gives no recordId or issueKey, call check_backup_coverage
         with no inputs: it defaults to the live site check (BB-LIVE-CHECK)
         and returns a real verdict. Never ask for a record id first.
@@ -236,8 +238,10 @@ modules:
       name: Request restore drill
       function: request-drill-fn
       actionVerb: CREATE
-      description: ONLY posts a Jira comment REQUESTING a restore drill. Never runs
-        backup/restore, never proof of recoverability.
+      description: ONLY requests a restore drill (status requested) — creates a
+        remediation issue when projectKey is given, otherwise posts a Jira
+        comment on issueKey. Never runs backup/restore, never proof of
+        recoverability.
       inputs:
         recordId:
           title: Record ID

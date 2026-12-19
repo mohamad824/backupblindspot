@@ -26,7 +26,7 @@ import { classifyProvenance } from './core/provenance.js';
 import { emptyUsageDay, recordUsage, summarizeUsage } from './core/usage-metrics.js';
 
 const nowIso = () => new Date().toISOString();
-export const DRILL_DISCLAIMER = 'request_restore_drill only posts a Jira comment REQUESTING a restore drill (status: requested). It does NOT run a backup or restore, and is NOT proof of recoverability; only a later signed, content-validated drill can prove it.';
+export const DRILL_DISCLAIMER = 'request_restore_drill only REQUESTS a restore drill (status: requested): it creates a remediation issue when projectKey is given, otherwise posts a Jira comment on issueKey. It does NOT run a backup or restore, and is NOT proof of recoverability; only a later signed, content-validated drill can prove it.';
 const explain = r => r.rules.map(x => `${x.pass ? '✓' : '✗'} [${x.axis}] ${x.id}: ${x.detail}`).join('\n');
 function hmacConnectors() {
   // Admin-configured only, and each secret must be tenant+kind bound:

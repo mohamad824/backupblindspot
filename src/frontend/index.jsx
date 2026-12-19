@@ -84,7 +84,8 @@ const App = () => {
             signature/completeness gate against today's live inventory fingerprint.</Text>
           <Button isDisabled={busy} onClick={() => run('signedDemo')}>Run signed-connector demo (labelled)</Button>
           <Heading size="medium">Restore drill requests — read this first</Heading>
-          <Text>Requesting a drill only posts a Jira comment (status: requested). BackupBlindspot
+          <Text>Requesting a drill only creates a remediation issue when a project is
+            given, otherwise posts a Jira comment (status: requested). BackupBlindspot
             does NOT run backups or restores and a request is NOT proof of recoverability.
             Only a fresh signed drill with validated contents and unchanged scope proves it.</Text>
           <Heading size="medium">Judge Demo Mode</Heading>

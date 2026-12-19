@@ -8,6 +8,8 @@ export function checkConsistency(root = process.cwd()) {
   const read = p => readFileSync(join(root, p), 'utf8');
   const pkg = JSON.parse(read('package.json'));
   const readme = read('README.md'); const audit = read('docs/AUDIT-REPORT.md');
+  const connectors = read('docs/CONNECTORS.md');
+  const manifest = read('manifest.yml'); const index = read('src/index.js');
   const frontend = read('src/frontend/index.jsx');
   const problems = [];
   if (!readme.includes(`production v${pkg.version}`)) problems.push(`README production version != package ${pkg.version}`);
@@ -37,6 +39,28 @@ export function checkConsistency(root = process.cwd()) {
     problems.push('live-tenant snapshot evidence label/provenance missing or relabelled');
   if (!frontend.includes('Backup success ≠ Recovery proven'))
     problems.push('frontend backup-success vs recovery-proven explainer missing');
+  // CONNECTORS provenance section must carry current version/test claim and
+  // the live-tenant snapshot provenance, not a superseded round's figures.
+  if (!connectors.includes(`v${pkg.version}`) ||
+      (testClaims[0] && !connectors.includes(`${testClaims[0]}/${testClaims[0]} tests`)) ||
+      !connectors.includes('live-tenant-snapshot') ||
+      !connectors.includes('productionEvidence = false'))
+    problems.push('CONNECTORS provenance section stale or live-tenant snapshot missing');
+  // request_restore_drill also creates a remediation issue when projectKey
+  // is given; no surface may describe it as comment-only.
+  for (const [name, text] of [['manifest.yml', manifest], ['src/index.js', index],
+      ['src/frontend/index.jsx', frontend]])
+    if (/only posts a Jira comment/i.test(text))
+      problems.push(`${name} understates request_restore_drill as comment-only`);
+  for (const [name, text] of [['manifest.yml', manifest], ['src/index.js', index]])
+    if (!/remediation issue/i.test(text))
+      problems.push(`${name} missing request_restore_drill remediation-issue path`);
+  // AUDIT round-3 section keeps round-3 figures; later state belongs above.
+  const round3 = audit.split('## Round 3')[1] || '';
+  if (testClaims[0] && round3.includes(`${testClaims[0]}/${testClaims[0]}`))
+    problems.push('AUDIT-REPORT round-3 section mixes in current test claim');
+  if (round3.includes(`v${pkg.version}`))
+    problems.push('AUDIT-REPORT round-3 section mixes in current version');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

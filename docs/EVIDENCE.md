@@ -254,3 +254,23 @@
   status + asosiasi permission scheme per proyek via API resmi bila
   kredensial operator ada; kegagalan registry = absen + fail-closed +
   dinamai di provenance, tak pernah diinvent. Tes 121/121.
+
+## Sinkronisasi audit 19 Dec 2026 malam (121/121, v3.9.0)
+- docs/AUDIT-REPORT.md: CI run usang 50467972145 diganti run terakhir
+  sebelum sinkronisasi ini, 50487044300 success (commit 5961ed7);
+  bagian Round 3 dikembalikan ke angka round-3 (113/113, production
+  v3.8.0 / development v3.6.0, fix commit 94141dc) — 121/121 + v3.9.0
+  hanya di Current state.
+- docs/CONNECTORS.md: bagian provenance naik dari v3.8.0/113 ke
+  v3.9.0/121 dan kini memuat provenance live-tenant snapshot
+  (origin live-tenant-snapshot, productionEvidence=false, counts-only
+  fail-closed, registry capture code-only, bukan vendor/Atlassian
+  restore, tak bisa sendiri menghasilkan RECOVERABLE).
+- Deskripsi request_restore_drill di manifest.yml, src/index.js, dan
+  frontend diperbaiki: membuat remediation issue bila projectKey
+  diberikan, selain itu komentar Jira pada issueKey; tetap tidak
+  menjalankan backup/restore dan bukan bukti recoverability.
+  Perubahan app ini code-only dalam sinkronisasi ini (tanpa deploy):
+  production v3.9.0 live masih wording lama sampai deploy minor
+  berikutnya. Guard check:docs diperluas agar ketiga cacat ini
+  gagal CI bila berulang. Tes 121/121. Belum submit.

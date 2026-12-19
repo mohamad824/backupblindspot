@@ -28,7 +28,9 @@ reconciled against live inventory), Recovery Evidence Reconciliation
 export, zip-slip rejection, attachment manifest), and independent
 verifiers (Node + Python, no shared code; both enforce the full engine
 policy gate, so signature-valid but policy-invalid evidence is rejected;
-331-mutation parity, 0 reason mismatches).
+331-mutation parity, 0 reason mismatches), and the live-tenant snapshot
+harness (origin/productionEvidence labelling, counts-only fail-closed,
+registry capture).
 
 Audit round 2 (19 Dec 2026): dependency overrides updated, OSV scan over
 the lockfile reports 0 vulnerable packages, and CI OSV-Scanner is now
@@ -39,9 +41,9 @@ graph runbook node. Screenshots are three distinct demo states.
 Authenticated external MCP proven 19 Dec 2026 (admin toggle Enabled, DCR
 OAuth, tools/list = 4 tools). Still NOT proven and not claimed: real
 vendor/Atlassian restore, other-organization validation, first scheduled
-drift execution observed. Video HELD by Zul; not submitted. CI status on
-GitHub is the public evidence; latest run before this sync:
-50467972145 success.
+drift execution observed. Not submitted. CI status on GitHub is the
+public evidence; latest run before this sync: 50487044300 success
+(commit 5961ed7).
 
 ## Round 3 (19 Dec 2026, audited commit 0740847)
 
@@ -56,5 +58,6 @@ failure fields, forged-evidence display, semantic count reconciliation,
 RTO/RPO types, dependency nonce, temporal consistency, canonical JSON /
 base64, attestation consistency, calendar timestamps. Verifier parity
 403 cases: 0 decision / 0 reason mismatches. fast-check 9/10 properties
-(1 over-strict, documented); Stryker pre-fix baseline 72.80%. Tests
-121/121, production v3.9.0 / development v3.7.0 minor only.
+(1 over-strict, documented); Stryker pre-fix baseline 72.80%. At round-3
+close: tests 113/113, production v3.8.0 / development v3.6.0, minor only
+(fix commit 94141dc). Later state is under Current state above.

@@ -66,9 +66,9 @@ export.json. Second independent verifier: connector/verify-evidence.py
   dedupe, on demand and daily via scheduledTrigger. First scheduled
   execution not yet observed; not claimed.
 - Still NOT proven: real vendor/Atlassian restore, other-organization
-  validation. Video HELD; not submitted.
+  validation. Not submitted.
 
-## Provenance labels + usage metrics (19 Dec 2026, v3.8.0, 113/113 tests)
+## Provenance labels + usage metrics + live-tenant snapshot (19 Dec 2026, v3.9.0, 121/121 tests)
 - Every check result carries a provenance label in the UI banner and in
   Rovo/MCP output: DEMO-SCENARIO (synthetic judge data, NOT production
   evidence), SIGNED DEMO (labelled demo connector, live inventory), or
@@ -81,6 +81,26 @@ export.json. Second independent verifier: connector/verify-evidence.py
 - Bundle-origin guard: a synthetic bundle relabelled as vendor/Atlassian
   is rejected; vendor/Atlassian origin requires operator+organization
   attestation. Real vendor/Atlassian restore remains NOT proven.
+- Live-tenant snapshot (`connector/live-tenant-snapshot.mjs`, evidence in
+  `docs/live-tenant-snapshot/`): snapshot of the proven live inventory
+  (25 Jira projects, 12 Confluence spaces) -> archive -> EMPTY local
+  target -> recount/rehash -> semantic validation -> signed evidence with
+  `bundleProvenance.origin = live-tenant-snapshot` and
+  `productionEvidence = false`; relabelling it as a vendor/Atlassian
+  restore is rejected, and it can never alone yield RECOVERABLE. The
+  committed run matched counts 25/12 -> 25/12 and 6/6 file hashes, but
+  project/space keys and permission/workflow/status registries were not
+  captured (keys are never invented), so semantic validation fails closed
+  and both independent verifiers return `ok:false` — authentic signature,
+  recovery NOT proven. Registry capture (permission schemes, workflows,
+  statuses, per-project scheme association) was added code-only for
+  operator-credential runs; capture failure stays absent, fails closed,
+  and is named in provenance. This is NOT a vendor restore and NOT an
+  Atlassian Backup and Restore execution; no issue/page contents were
+  restored.
 - Docs consistency is CI-blocking: `npm run check:docs` fails if
-  README/AUDIT version differs from package.json, test claims diverge,
-  screenshots duplicate, or provenance/synthetic labels go missing.
+  README/AUDIT/CONNECTORS version or test claims differ from
+  package.json/README, the live-tenant snapshot provenance section or
+  labels go missing, screenshots duplicate, AUDIT round-3 figures are
+  mixed with later state, or the request_restore_drill description
+  understates the remediation-issue path.
