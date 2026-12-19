@@ -77,7 +77,7 @@ export async function loadReceiptChain(kv, id, max = 10000) {
     while (h && legacy.length < max && !seen.has(h)) {
       seen.add(h);
       const r = await kv.get(`receipt:${h}`).catch(() => null);
-      if (!r) break;
+      if (!r) throw new Error(`Legacy receipt ${h} body missing (broken chain)`);
       legacy.unshift(r);
       h = r.prevHash;
     }
@@ -103,7 +103,7 @@ export async function loadReceiptChain(kv, id, max = 10000) {
     const legacy = [];
     while (h && legacy.length < max) {
       const r = await kv.get(`receipt:${h}`).catch(() => null);
-      if (!r) break;
+      if (!r) throw new Error(`Legacy receipt ${h} body missing (broken chain)`);
       legacy.unshift(r);
       h = r.prevHash;
     }
@@ -135,10 +135,18 @@ export function auditReceipts(receipts, claims = []) {
 async function appendInner(kv, id, build, withLock) {
   return withLock(id, async () => {
     for (let attempt = 0; attempt < 50; attempt += 1) {
-      const { tip, legacyHead } = await chainTip(kv, id);
+      let { tip, legacyHead } = await chainTip(kv, id);
       if (legacyHead) {
-        // One-time migration anchor so the legacy segment stays reachable.
-        await setIfAbsent(kv, anchorKey(id), legacyHead);
+        const legacyBody = await kv.get(`receipt:${legacyHead}`).catch(() => null);
+        if (legacyBody) {
+          // One-time migration anchor so the legacy segment stays reachable.
+          await setIfAbsent(kv, anchorKey(id), legacyHead);
+        } else {
+          // Orphan legacy head pointer with no persisted body: it cannot be
+          // chained on or verified, so recover from genesis instead of
+          // returning an empty/broken chain forever.
+          tip = null; legacyHead = null;
+        }
       }
       const { receipt, bundle } = await build(tip);
       if ((receipt.prevHash || null) !== tip)
@@ -151,6 +159,22 @@ async function appendInner(kv, id, build, withLock) {
         if (bundle) await setIfAbsent(kv, `replay:${receipt.hash}`, bundle).catch(() => {});
         // Head cache only; never the authority. Best-effort, may lag.
         await kv.set(`head:${id}`, receipt.hash).catch(() => {});
+        // Persistence proof: read the claim (and body) back before claiming
+        // success. KVS can be eventually consistent, so retry briefly; a
+        // silently dropped write must fail loudly, never report a receipt
+        // that verifyChain later shows as an empty chain.
+        let persisted = null;
+        for (let i = 0; i < 10 && !persisted; i += 1) {
+          const readClaim = await kv.get(childKey(id, tip)).catch(() => null);
+          const readBody = readClaim?.hash === receipt.hash
+            ? (await kv.get(`receipt:${receipt.hash}`).catch(() => null) || readClaim.receipt)
+            : null;
+          if (readClaim?.hash === receipt.hash && readBody?.hash === receipt.hash)
+            persisted = readBody;
+          else if (i < 9) await new Promise(r => setTimeout(r, 100));
+        }
+        if (!persisted)
+          throw new Error(`Receipt persistence read-back failed for ${id}/${receipt.hash}`);
         return receipt;
       }
       // Lost the child slot to a concurrent instance: loop, rebuild on winner.

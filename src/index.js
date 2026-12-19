@@ -11,7 +11,7 @@ import { demoRecord, DEMO_ID, DEMO_INVENTORY, DEMO_GRAPH, DEMO_SCENARIOS } from 
 import { fetchLiveInventory } from './inventory.js';
 import { fetchOwnerContext, formatGraphContext } from './teamwork-graph.js';
 import { appendReceiptSerialized, loadReceiptChain } from './receipt-store.js';
-import { principalOf, authorizeRecord, authorizeRegistration } from './core/auth.js';
+import { principalOf, actionPrincipalOf, authorizeRecord, authorizeRegistration } from './core/auth.js';
 import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from './core/signed-evidence.js';
 import { scopeFingerprint } from './core/engine.js';
 import { buildModules } from './core/modules.js';
@@ -31,7 +31,10 @@ function hmacConnectors() {
       status: 'approved', approvedBy: 'admin-env' }])); }
   catch { return {}; }
 }
-export const tenantOf = context => context?.cloudId || null;
+export const tenantOf = (context, payload = null) => context?.cloudId ||
+  payload?.context?.cloudId ||
+  context?.installation?.contexts?.find(c => c?.cloudId)?.cloudId ||
+  String(context?.installContext || '').match(/::site\/([^/]+)/)?.[1] || null;
 async function loadTrustedConnectors(record) {
   const out = {};
   for (const ev of [record?.coverageEvidence, record?.drillEvidence]) {
@@ -70,11 +73,18 @@ export const isDefaultCheck = payload => !payload?.recordId && !payload?.issueKe
 // unless previously supplied, so the verdict is real but fail-closed.
 async function ensureLiveRecord(principal, tenantId) {
   const id = DEFAULT_RECORD_ID;
+  if (!principal) return { error: 'Forbidden: no trusted principal for live check.' };
   const existing = await kvs.get(`record:${id}`);
-  const reg = authorizeRegistration(existing, principal, id);
-  if (!reg.ok) return { error: reg.error };
-  const record = { id, siteId: tenantId || 'unbound-live-site', environment: 'production',
-    ownerAccountId: reg.ownerAccountId,
+  if (existing?.siteId && tenantId && existing.siteId !== tenantId &&
+      existing.siteId !== 'unbound-live-site')
+    return { error: 'Forbidden: live record is bound to another tenant.' };
+  // Site-shared posture record: any authenticated principal on this tenant
+  // may inspect the verdict (UI user and Rovo principal may differ), but
+  // registerRecord overwrite remains owner/authorized-only.
+  const record = { id, siteId: tenantId || existing?.siteId || 'unbound-live-site',
+    environment: 'production', siteShared: true,
+    ownerAccountId: existing?.ownerAccountId || principal,
+    authorizedAccountIds: existing?.authorizedAccountIds || [],
     surfaces: CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true })),
     rpoHours: 24, rtoHours: 8, connectors: {},
     dependencies: existing?.dependencies || {}, coverageEvidence: existing?.coverageEvidence || null,
@@ -120,7 +130,7 @@ async function runCheck(record, ctx) {
   const receipt = await appendReceiptSerialized(kvs, record.id,
     prevHash => ({ receipt: buildReceipt(record, fullCtx, result, prevHash),
       bundle: { recordId: record.id, checkedAt: ctx.checkedAt, source: ctx.source } }));
-  return { ...result, modules: buildModules(record, ctx, result), receiptHash: receipt.hash, receiptWritten: true,
+  return { ...result, modules: buildModules(record, ctx, result), receiptHash: receipt.hash, receiptWritten: true, receiptPersisted: true,
     explanation: explain(result), graphContext: ctx.graph ? formatGraphContext(ctx.graph) : '', tenantId: result.tenantId,
     inventory: ctx.inventory, disclaimer: 'Backup success is not recovery proof. Metadata alone never yields RECOVERABLE.' };
 }
@@ -132,18 +142,19 @@ async function liveCtx(principal, tenantId = null) {
   return { checkedAt: nowIso(), inventory: { ...inventory, tenantId }, graph, tenantId, source: 'live-inventory+signed-evidence' };
 }
 async function actionCheck(payload, context) {
-  const principal = principalOf(context);
+  const principal = actionPrincipalOf(payload, context);
+  const tenantId = tenantOf(context, payload);
   // Rovo/MCP with no recordId/issueKey: default to the live site check so
   // "Are we actually recoverable?" returns a verdict, not a request for an id.
   const { record, error, demo } = isDefaultCheck(payload)
-    ? await ensureLiveRecord(principal, tenantOf(context))
+    ? await ensureLiveRecord(principal, tenantId)
     : await resolveRecord(payload || {});
   if (error) return refused(error);
-  const auth = authorizeRecord(record, principal, 'inspect');
+  const auth = authorizeRecord(record, principal, 'inspect', tenantId);
   if (!auth.ok) return refused(auth.error);
   const ctx = demo ? { checkedAt: nowIso(), inventory: DEMO_INVENTORY, graph: DEMO_GRAPH,
     tenantId: 'demo-site', source: 'demo-scenario', scenario: 'covered-not-proven' }
-    : await liveCtx(principal, tenantOf(context));
+    : await liveCtx(principal, tenantId);
   return runCheck(record, ctx);
 }
 const actionOut = r => ({ verdict: r.overall, coverage: r.coverage, recovery: r.recovery,
@@ -319,12 +330,23 @@ resolver.define('registerRecord', async ({ payload, context }) => {
 });
 resolver.define('verifyChain', async ({ payload, context }) => {
   const principal = principalOf(context);
-  const { record, error } = await resolveRecord(payload || { recordId: DEMO_ID });
+  const { record, error, demo } = await resolveRecord(payload || { recordId: DEMO_ID });
   if (error) return refused(error);
-  const auth = authorizeRecord(record, principal, 'verify');
+  const auth = authorizeRecord(record, principal, 'verify', tenantOf(context));
   if (!auth.ok) return refused(auth.error);
-  const chain = await loadChain(record.id);
-  return { recordId: record.id, ...verifyChain(chain), receipts: chain.length };
+  let chain = await loadChain(record.id);
+  let seededDemoReceipt = false;
+  if (demo && !chain.length) {
+    // A fresh install has no demo receipts yet: write one labelled
+    // DEMO-SCENARIO receipt, then read the persisted chain back.
+    await runCheck(demoRecord('covered-not-proven'), { checkedAt: nowIso(),
+      inventory: DEMO_INVENTORY, graph: DEMO_GRAPH, tenantId: 'demo-site',
+      source: 'demo-scenario', scenario: 'covered-not-proven' });
+    chain = await loadChain(record.id);
+    seededDemoReceipt = true;
+  }
+  return { recordId: record.id, ...verifyChain(chain), receipts: chain.length,
+    seededDemoReceipt };
 });
 resolver.define('monitor', async ({ context }) => {
   const principal = principalOf(context);
@@ -332,7 +354,7 @@ resolver.define('monitor', async ({ context }) => {
   const out = [];
   for (const id of index) {
     const record = await kvs.get(`record:${id}`);
-    if (!record || !authorizeRecord(record, principal, 'monitor').ok) continue;
+    if (!record || record.siteShared || !authorizeRecord(record, principal, 'monitor', tenantOf(context)).ok) continue;
     const ctx = await liveCtx(principal, tenantOf(context));
     const r = await runCheck(record, ctx);
     out.push({ recordId: id, coverage: r.coverage, recovery: r.recovery, overall: r.overall });

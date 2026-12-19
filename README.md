@@ -57,7 +57,14 @@ not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
 - Tenant fingerprint: scope fingerprint includes the invocation tenant
   (cloudId), so identical inventories on different tenants differ.
 - Receipts: atomic child-claim chain across instances (no fork/orphan under
-  contention); head key is only a cache.
+  contention); head key is only a cache. Append reads the persisted claim
+  back before reporting success; an empty chain is NOT verified, and a
+  fresh demo install writes one labelled DEMO-SCENARIO receipt on first
+  verify, then reads it back.
+- Rovo/MCP identity: action principal read from context.principal.accountId
+  (Forge Function Arguments), never model-supplied inputs; the default
+  BB-LIVE-CHECK record is site-shared for authenticated same-tenant
+  principals, overwrite remains owner-only.
 
 ## Run
 `npm ci && npm test` — see docs/EVIDENCE.md, docs/CONNECTORS.md,

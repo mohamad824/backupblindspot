@@ -364,6 +364,8 @@ export function verifyReceipt(r) {
   return sha256(canonical(body)) === hash;
 }
 export function verifyChain(receipts) {
+  if (!receipts?.length)
+    return { ok: false, count: 0, head: null, error: 'empty chain: no receipts persisted yet' };
   let prev = null;
   for (const r of receipts) {
     if (!verifyReceipt(r) || (r.prevHash || null) !== prev) return { ok: false, at: r?.hash || null };

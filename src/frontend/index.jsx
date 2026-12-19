@@ -79,8 +79,8 @@ const App = () => {
           <Button isDisabled={busy} onClick={async () => setChain(await invoke('verifyChain', { recordId: 'BB-DEMO-JUDGE' }))}>
             Verify receipt chain
           </Button>
-          {chain && chain.count !== undefined &&
-            <Text>Receipt chain {chain.ok ? 'VERIFIED (integrity only — not source truth)' : 'BROKEN'}: {chain.count} receipt(s)</Text>}
+          {chain && (chain.count !== undefined || chain.error) &&
+            <Text>Receipt chain {chain.ok ? 'VERIFIED (integrity only — not source truth)' : 'NOT VERIFIED'}: {chain.count ?? 0} receipt(s){chain.error ? ` — ${chain.error}` : ''}{chain.seededDemoReceipt ? ' (first labelled DEMO-SCENARIO receipt written and read back)' : ''}</Text>}
         </Stack>
       )}
       {busy && <Spinner />}

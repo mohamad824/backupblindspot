@@ -53,3 +53,13 @@
   tenant-bound scope fingerprint, atomic child-claim receipt chain with
   distributed fork/orphan tests. Tests 49/49. No real vendor drill run;
   authenticated external MCP tools/list still not proven. Video held.
+
+- 19 Dec Rovo/receipt persistence fixes: action principal normalized from
+  context.principal.accountId (UI resolver context.accountId and platform
+  payload.context.accountId fallbacks; model inputs never trusted), tenant
+  from cloudId/installation/installContext, BB-LIVE-CHECK site-shared for
+  authenticated same-tenant principals with owner-only overwrite. Receipt
+  append now read-back-verifies persisted claim+body (dropped write fails
+  loudly), empty chain is NOT verified, orphan legacy head recovers from
+  genesis, first demo verify seeds one labelled DEMO-SCENARIO receipt and
+  reads it back. Tests 61/61, lint clean. Video held.
