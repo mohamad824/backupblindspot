@@ -28,6 +28,7 @@ const App = () => {
   const [result, setResult] = useState(null);
   const [chain, setChain] = useState(null);
   const [attestation, setAttestation] = useState(null);
+  const [drift, setDrift] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { view.getContext().then(c => setModuleKey(c.moduleKey || '')); }, []);
   const run = async (key, payload) => { setBusy(true);
@@ -78,6 +79,11 @@ const App = () => {
               <Button key={key} isDisabled={busy} onClick={() => run('demo', { scenario: key })}>{label}</Button>
             ))}
           </Stack>
+          <Button isDisabled={busy} onClick={async () => setDrift(await invoke('monitor', {}))}>
+            Run evidence drift monitor
+          </Button>
+          {drift?.monitored && <Text>Drift monitor: {drift.monitored.map(m =>
+            `${m.recordId} ${m.drift ? `${m.drift.transition} (${m.drift.from || 'baseline'} -> ${m.drift.to})` : m.error || ''} alert=${m.alert?.status || 'none'}`).join(' | ') || 'no records'} — {drift.note}</Text>}
           <Button isDisabled={busy} onClick={async () => setChain(await invoke('verifyChain', { recordId: 'BB-DEMO-JUDGE' }))}>
             Verify receipt chain
           </Button>

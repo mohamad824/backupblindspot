@@ -17,6 +17,7 @@ import { scopeFingerprint } from './core/engine.js';
 import { buildModules } from './core/modules.js';
 import { semanticDemoValidation } from './core/semantic-validator.js';
 import { buildAttestationRecord } from './core/attestation.js';
+import { detectDrift, alertDedupeKey } from './core/drift-monitor.js';
 import { randomUUID } from 'node:crypto';
 import { consumeEvidenceNonces } from './nonce-store.js';
 import { trustKey, validateEnrollment, isTrustAdmin } from './core/trust.js';
@@ -350,18 +351,50 @@ resolver.define('verifyChain', async ({ payload, context }) => {
   return { recordId: record.id, ...verifyChain(chain), receipts: chain.length,
     seededDemoReceipt };
 });
-resolver.define('monitor', async ({ context }) => {
+resolver.define('monitor', async ({ payload, context }) => {
+  // Evidence Drift Monitor: recheck every record the caller may monitor,
+  // detect verdict downgrades vs the previous receipt, and (only when a
+  // projectKey is supplied) create one deduplicated Jira alert issue per
+  // distinct downgrade. Runs on demand; scheduledTrigger wiring is deferred
+  // post-submission to avoid manifest major-version/link invalidation.
   const principal = principalOf(context);
   const index = (await kvs.get('record-index')) || [];
   const out = [];
   for (const id of index) {
     const record = await kvs.get(`record:${id}`);
-    if (!record || record.siteShared || !authorizeRecord(record, principal, 'monitor', tenantOf(context)).ok) continue;
+    if (!record || !authorizeRecord(record, principal, 'monitor', tenantOf(context)).ok) continue;
+    const chain = await loadChain(id);
+    const prev = chain.length ? chain[chain.length - 1] : null;
     const ctx = await liveCtx(principal, tenantOf(context));
     const r = await runCheck(record, ctx);
-    out.push({ recordId: id, coverage: r.coverage, recovery: r.recovery, overall: r.overall });
+    if (r.error) { out.push({ recordId: id, error: r.error }); continue; }
+    const drift = detectDrift(prev, r, record, Date.now());
+    let alert = { status: drift.alert ? 'alert-due' : 'none' };
+    if (drift.alert && payload?.projectKey) {
+      const key = alertDedupeKey(id, drift);
+      const seen = await kvs.get(key).catch(() => null);
+      if (seen) alert = { status: 'deduplicated', issueKey: seen.issueKey || null };
+      else {
+        try {
+          const res = await api.asUser().requestJira(route`/rest/api/3/issue`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fields: { project: { key: payload.projectKey },
+              summary: `BackupBlindspot drift alert ${id}: ${drift.from} -> ${drift.to}`,
+              issuetype: { name: 'Task' },
+              description: { type: 'doc', version: 1, content: [{ type: 'paragraph',
+                content: [{ type: 'text', text: `Evidence drift detected. ${drift.reasons.join('; ')}. Receipt ${r.receiptHash}. A safe verdict does not stay safe forever: re-sign evidence / re-run drill.` }] }] } } }) });
+          const body = await res.json().catch(() => ({}));
+          if (res.ok) { await kvs.set(key, { issueKey: body.key || null, at: nowIso() });
+            alert = { status: 'created', issueKey: body.key || null }; }
+          else alert = { status: `failed HTTP ${res.status}` };
+        } catch (e) { alert = { status: `failed: ${e.message}` }; }
+      }
+    }
+    out.push({ recordId: id, coverage: r.coverage, recovery: r.recovery,
+      overall: r.overall, drift, alert });
   }
-  return { monitored: out };
+  return { monitored: out,
+    note: 'Drift monitor runs on demand with the same transition logic a scheduled trigger would use; scheduling is deferred post-submission to protect the installation link.' };
 });
 resolver.define('attestation', async ({ payload, context }) => {
   // Emits the unsigned Recovery Attestation Record for the current check.

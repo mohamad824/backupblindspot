@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/engine.test.js test/demo.test.js test/adversarial.test.js test/auth.test.js test/receipt-store.test.js test/inventory.test.js test/privacy.test.js test/index-import.test.js test/modules.test.js test/critical-fixes.test.js test/live-fixes.test.js test/rovo-receipt-persistence.test.js test/restore-drill.test.js test/semantic-validator.test.js test/attestation.test.js"
+    "test": "node --test test/engine.test.js test/demo.test.js test/adversarial.test.js test/auth.test.js test/receipt-store.test.js test/inventory.test.js test/privacy.test.js test/index-import.test.js test/modules.test.js test/critical-fixes.test.js test/live-fixes.test.js test/rovo-receipt-persistence.test.js test/restore-drill.test.js test/semantic-validator.test.js test/attestation.test.js test/drift-monitor.test.js"
   },
   "dependencies": {
     "@forge/api": "^8.6.1",
