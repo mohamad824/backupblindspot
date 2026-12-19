@@ -1,5 +1,8 @@
 name: Independent Audit Pipeline
 on: [push, pull_request]
+permissions:
+  contents: read
+  security-events: write
 jobs:
   audit:
     runs-on: ubuntu-latest
