@@ -21,3 +21,12 @@
 - Distribution/installation link: browser-only, pending parent agent.
 - Nilai: desain 9,2/10; implementasi aktual 8,0/10 sejauh bukti di atas
   (live UI/Rovo proof + GitHub CI + installation link belum terbukti).
+- 19 Dec retry: GitHub repo creation still rate-limited ("too many
+  repositories, too quickly") for backupblindspot; privacy page prepared
+  at privacy/index.html ready to publish when limit clears.
+- Forge install list verified: development+production v2 up-to-date,
+  Jira+Confluence on freshmandate.atlassian.net and
+  one-atlas-h3p9x.atlassian.net. Lint clean. Tests 35/35.
+- MCP endpoint unauthenticated POST 401 re-verified.
+- Distribution/installation link + live UI/Rovo proof: browser-only,
+  pending parent agent. Video held by Zul, untouched.
