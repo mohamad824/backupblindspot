@@ -74,6 +74,18 @@ export function checkConsistency(root = process.cwd()) {
       problems.push(`ATLASSIAN-INTEGRATION missing claim: ${claim}`);
   if (!readme.includes('docs/ATLASSIAN-INTEGRATION.md'))
     problems.push('README does not link docs/ATLASSIAN-INTEGRATION.md');
+  // Blindspot case must stay documented with its honest label + verdict:
+  // restore succeeds yet app/SSO/config missing = COVERED / BLOCKED,
+  // DEMO-SCENARIO signed demo, never a vendor restore claim.
+  const evidence = read('docs/EVIDENCE.md');
+  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
+      ['ATLASSIAN-INTEGRATION', integration]])
+    for (const claim of ['restore-succeeds-dependency-missing', 'COVERED / BLOCKED'])
+      if (!text.includes(claim))
+        problems.push(`${name} missing blindspot-case claim: ${claim}`);
+  if (!/restore-succeeds-dependency-missing[\s\S]{0,400}DEMO-SCENARIO/.test(readme) ||
+      !/not a vendor\/Atlassian restore/i.test(readme))
+    problems.push('README blindspot case lost its DEMO-SCENARIO / not-vendor label');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

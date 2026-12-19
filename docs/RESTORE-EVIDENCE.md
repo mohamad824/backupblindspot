@@ -62,7 +62,7 @@ named in `registryFailures` provenance — entries are never invented.
 With keys + registries captured, scope/configuration referential
 integrity can genuinely pass semantic validation; the origin guard still
 forces `productionEvidence:false`, because inventory scope is not
-issue/page content recovery. Tests: 121/121.
+issue/page content recovery. Tests: 126/126.
 
 ## What a real proof would require (operator runbook)
 

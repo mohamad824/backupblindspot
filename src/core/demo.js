@@ -51,7 +51,8 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
             permissionSchemes: [{ key: 'default' }], workflows: [{ key: 'default' }],
             statuses: [{ name: 'To Do' }] })
         : semanticDemoValidation() } }];
-  const drillEvidence = ['proven-by-drill', 'scope-drift', 'stale-drill', 'unvalidated-restore', 'semantic-orphan'].includes(scenario)
+  const drillEvidence = ['proven-by-drill', 'scope-drift', 'stale-drill', 'unvalidated-restore', 'semantic-orphan',
+    'restore-succeeds-dependency-missing'].includes(scenario)
     ? buildSignedEvidence({ connectorId: 'demo-connector', kind: 'drill',
       source: 'demo-reference-connector (labelled demo, not a real restore)', checkedAt,
       siteId: 'demo-site', recordId: DEMO_ID, items: drillItems,
@@ -59,10 +60,32 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
       privateKey }) : null;
 
   const depNodes = coreDependencyNodes({ restoreTarget: scenario === 'dependency-blocked' ? 'blocked' : 'ready' });
+  const depEdges = coreDependencyEdges();
+  // The blindspot case an ordinary restore check cannot answer: the backup
+  // is complete, every surface (incl. Marketplace app data) is covered, and
+  // the signed drill restored + semantically validated the data inside
+  // RTO/RPO with unchanged scope — yet the service does not come back,
+  // because the Marketplace app itself (install + configuration), the
+  // external IdP/SSO admin path, and the automation webhook/API
+  // configuration were never restored. Only the signed dependency graph
+  // sees it; verdict must be COVERED / BLOCKED, never RECOVERABLE.
+  if (scenario === 'restore-succeeds-dependency-missing') {
+    depNodes.push(
+      { id: 'app-asset-register', type: 'marketplaceApp', status: 'blocked',
+        label: 'Marketplace app install + configuration (data restored, app not reinstalled)' },
+      { id: 'idp-sso', type: 'identity', status: 'blocked',
+        label: 'External IdP/SSO admin recovery path (not restored)' },
+      { id: 'automation-webhook-config', type: 'automation', status: 'unverified',
+        label: 'Automation webhook/API configuration (restore unproven)' });
+    depEdges.push(
+      { from: 'appsAutomation', to: 'app-asset-register', relation: 'requires' },
+      { from: 'identityAdmin', to: 'idp-sso', relation: 'requires' },
+      { from: 'service', to: 'automation-webhook-config', relation: 'requires' });
+  }
   const dependencyEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'dependency',
     source: 'demo-reference-connector (labelled demo dependency graph, not auto-discovered)',
     checkedAt, siteId: 'demo-site', recordId: DEMO_ID, items: depNodes,
-    extra: { edges: coreDependencyEdges(), scope: { projects: DEMO_INVENTORY.projects, spaces: DEMO_INVENTORY.spaces, surfaces: CRITICAL_SURFACES, declaredBy: 'demo CMDB (labelled)' } },
+    extra: { edges: depEdges, scope: { projects: DEMO_INVENTORY.projects, spaces: DEMO_INVENTORY.spaces, surfaces: CRITICAL_SURFACES, declaredBy: 'demo CMDB (labelled)' } },
     completeness: completenessFor(depNodes, 'demo dependency graph inventory', 'core recovery dependencies', checkedAt, 'demo'),
     privateKey });
   return { id: DEMO_ID, siteId: 'demo-site', surfaces, rpoHours: 24, rtoHours: 8,
@@ -73,4 +96,5 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
 }
 export const DEMO_SCENARIOS = ['covered-not-proven', 'marketplace-uncovered', 'partial-coverage',
   'dependency-blocked', 'proven-by-drill', 'scope-drift', 'stale-drill', 'forged-evidence',
-  'metadata-only', 'incomplete-backup', 'expired-backup', 'unvalidated-restore', 'semantic-orphan'];
+  'metadata-only', 'incomplete-backup', 'expired-backup', 'unvalidated-restore', 'semantic-orphan',
+  'restore-succeeds-dependency-missing'];

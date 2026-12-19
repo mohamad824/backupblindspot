@@ -16,9 +16,9 @@ the claims without trusting us, and states exactly what result would count.
    npm ci && npm test && npm run check:docs
    ```
 
-   Expected: `npm test` reports 121/121 passing; `npm run check:docs`
+   Expected: `npm test` reports 126/126 passing; `npm run check:docs`
    prints `{"ok": true, "problems": [], "version": "3.9.0",
-   "testClaim": "121", "screenshots": 3}` (pretty-printed).
+   "testClaim": "126", "screenshots": 3}` (pretty-printed).
 
 2. Verify the committed drill evidence with two independent implementations
    — `connector/verify-evidence.mjs` (Node) and

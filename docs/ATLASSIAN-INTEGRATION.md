@@ -6,7 +6,7 @@ claims, how it is wired, what was actually observed live, and what is
 `docs/CONNECTORS.md`, `docs/RESTORE-EVIDENCE.md`,
 `docs/EXTERNAL-VALIDATION.md`. App ID (manifest.yml):
 `f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.9.0 /
-development v3.7.0, policy v5, 23 rules, 13 modules, tests 121/121.
+development v3.7.0, policy v5, 23 rules, 13 modules, tests 126/126.
 
 ## Surfaces declared in manifest.yml
 
@@ -74,11 +74,11 @@ connector evidence, never claimed live.
 
 ## Re-verified without a browser (19 Dec 2026 evening)
 
-- `npm test` → **121/121 pass** (engine verdicts, adversarial evidence,
+- `npm test` → **126/126 pass** (engine verdicts, adversarial evidence,
   receipt concurrency/fork/orphan, nonce anti-replay, Rovo principal,
   semantic validator, attestation key binding, drift alert kinds,
   dependency-graph scope reconciliation, live-tenant snapshot).
-- `npm run check:docs` → `ok:true` (version 3.9.0, test claim 121,
+- `npm run check:docs` → `ok:true` (version 3.9.0, test claim 126,
   3 distinct screenshots; guards this file's key claims too).
 - MCP endpoint live and OAuth-protected: unauthenticated
   `POST https://mcp.atlassian.com/forge/f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`
@@ -129,6 +129,21 @@ connector evidence, never claimed live.
   recovery order, declared scope reconciled exactly against live
   inventory; RECOVERABLE requires live inventory, signed
   coverage/dependency evidence, and the signed drill to agree.
+- **Blindspot case** (Judge Demo `restore-succeeds-dependency-missing`,
+  DEMO-SCENARIO signed demo evidence, in repo source; production v3.9.0
+  predates it): backup complete, all 8 surfaces covered, signed drill
+  restored + semantically validated inside RTO/RPO with unchanged scope
+  and clean reconciliation — every ordinary restore check passes — yet
+  the Marketplace app install/configuration and external IdP/SSO admin
+  path are blocked in the signed dependency graph and the automation
+  webhook/API configuration is unverified, so the verdict is
+  **COVERED / BLOCKED** (19/23), never RECOVERABLE. The identical setup
+  with dependencies ready is RECOVERABLE 23/23. Adversarial tests in
+  `test/blindspot-case.test.js` (forgery without re-signing rejected,
+  edge-omission hiding still downgrades, self-declared ready cannot
+  override, receipt tamper-evident). This proves the verdict machine
+  catches the case when dependency evidence is supplied; it is NOT a
+  vendor/Atlassian restore (below).
 
 ## Honestly NOT proven (not claimed anywhere)
 

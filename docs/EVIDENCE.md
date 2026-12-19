@@ -326,3 +326,47 @@
 - Jujur belum terbukti: restore vendor/Atlassian nyata, validasi
   organisasi lain, first scheduled drift execution, sustained use.
   Belum submit.
+
+## Kasus blindspot: restore sukses, aplikasi/identitas/konfigurasi tidak pulih (19 Dec 2026 malam, 126/126)
+- Skenario Judge Demo baru `restore-succeeds-dependency-missing`
+  (**DEMO-SCENARIO**, bukti demo bertanda tangan kunci demo efemeral,
+  trustLevel demo di audit — BUKAN restore vendor/Atlassian, BUKAN bukti
+  produksi; restore vendor/Atlassian nyata tetap belum terbukti).
+  Skenario + tombol UI ada di source repo; production v3.9.0 mendahului
+  skenario ini dan tidak berubah (tidak ada deploy baru).
+- Yang lolos (pemeriksaan restore biasa): backup complete + belum
+  kedaluwarsa, 8/8 permukaan kritis covered termasuk marketplaceAppData,
+  drill bertanda tangan segar (10 hari), isi hasil restore tervalidasi
+  semantik, RTO terukur 3 jam (target 8) / RPO 12 jam (target 24), scope
+  fingerprint tidak berubah, dependency scope + evidence reconciliation
+  reconciled, `leftBehind` kosong, restore benar-benar teruji.
+- Yang tidak ikut pulih (hanya terlihat signed dependency graph, 9 node
+  bertipe): `app-asset-register` (instalasi + konfigurasi Marketplace
+  app; datanya pulih, aplikasinya tidak terpasang lagi) blocked,
+  `idp-sso` (jalur pemulihan admin IdP/SSO eksternal) blocked sehingga
+  `identityAdmin` blocked dan `restoreTarget` blocked secara transitif
+  (target mensyaratkan jalur identity/admin), `automation-webhook-config`
+  (konfigurasi webhook/API automation) unverified.
+- Verdict terverifikasi: **COVERED / BLOCKED**, 19/23 rule, gagal tepat
+  `dependency_graph_ready`, `dependency_restore_target`,
+  `dependency_identity_admin`, `dependency_apps_automation`; blockers
+  menamai app-asset-register + idp-sso + propagasinya; recovery order
+  backup -> idp-sso -> identityAdmin -> restoreTarget ->
+  app-asset-register -> appsAutomation -> runbookOwner ->
+  automation-webhook-config -> service. Kontrol identik dengan dependensi
+  ready (`proven-by-drill`) = COVERED / RECOVERABLE 23/23, jadi selisih
+  verdict persis dependensi yang hilang.
+- Tes adversarial baru `test/blindspot-case.test.js` (5 tes; suite kini
+  126/126, supersedes angka 121/121 di catatan audit sebelumnya hari
+  ini): kasus utama + self-declared ready tidak bisa mengoverride graph
+  bertanda tangan, kontrol RECOVERABLE, pemalsuan flip blocked->ready
+  tanpa tanda tangan ulang ditolak (`dependency_evidence_signed` gagal,
+  tidak pernah RECOVERABLE), menyembunyikan app blocked dengan
+  menghilangkan edge tetap menurunkan verdict graph, receipt verdict
+  BLOCKED terverifikasi + tamper-evident dan berlabel demo-scenario.
+  Reproduksi: `npm test` (atau `node --test test/blindspot-case.test.js`).
+- Batas jujur: kasus ini membuktikan mesin verdict menangkap blindspot
+  ketika bukti dependensi disuplai (Forge tidak bisa auto-discover app
+  terpasang/IdP/API eksternal — graph ditandatangani admin/CMDB).
+  Restore vendor/Atlassian nyata, validasi organisasi lain, first
+  scheduled drift execution, sustained use tetap belum terbukti.

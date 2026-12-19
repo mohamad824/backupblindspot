@@ -16,6 +16,7 @@ const SCENARIOS = [
   ['expired-backup', 'Expired backup'],
   ['unvalidated-restore', 'Restore unvalidated'],
   ['semantic-orphan', 'Semantic orphan after restore'],
+  ['restore-succeeds-dependency-missing', 'Restore OK, app/SSO/config missing'],
 ];
 const shortList = (items, n = 8) => !items?.length ? 'none'
   : items.slice(0, n).join(', ') + (items.length > n ? ` +${items.length - n} more` : '');
