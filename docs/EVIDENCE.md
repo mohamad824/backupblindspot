@@ -8,3 +8,16 @@
 - Judge Demo scenarios labelled DEMO-SCENARIO in UI and receipt.
 - Tests + audit CI: see AUDIT-REPORT.md. MCP endpoint is OAuth-protected;
   authenticated external tools/list is not claimed unless verified live.
+
+## Progress 19 Dec 2026
+- App registered f972ab98-d394-4a4d-8b8b-2ac83a7b32a3, lint clean, deployed
+  development+production v2.0.0, installing Jira+Confluence on
+  freshmandate.atlassian.net and one-atlas-h3p9x.atlassian.net.
+- Tests 35/35 local. Secret scan clean.
+- MCP endpoint unauthenticated POST 401 (OAuth-protected); authenticated
+  external tools/list NOT proven, not claimed.
+- GitHub repo creation rate-limited ("too many repositories, too quickly");
+  local commits ready to push. Privacy repo same blocker.
+- Distribution/installation link: browser-only, pending parent agent.
+- Nilai: desain 9,2/10; implementasi aktual 8,0/10 sejauh bukti di atas
+  (live UI/Rovo proof + GitHub CI + installation link belum terbukti).
