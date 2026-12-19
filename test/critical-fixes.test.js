@@ -34,7 +34,7 @@ function productionRecord(now = new Date()) {
     privateKey });
   const drillItems = [{ restoreId: 'r1', target: 'empty sandbox',
     completedAt: new Date(now - 864e5).toISOString(), measuredRtoHours: 2, measuredRpoHours: 6,
-    scopeFingerprint: fingerprint,
+    scopeFingerprint: fingerprint, countsAfter: { projects: 1, spaces: 1 },
     validation: { countsMatch: true, samplesMatch: true, attachmentsChecked: true, permissionsChecked: true, semantic: semanticDemoValidation() } }];
   const drillEvidence = buildSignedEvidence({ connectorId: 'vendor-1', kind: 'drill',
     source: 'vendor', checkedAt, siteId: TENANT, recordId: 'BB-PROD-1', items: drillItems,
@@ -43,7 +43,7 @@ function productionRecord(now = new Date()) {
   const depNodes = coreDependencyNodes();
   const dependencyEvidence = buildSignedEvidence({ connectorId: 'vendor-1', kind: 'dependency',
     source: 'vendor', checkedAt, siteId: TENANT, recordId: 'BB-PROD-1', items: depNodes,
-    extra: { edges: coreDependencyEdges() },
+    extra: { edges: coreDependencyEdges(), scope: { projects: ['KAN'], spaces: ['FIN'] } },
     completeness: completenessFor(depNodes, 'vendor dependency graph', 'core dependencies', checkedAt, 'vendor'),
     privateKey });
   const record = { id: 'BB-PROD-1', siteId: TENANT, environment: 'production',

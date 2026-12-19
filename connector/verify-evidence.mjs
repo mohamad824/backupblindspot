@@ -12,7 +12,7 @@ import { resolve } from 'node:path';
 const canonical = v => v === null || typeof v !== 'object' ? JSON.stringify(v)
   : Array.isArray(v) ? `[${v.map(canonical).join(',')}]`
   : `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${canonical(v[k])}`).join(',')}}`;
-const sha256 = s => createHash('sha256').update(s).digest('hex');
+const sha256 = s => createHash('sha256').update(s).digest('hex'); // string or Buffer
 
 export function verifyEvidenceIndependent(ev, publicKeyBase64Der, now = Date.now()) {
   const fail = reason => ({ ok: false, reason });
@@ -53,6 +53,14 @@ export function verifyAttestationIndependent(rec, publicKeyBase64Der, now = Date
   if (issued > now + 5 * 60 * 1000) return fail('attestation future-dated');
   if (expires <= now) return fail('attestation expired');
   if (!signature?.value || signature.alg !== 'ed25519') return fail('unsigned attestation record');
+  const expectedFingerprint = sha256(Buffer.from(publicKeyBase64Der, 'base64'));
+  if (!rec.verifier?.keyFingerprint) return fail('verifier identity not bound to a key fingerprint');
+  if (rec.verifier.keyFingerprint !== expectedFingerprint)
+    return fail('verifier keyFingerprint does not match supplied public key (identity not bound)');
+  if (signature.keyFingerprint && signature.keyFingerprint !== expectedFingerprint)
+    return fail('signature keyFingerprint mismatch');
+  if ((signature.keyId || null) !== (rec.verifier.keyId || null))
+    return fail('signature keyId does not match verifier keyId');
   try {
     const key = createPublicKey({ key: Buffer.from(publicKeyBase64Der, 'base64'), format: 'der', type: 'spki' });
     const { signature: _s, ...unsigned } = rec;

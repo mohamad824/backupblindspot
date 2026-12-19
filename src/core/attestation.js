@@ -6,7 +6,7 @@
 // by the verifier/connector (private keys are never stored in Forge KVS);
 // the app emits the unsigned record + hash, connector/sign-attestation.mjs
 // signs it, connector/verify-evidence.mjs verifies it independently.
-import { createHash, createPublicKey, sign as cryptoSign, verify as cryptoVerify } from 'node:crypto';
+import { createHash, createPublicKey, createPrivateKey, sign as cryptoSign, verify as cryptoVerify } from 'node:crypto';
 import { canonical, POLICY_VERSION, parseTimestamp } from './engine.js';
 
 export const ATTESTATION_SCHEMA = 'backupblindspot.attestation/v1';
@@ -30,19 +30,42 @@ export function buildAttestationRecord({ record, result, receiptHash, verifier, 
     evidenceAudits: (result?.audits || []).map(a => ({ connectorId: a.connectorId,
       alg: a.alg, trustLevel: a.trustLevel, digestVerified: a.digestVerified,
       signatureVerified: a.signatureVerified, source: a.source, checkedAt: a.checkedAt })),
+    // Verifier identity is bound to a key: keyId + SHA-256 fingerprint of
+    // the Ed25519 public key that must sign. A name without the matching
+    // key proves nothing; verification rejects any other key.
     verifier: { identity: verifier?.identity || 'unidentified verifier',
-      role: verifier?.role || 'examiner' },
+      role: verifier?.role || 'examiner',
+      keyId: verifier?.keyId || null,
+      keyFingerprint: verifier?.keyFingerprint || null },
     statement: ATTESTATION_STATEMENT,
   };
   return { ...body, attestationHash: sha256(canonical(body)) };
 }
 
+export const publicKeyFingerprint = publicKeyBase64Der =>
+  createHash('sha256').update(Buffer.from(publicKeyBase64Der, 'base64')).digest('hex');
+
 export function signAttestation(record, privateKeyPem, keyId = null) {
   const { attestationHash, ...body } = record;
   if (sha256(canonical(body)) !== attestationHash)
     throw new Error('attestation hash mismatch: refusing to sign tampered record');
-  return { ...record, signature: { alg: 'ed25519', keyId,
-    value: cryptoSign(null, Buffer.from(canonical(record)), privateKeyPem).toString('base64') } };
+  // Derive the signing key's fingerprint and bind it into the signed body:
+  // if the record already declares a verifier key, it must be this key.
+  const pubDer = createPublicKey(createPrivateKey(privateKeyPem))
+    .export({ format: 'der', type: 'spki' }).toString('base64');
+  const fingerprint = publicKeyFingerprint(pubDer);
+  const declared = record.verifier?.keyFingerprint;
+  if (declared && declared !== fingerprint)
+    throw new Error('signing key does not match verifier keyFingerprint declared in record: refusing to sign under another identity');
+  const declaredKeyId = record.verifier?.keyId || null;
+  if (keyId && declaredKeyId && keyId !== declaredKeyId)
+    throw new Error('keyId does not match verifier keyId declared in record');
+  const boundBody = { ...body, verifier: { ...body.verifier,
+    keyId: declaredKeyId || keyId || null, keyFingerprint: fingerprint } };
+  const bound = { ...boundBody, attestationHash: sha256(canonical(boundBody)) };
+  return { ...bound, signature: { alg: 'ed25519', keyId: bound.verifier.keyId,
+    keyFingerprint: fingerprint,
+    value: cryptoSign(null, Buffer.from(canonical(bound)), privateKeyPem).toString('base64') } };
 }
 
 export function verifyAttestation(signed, publicKeyBase64Der, now = Date.now()) {
@@ -58,6 +81,18 @@ export function verifyAttestation(signed, publicKeyBase64Der, now = Date.now()) 
   if (expires <= now) return fail('attestation expired: examination no longer current');
   if (!signature?.value || signature.alg !== 'ed25519')
     return fail('unsigned attestation record (hash alone is not proof of verifier)');
+  // Identity binding: the verifier named in the body must be the key that
+  // signed, and the key supplied for verification must be that same key
+  // (fingerprint compared out-of-band against the enrolled verifier key).
+  const expectedFingerprint = publicKeyFingerprint(publicKeyBase64Der);
+  if (!signed.verifier?.keyFingerprint)
+    return fail('verifier identity not bound to a key fingerprint');
+  if (signed.verifier.keyFingerprint !== expectedFingerprint)
+    return fail('verifier keyFingerprint does not match supplied public key (identity not bound)');
+  if (signature.keyFingerprint && signature.keyFingerprint !== expectedFingerprint)
+    return fail('signature keyFingerprint mismatch');
+  if ((signature.keyId || null) !== (signed.verifier.keyId || null))
+    return fail('signature keyId does not match verifier keyId');
   try {
     const key = createPublicKey({ key: Buffer.from(publicKeyBase64Der, 'base64'), format: 'der', type: 'spki' });
     const { signature: _s, ...unsigned } = signed;

@@ -15,12 +15,19 @@ const arr = v => Array.isArray(v) ? v : null;
 const keyOf = x => x?.key ?? x?.id ?? null;
 const cap = list => list.slice(0, 20);
 
+// Required vs optional relations: issue->project, page->space and
+// attachment->issue are REQUIRED — a missing reference is a violation, not
+// a skipped check. Project->permissionScheme/workflow and issue->status are
+// required whenever the corresponding registry is supplied; an absent
+// registry leaves that check unchecked (fail-closed), never passed.
 export function validateSemanticRestore(bundle = {}) {
-  const projects = arr(bundle.projects) || [];
-  const spaces = arr(bundle.spaces) || [];
-  const issues = arr(bundle.issues) || [];
-  const pages = arr(bundle.pages) || [];
-  const attachments = arr(bundle.attachments) || [];
+  const projects = arr(bundle.projects);
+  const spaces = arr(bundle.spaces);
+  const issues = arr(bundle.issues);
+  const pages = arr(bundle.pages);
+  const attachments = arr(bundle.attachments);
+  const collectionsOk = [projects, spaces, issues, pages, attachments].every(Array.isArray);
+  const P = projects || [], S = spaces || [], I = issues || [], PG = pages || [], A = attachments || [];
   const schemes = arr(bundle.permissionSchemes);
   const workflows = arr(bundle.workflows);
   const statuses = arr(bundle.statuses);
@@ -29,65 +36,70 @@ export function validateSemanticRestore(bundle = {}) {
     checks.push({ id, checked, pass: checked && violations.length === 0,
       checkedCount, violations: cap(violations), violationCount: violations.length });
 
-  const projectKeys = new Set(projects.map(keyOf).filter(Boolean));
-  const spaceKeys = new Set(spaces.map(keyOf).filter(Boolean));
-  const issueKeys = new Set(issues.map(keyOf).filter(Boolean));
+  const projectKeys = new Set(P.map(keyOf).filter(Boolean));
+  const spaceKeys = new Set(S.map(keyOf).filter(Boolean));
+  const issueKeys = new Set(I.map(keyOf).filter(Boolean));
 
-  add('issue_project_refs', true,
-    issues.filter(i => {
-      const ref = i.projectKey ?? i.project ?? String(keyOf(i) || '').replace(/-\d+$/, '');
-      return !ref || !projectKeys.has(ref);
-    }).map(i => `orphan issue ${keyOf(i)} -> missing project`),
-    issues.length);
-  add('page_space_refs', true,
-    pages.filter(p => { const ref = p.spaceKey ?? p.space; return ref && !spaceKeys.has(ref); })
-      .map(p => `orphan page ${keyOf(p)} -> missing space ${p.spaceKey ?? p.space}`),
-    pages.length);
-  add('attachment_issue_refs', true,
-    attachments.filter(a => a.issueKey && !issueKeys.has(a.issueKey))
-      .map(a => `orphan attachment ${keyOf(a) || a.path || '?'} -> missing issue ${a.issueKey}`),
-    attachments.length);
+  add('issue_project_refs', collectionsOk,
+    I.filter(i => { const ref = i.projectKey ?? i.project;
+      return !ref || !projectKeys.has(ref); })
+      .map(i => (i.projectKey ?? i.project)
+        ? `orphan issue ${keyOf(i)} -> missing project ${i.projectKey ?? i.project}`
+        : `issue ${keyOf(i)} missing required projectKey reference`),
+    I.length);
+  add('page_space_refs', collectionsOk,
+    PG.filter(p => { const ref = p.spaceKey ?? p.space; return !ref || !spaceKeys.has(ref); })
+      .map(p => (p.spaceKey ?? p.space)
+        ? `orphan page ${keyOf(p)} -> missing space ${p.spaceKey ?? p.space}`
+        : `page ${keyOf(p)} missing required spaceKey reference`),
+    PG.length);
+  add('attachment_issue_refs', collectionsOk,
+    A.filter(a => !a.issueKey || !issueKeys.has(a.issueKey))
+      .map(a => a.issueKey
+        ? `orphan attachment ${keyOf(a) || a.path || '?'} -> missing issue ${a.issueKey}`
+        : `attachment ${keyOf(a) || a.path || '?'} missing required issueKey reference`),
+    A.length);
   // Registry-dependent checks: absent registry = not checked, never pass.
   add('project_permission_refs', schemes !== null,
-    schemes === null ? [] : projects.filter(p => p.permissionScheme &&
+    schemes === null ? [] : P.filter(p => !p.permissionScheme ||
       !schemes.some(s => keyOf(s) === p.permissionScheme || s?.name === p.permissionScheme))
-      .map(p => `project ${keyOf(p)} -> missing permission scheme ${p.permissionScheme}`),
-    projects.length);
+      .map(p => p.permissionScheme ? `project ${keyOf(p)} -> missing permission scheme ${p.permissionScheme}` : `project ${keyOf(p)} missing required permissionScheme reference`),
+    P.length);
   add('project_workflow_refs', workflows !== null,
-    workflows === null ? [] : projects.filter(p => p.workflow &&
+    workflows === null ? [] : P.filter(p => !p.workflow ||
       !workflows.some(w => keyOf(w) === p.workflow || w?.name === p.workflow))
-      .map(p => `project ${keyOf(p)} -> missing workflow ${p.workflow}`),
-    projects.length);
+      .map(p => p.workflow ? `project ${keyOf(p)} -> missing workflow ${p.workflow}` : `project ${keyOf(p)} missing required workflow reference`),
+    P.length);
   add('issue_status_refs', statuses !== null,
-    statuses === null ? [] : issues.filter(i => i.status &&
+    statuses === null ? [] : I.filter(i => !i.status ||
       !statuses.some(s => keyOf(s) === i.status || s?.name === i.status))
-      .map(i => `issue ${keyOf(i)} -> missing status ${i.status}`),
-    issues.length);
+      .map(i => i.status ? `issue ${keyOf(i)} -> missing status ${i.status}` : `issue ${keyOf(i)} missing required status reference`),
+    I.length);
   const metadataViolations = [
-    ...projects.filter(p => !keyOf(p)).map(() => 'project without key'),
-    ...spaces.filter(s => !keyOf(s)).map(() => 'space without key'),
-    ...issues.filter(i => !keyOf(i)).map(() => 'issue without key'),
-    ...pages.filter(p => !keyOf(p)).map(() => 'page without id/key'),
+    ...P.filter(p => !keyOf(p)).map(() => 'project without key'),
+    ...S.filter(s => !keyOf(s)).map(() => 'space without key'),
+    ...I.filter(i => !keyOf(i)).map(() => 'issue without key'),
+    ...PG.filter(p => !keyOf(p)).map(() => 'page without id/key'),
   ];
-  add('metadata_completeness', true, metadataViolations,
-    projects.length + spaces.length + issues.length + pages.length);
+  add('metadata_completeness', collectionsOk, metadataViolations,
+    P.length + S.length + I.length + PG.length);
   const dup = (list, label) => {
     const seen = new Set(); const out = [];
     for (const x of list) { const k = keyOf(x); if (k && seen.has(k)) out.push(`duplicate ${label} ${k}`); seen.add(k); }
     return out;
   };
-  add('duplicate_keys', true,
-    [...dup(projects, 'project'), ...dup(spaces, 'space'), ...dup(issues, 'issue'), ...dup(pages, 'page')],
-    projects.length + spaces.length + issues.length + pages.length);
+  add('duplicate_keys', collectionsOk,
+    [...dup(P, 'project'), ...dup(S, 'space'), ...dup(I, 'issue'), ...dup(PG, 'page')],
+    P.length + S.length + I.length + PG.length);
 
   const orphans = checks.flatMap(c => c.violations);
   const ok = checks.every(c => c.pass);
   return { ok, checks, orphans: cap(orphans),
     violationCount: checks.reduce((n, c) => n + c.violationCount, 0),
-    attachmentsChecked: true,
+    attachmentsChecked: collectionsOk,
     permissionsChecked: schemes !== null,
-    counts: { projects: projects.length, spaces: spaces.length, issues: issues.length,
-      pages: pages.length, attachments: attachments.length } };
+    counts: { projects: P.length, spaces: S.length, issues: I.length,
+      pages: PG.length, attachments: A.length } };
 }
 
 // Engine-side gate over signed drill evidence: boolean claims are not

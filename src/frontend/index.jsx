@@ -144,12 +144,17 @@ const App = () => {
               return <Text key={`${from}-${to}`}>{node(from)?.label} ({node(from)?.state})
                 {' → '}{node(to)?.label} ({node(to)?.state})</Text>;
             })}
-            <Heading size="small">12 modules</Heading>
+            <Heading size="small">13 modules</Heading>
             <Text>Inventory ({result.modules.inventory.status}): {result.modules.inventory.projects.length} Jira projects
               [{shortList(result.modules.inventory.projects)}], {result.modules.inventory.spaces.length} Confluence
               spaces [{shortList(result.modules.inventory.spaces)}]</Text>
             <Text>Marketplace scanner: {result.modules.marketplaceScanner.status} — {result.modules.marketplaceScanner.note}</Text>
             <Text>Automation/config gap: {result.modules.automationConfigGap.map(m => `${m.surface}=${m.status}`).join(' · ')}</Text>
+            <Text>Evidence reconciliation: {result.modules.evidenceReconciliation.status}
+              {result.modules.evidenceReconciliation.discrepancies.length > 0
+                ? ` — discrepancies: ${result.modules.evidenceReconciliation.discrepancies.map(d => d.id).join(', ')}`
+                : result.modules.evidenceReconciliation.unverified.length > 0
+                  ? ` — unverified: ${result.modules.evidenceReconciliation.unverified.join(', ')}` : ' — live inventory, signed evidence and drill agree'}</Text>
             <Text>Recovery feasibility: {result.modules.recoveryFeasibility.verdict}, blockers {result.modules.recoveryFeasibility.blockers.join(', ') || 'none'}</Text>
             <Text>Drill verification: {JSON.stringify(result.modules.drillVerification)}</Text>
             <Text>Semantic restore validation: {result.modules.drillVerification.validation?.semantic

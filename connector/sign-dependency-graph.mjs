@@ -3,7 +3,9 @@
 // Forge cannot auto-discover external databases, IdPs, APIs or installed
 // Marketplace apps, and BackupBlindspot never claims it can.
 //
-// Input JSON: { "nodes": [{id,type,label,status}...], "edges": [{from,to}...] }
+// Input JSON: { "nodes": [...], "edges": [...], "scope": { "projects": [...], "spaces": [...] } }
+// Scope declaration is required: the engine reconciles it against live
+// Jira/Confluence inventory; undeclared scope fails closed.
 // Core nodes required: backup, restoreTarget, identityAdmin, appsAutomation,
 // runbookOwner, service (see src/core/dependency-graph.js).
 //
@@ -22,7 +24,9 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
   const graphFile = arg('graph'); const siteId = arg('site-id');
   if (!graphFile || !siteId || !process.env.BB_PRIVATE_KEY)
     throw new Error('--graph, --site-id and BB_PRIVATE_KEY are required');
-  const { nodes, edges } = JSON.parse(readFileSync(graphFile, 'utf8'));
+  const { nodes, edges, scope } = JSON.parse(readFileSync(graphFile, 'utf8'));
+  if (!scope || !Array.isArray(scope.projects) || !Array.isArray(scope.spaces))
+    throw new Error('graph scope declaration required: {scope:{projects:[...],spaces:[...]}} reconciled against live inventory');
   const checked = validateDependencyGraph(nodes, edges);
   if (!checked.ok) throw new Error(`invalid dependency graph: ${checked.reason}`);
   const checkedAt = new Date().toISOString();
@@ -30,7 +34,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     connectorId: arg('connector-id', 'dependency-connector'), kind: 'dependency',
     source: arg('source', 'admin/CMDB dependency graph export (signed, not auto-discovered)'),
     checkedAt, siteId, recordId: arg('record-id', 'BB-LIVE-CHECK'), items: nodes,
-    extra: { edges },
+    extra: { edges, scope },
     completeness: completenessFor(nodes, 'dependency graph inventory',
       'core recovery dependencies + declared external dependencies', checkedAt,
       arg('attestor', 'graph operator')),

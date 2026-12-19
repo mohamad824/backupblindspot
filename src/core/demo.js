@@ -40,6 +40,7 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
   const drillItems = [{ restoreId: 'demo-restore-1', target: 'empty sandbox (demo)',
     completedAt: drillAt, measuredRtoHours: 3, measuredRpoHours: 12,
     scopeFingerprint: scenario === 'scope-drift' ? 'drifted-fingerprint' : fingerprint,
+    countsAfter: { projects: DEMO_INVENTORY.projects.length, spaces: DEMO_INVENTORY.spaces.length, issues: 2, pages: 1, attachments: 1 },
     validation: { countsMatch: true, samplesMatch: true, attachmentsChecked: true,
       permissionsChecked: scenario !== 'unvalidated-restore',
       semantic: scenario === 'semantic-orphan'
@@ -61,7 +62,7 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
   const dependencyEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'dependency',
     source: 'demo-reference-connector (labelled demo dependency graph, not auto-discovered)',
     checkedAt, siteId: 'demo-site', recordId: DEMO_ID, items: depNodes,
-    extra: { edges: coreDependencyEdges() },
+    extra: { edges: coreDependencyEdges(), scope: { projects: DEMO_INVENTORY.projects, spaces: DEMO_INVENTORY.spaces, surfaces: CRITICAL_SURFACES, declaredBy: 'demo CMDB (labelled)' } },
     completeness: completenessFor(depNodes, 'demo dependency graph inventory', 'core recovery dependencies', checkedAt, 'demo'),
     privateKey });
   return { id: DEMO_ID, siteId: 'demo-site', surfaces, rpoHours: 24, rtoHours: 8,

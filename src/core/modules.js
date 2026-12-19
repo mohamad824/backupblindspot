@@ -1,4 +1,4 @@
-// The 12 BackupBlindspot modules, computed from the same deterministic
+// The 13 BackupBlindspot modules, computed from the same deterministic
 // check — real derivations over inventory/evidence, not static text.
 import { CRITICAL_SURFACES, POLICY_VERSION, parseTimestamp } from './engine.js';
 
@@ -67,6 +67,14 @@ export function buildModules(record, ctx, result) {
     businessImpact: { riskScore, blindspotCount: result.blindspots.length,
       statement: riskScore >= 50 ? 'High data-loss risk before incident'
         : riskScore >= 20 ? 'Material blindspots remain' : 'Low residual risk, proof current' },
+    evidenceReconciliation: result.reconciliation ? {
+      status: result.reconciliation.status,
+      checks: result.reconciliation.checks,
+      discrepancies: result.reconciliation.discrepancies,
+      unverified: result.reconciliation.unverified.map(u => u.id),
+      dependencyScope: result.reconciliation.dependencyScope?.reason || null,
+      note: 'Live inventory vs signed coverage/dependency evidence vs drill result must agree; discrepancies are named, missing sources stay unverified.' }
+      : { status: 'unverified', checks: [], discrepancies: [], unverified: [] },
     auditReceipt: { policyVersion: POLICY_VERSION, audits: result.audits,
       note: 'Hash-chained receipt proves integrity/order, not source truth.' },
     remediationPlanner: remediation,
@@ -80,4 +88,4 @@ export function buildModules(record, ctx, result) {
 }
 export const MODULE_NAMES = ['inventory', 'coverageMatrix', 'marketplaceScanner',
   'automationConfigGap', 'dependencyGraph', 'recoveryFeasibility', 'drillVerification',
-  'retentionExpiry', 'businessImpact', 'auditReceipt', 'remediationPlanner', 'executiveDashboard'];
+  'retentionExpiry', 'businessImpact', 'evidenceReconciliation', 'auditReceipt', 'remediationPlanner', 'executiveDashboard'];

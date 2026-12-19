@@ -17,7 +17,7 @@ import { scopeFingerprint } from './core/engine.js';
 import { buildModules } from './core/modules.js';
 import { semanticDemoValidation } from './core/semantic-validator.js';
 import { buildAttestationRecord } from './core/attestation.js';
-import { detectDrift, alertDedupeKey } from './core/drift-monitor.js';
+import { detectDrift, alertDedupeKeys } from './core/drift-monitor.js';
 import { coreDependencyNodes, coreDependencyEdges } from './core/dependency-graph.js';
 import { randomUUID } from 'node:crypto';
 import { consumeEvidenceNonces } from './nonce-store.js';
@@ -262,6 +262,7 @@ resolver.define('signedDemo', async ({ context }) => {
   const drillItems = [{ restoreId: 'demo-restore', target: 'empty sandbox (demo)',
     completedAt: new Date(Date.now() - 10 * 864e5).toISOString(), measuredRtoHours: 3,
     measuredRpoHours: 12, scopeFingerprint: fingerprint,
+    countsAfter: { projects: (ctx.inventory.projects || []).length, spaces: (ctx.inventory.spaces || []).length },
     validation: { countsMatch: true, samplesMatch: true, attachmentsChecked: true, permissionsChecked: true, semantic: semanticDemoValidation() } }];
   const drillEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'drill',
     source: src, checkedAt, siteId: demoSiteId, recordId: id, items: drillItems,
@@ -270,7 +271,7 @@ resolver.define('signedDemo', async ({ context }) => {
   const depNodes = coreDependencyNodes();
   const dependencyEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'dependency',
     source: src, checkedAt, siteId: demoSiteId, recordId: id, items: depNodes,
-    extra: { edges: coreDependencyEdges() },
+    extra: { edges: coreDependencyEdges(), scope: { projects: ctx.inventory.projects || [], spaces: ctx.inventory.spaces || [], surfaces: CRITICAL_SURFACES, declaredBy: 'labelled demo CMDB' } },
     completeness: completenessFor(depNodes, 'labelled demo dependency graph', 'core recovery dependencies', checkedAt, 'demo'),
     privateKey });
   const record = { id, siteId: demoSiteId, environment: 'demo', demo: true,
@@ -389,35 +390,45 @@ async function monitorRecords({ principal, tenantId, projectKey, scheduled }) {
     const r = await runCheck(record, ctx);
     if (r.error) { out.push({ recordId: id, error: r.error }); continue; }
     const drift = detectDrift(prev, r, record, Date.now());
-    let alert = { status: drift.alert ? 'alert-due' : 'none' };
+    // Per-event-kind dedupe: each alert kind (downgrade / scope-drift /
+    // evidence-expired / evidence-expiring / new-critical-failure) alerts
+    // once per identity; a new kind alerts even if another was seen.
+    const eventKeys = drift.alert ? alertDedupeKeys(id, drift) : [];
+    const newEvents = [];
+    for (const ek of eventKeys) {
+      const seen = await kvs.get(ek.key).catch(() => null);
+      if (!seen) newEvents.push(ek);
+    }
+    let alert = { status: drift.alert ? 'alert-due' : 'none',
+      severity: drift.severity || null,
+      events: (drift.alertEvents || []).map(e => `${e.severity}:${e.kind}`),
+      newEvents: newEvents.map(e => e.kind) };
     const alertProject = projectKey || record.alertProjectKey || null;
-    if (drift.alert && alertProject) {
-      const key = alertDedupeKey(id, drift);
-      const seen = await kvs.get(key).catch(() => null);
-      if (seen) alert = { status: 'deduplicated', issueKey: seen.issueKey || null };
-      else {
-        try {
-          const requester = scheduled ? api.asApp() : api.asUser();
-          const res = await requester.requestJira(route`/rest/api/3/issue`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ fields: { project: { key: alertProject },
-              summary: `BackupBlindspot drift alert ${id}: ${drift.from} -> ${drift.to}`,
-              issuetype: { name: 'Task' },
-              description: { type: 'doc', version: 1, content: [{ type: 'paragraph',
-                content: [{ type: 'text', text: `Evidence drift detected${scheduled ? ' by scheduled monitor' : ''}. ${drift.reasons.join('; ')}. Receipt ${r.receiptHash}. A safe verdict does not stay safe forever: re-sign evidence / re-run drill.` }] }] } } }) });
-          const body = await res.json().catch(() => ({}));
-          if (res.ok) { await kvs.set(key, { issueKey: body.key || null, at: nowIso() });
-            alert = { status: 'created', issueKey: body.key || null }; }
-          else alert = { status: `failed HTTP ${res.status}` };
-        } catch (e) { alert = { status: `failed: ${e.message}` }; }
-      }
+    if (drift.alert && !newEvents.length) {
+      alert = { ...alert, status: 'deduplicated' };
+    } else if (drift.alert && alertProject) {
+      try {
+        const requester = scheduled ? api.asApp() : api.asUser();
+        const res = await requester.requestJira(route`/rest/api/3/issue`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fields: { project: { key: alertProject },
+            summary: `BackupBlindspot drift alert [${drift.severity}] ${id}: ${newEvents.map(e => e.kind).join(', ')} (${drift.from} -> ${drift.to})`,
+            issuetype: { name: 'Task' },
+            description: { type: 'doc', version: 1, content: [{ type: 'paragraph',
+              content: [{ type: 'text', text: `Evidence drift detected${scheduled ? ' by scheduled monitor' : ''}. ${drift.reasons.join('; ')}. Receipt ${r.receiptHash}. A safe verdict does not stay safe forever: re-sign evidence / re-run drill.` }] }] } } }) });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok) {
+          for (const ek of newEvents)
+            await kvs.set(ek.key, { issueKey: body.key || null, kind: ek.kind, at: nowIso() });
+          alert = { ...alert, status: 'created', issueKey: body.key || null };
+        } else alert = { ...alert, status: `failed HTTP ${res.status}` };
+      } catch (e) { alert = { ...alert, status: `failed: ${e.message}` }; }
     } else if (drift.alert) {
-      // No alert project configured: record the pending alert deduplicated
-      // in KVS so the next UI/Rovo monitor run surfaces it exactly once.
-      const key = alertDedupeKey(id, drift);
-      const seen = await kvs.get(key).catch(() => null);
-      if (!seen) await kvs.set(key, { issueKey: null, pending: true, at: nowIso() });
-      alert = { status: seen ? 'deduplicated' : 'pending-no-alert-project' };
+      // No alert project configured: record pending alerts deduplicated
+      // per event kind so the next UI/Rovo run surfaces each exactly once.
+      for (const ek of newEvents)
+        await kvs.set(ek.key, { issueKey: null, pending: true, kind: ek.kind, at: nowIso() });
+      alert = { ...alert, status: 'pending-no-alert-project' };
     }
     out.push({ recordId: id, coverage: r.coverage, recovery: r.recovery,
       overall: r.overall, drift, alert });

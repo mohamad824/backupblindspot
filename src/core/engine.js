@@ -7,9 +7,10 @@
 // drill whose scope fingerprint still matches today's live inventory does.
 import { createHash, createPublicKey, verify as cryptoVerify, createHmac, timingSafeEqual } from 'node:crypto';
 
-export const POLICY_VERSION = 'backupblindspot.policy/v4';
+export const POLICY_VERSION = 'backupblindspot.policy/v5';
 import { semanticValidationOk } from './semantic-validator.js';
 import { validateDependencyGraph } from './dependency-graph.js';
+import { reconcileRecoveryEvidence, reconcileDependencyScope } from './reconciliation.js';
 export const COVERAGE_STATUSES = ['covered', 'partial', 'uncovered', 'unverified'];
 export const BACKUP_STATUSES = ['complete', 'incomplete', 'failed', 'expired'];
 export const CLOCK_SKEW_MS = 5 * 60 * 1000;
@@ -331,6 +332,24 @@ export function evaluate(record, ctx = {}) {
       : scopeSame ? 'live scope fingerprint matches drill scope'
       : 'SCOPE DRIFT: projects/spaces/surfaces changed since the drill — old proof no longer covers today');
 
+  // Dependency scope reconciliation + Recovery Evidence Reconciliation:
+  // signed claims must agree with live inventory and with each other.
+  const depScope = reconcileDependencyScope(
+    depEv.ok ? record.dependencyEvidence.payload.scope : null, inv);
+  add('dependency_scope_reconciled', 'recovery', depEv.ok && depScope.ok,
+    depEv.ok ? depScope.reason
+      : 'no valid signed dependency graph: declared scope cannot be reconciled');
+  const reconciliation = reconcileRecoveryEvidence({ inventory: inv,
+    coverage: { ok: cov.ok, backup }, dependency: { ok: depEv.ok,
+      scope: depEv.ok ? record.dependencyEvidence.payload.scope : null },
+    drill: { ok: drill.ok, item: drillItem }, fingerprint });
+  add('evidence_reconciled', 'recovery', reconciliation.ok,
+    reconciliation.ok
+      ? 'live inventory, signed coverage/dependency evidence and drill result reconcile with no discrepancies'
+      : reconciliation.discrepancies.length
+        ? `evidence discrepancies: ${reconciliation.discrepancies.map(d => `${d.id} (${d.detail})`).join('; ')}`
+        : `evidence not fully reconcilable: ${reconciliation.unverified.map(d => d.id).join(', ')}`);
+
   // Coverage verdict
   let coverage;
   if (!timeOk || !invOk || !cov.ok || missingCritical.length) coverage = 'UNVERIFIED';
@@ -346,7 +365,7 @@ export function evaluate(record, ctx = {}) {
   if (!timeOk || !invOk) recovery = 'UNVERIFIED';
   else if (depBlocked) recovery = 'BLOCKED';
   else if (drill.ok && !drillFresh) recovery = 'STALE-DRILL';
-  else if (!drill.ok || depUnknown || !contentsOk || !rtoOk || !scopeSame) recovery = drill.ok || coverage === 'COVERED' ? 'PARTIAL' : 'UNVERIFIED';
+  else if (!drill.ok || depUnknown || !contentsOk || !rtoOk || !scopeSame || !reconciliation.ok) recovery = drill.ok || coverage === 'COVERED' ? 'PARTIAL' : 'UNVERIFIED';
   else if (coverage !== 'COVERED') recovery = 'PARTIAL';
   else recovery = 'RECOVERABLE';
 
@@ -363,6 +382,7 @@ export function evaluate(record, ctx = {}) {
       ...partial.map(k => ({ surface: k, kind: 'partial' })),
       ...unknown.map(k => ({ surface: k, kind: 'unverified' }))],
     audits: [cov.audit, drill.audit, depEv.audit].filter(Boolean), dependencyGraph: depGraph,
+    reconciliation,
     answers: {
       backedUp: cov.ok ? covItems.filter(i => i.status === 'covered').map(i => i.surface) : [],
       leftBehind: [...uncovered, ...partial],

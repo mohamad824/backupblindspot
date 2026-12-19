@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { evaluate } from '../src/core/engine.js';
 import { buildModules, MODULE_NAMES } from '../src/core/modules.js';
 import { demoRecord, DEMO_INVENTORY, DEMO_GRAPH } from '../src/core/demo.js';
-test('all 12 modules computed from check', () => {
+test('all 13 modules computed from check', () => {
   const rec = demoRecord('marketplace-uncovered');
   const ctx = { checkedAt: new Date().toISOString(), inventory: DEMO_INVENTORY, graph: DEMO_GRAPH };
   const m = buildModules(rec, ctx, evaluate(rec, ctx));

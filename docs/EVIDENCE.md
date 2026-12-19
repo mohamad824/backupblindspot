@@ -151,3 +151,29 @@
   reads inventory/graph asApp, tenant production records only, deduplicated
   alerts. First scheduled execution not yet observed (daily interval).
 - Tes 81/81, lint bersih. Video tetap HELD, belum submit.
+
+## Audit-fix round (19 Dec 2026, policy v5, 23 rules, 89/89 tests)
+- Semantic validator: missing required references (page spaceKey,
+  attachment issueKey, issue projectKey/status, project
+  permissionScheme/workflow) are violations; absent collections/registries
+  checked=false fail-closed.
+- Drift monitor: alert events per kind with severity (verdict-downgrade /
+  evidence-expired critical, new-critical-failure / scope-drift high,
+  evidence-expiring warning), alerting even without verdict-rank change;
+  dedupe per kind+identity in the monitor (scheduled + on-demand).
+  Scheduled comment synced: scheduledTrigger IS deployed (daily).
+- Dependency scope reconciliation: signed graph must declare
+  projects/spaces scope, reconciled exactly against live inventory.
+- Recovery Evidence Reconciliation: live inventory vs signed
+  coverage/dependency evidence vs drill (fingerprint + restored counts);
+  discrepancies named, RECOVERABLE requires reconciled.
+- Python verifier enforces engine policy (not signature only) and
+  attestation verification; Node/Python/engine agree on policy-invalid
+  signed evidence rejection (tested).
+- Attestation verifier identity bound to keyId + SHA-256 key fingerprint
+  inside the signed body; wrong-key presentation rejected by engine and
+  both independent verifiers.
+- Deploy development v3.4.0 + production v3.5.0 (minor only, no new
+  scopes/modules; installations Up-to-date). Lint bersih.
+- Video tetap HELD, belum submit. Restore vendor/Atlassian nyata dan
+  validasi organisasi lain tetap belum terbukti.
