@@ -458,5 +458,6 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   inventory attestation (08fd0f9) also shipped in this deploy.
 - Tests 140/140 (8 new candidate tests), forge lint clean, deployed
   production v3.12.0 + development v3.8.0 20 Dec 2026, installations
-  Up-to-date. Live candidate scan on the real tenant not yet observed in
+  Up-to-date; redeployed same code as production v3.13.0 (Forge minor
+  auto-bump) to include the candidateDependencies resolver. Live candidate scan on the real tenant not yet observed in
   UI; inference proven by test suite + demo scenario.

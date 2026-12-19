@@ -17,7 +17,7 @@ the claims without trusting us, and states exactly what result would count.
    ```
 
    Expected: `npm test` reports 140/140 passing; `npm run check:docs`
-   prints `{"ok": true, "problems": [], "version": "3.12.0",
+   prints `{"ok": true, "problems": [], "version": "3.13.0",
    "testClaim": "140", "screenshots": 3}` (pretty-printed).
 
 2. Verify the committed drill evidence with two independent implementations
@@ -227,7 +227,7 @@ BackupBlindspot external validation report
 Organization: <name, or "anonymous org, <industry/size>">
 Validator role: <site admin / vendor / other>
 Date (UTC): <YYYY-MM-DD>
-App version / environment: <e.g. production v3.12.0>
+App version / environment: <e.g. production v3.13.0>
 Site type: <Jira+Confluence, approx. projects/spaces counts only>
 Install result: <ok / error + message>
 Live check before evidence: Coverage <…> / Recovery <…>, provenance <…>
