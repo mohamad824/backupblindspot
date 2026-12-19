@@ -211,10 +211,11 @@ JS (fast drills with RPO < 0.0001 h previously failed digest agreement).
 Fresh rerun 19 Dec 2026 21:53 WIB: synthetic drill counts 23 files /
 8 / 5 / 120 / 40 / 10 matched, semantic ok, both independent verifiers
 `ok:true`; committed live-tenant snapshot evidence still `ok:false`
-(fail-closed) in both. Real vendor/Atlassian restore: NOT PROVEN — exact
-operator runbook in docs/RESTORE-EVIDENCE.md; five-proof real-export /
-clean-site-restore / blindspot evidence matrix in
-docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
+(fail-closed) in both. Real Atlassian export + Data-transfer restore proven
+20 Dec 2026 (freshmandate → one-atlas-h3p9x, 7 Jira issues, 2 Confluence
+spaces, blindspots recorded); real vendor restore and pure clean-site
+restore: NOT PROVEN — exact operator runbook in docs/RESTORE-EVIDENCE.md;
+five-proof evidence matrix in docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 
 ## Screenshots
 docs/screenshots/ holds three distinct demo-state captures (distinct

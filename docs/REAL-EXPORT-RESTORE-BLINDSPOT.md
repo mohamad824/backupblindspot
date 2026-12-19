@@ -1,9 +1,13 @@
 # Real Atlassian export → clean-site restore → blindspot evidence
 
-Status as of 20 Dec 2026: **real vendor/Atlassian restore NOT PROVEN**.
-This document records exactly what is proven, what remains operator/browser
-work, and the reproducible evidence package required to close the gap. It does
-not relabel synthetic or snapshot evidence as a real restore.
+Status as of 20 Dec 2026: **real Atlassian export and Data-transfer restore
+PROVEN** (freshmandate.atlassian.net → one-atlas-h3p9x.atlassian.net, 7 Jira
+issues, 2 Confluence spaces, see run below). **Real vendor restore and pure
+clean-site restore remain NOT PROVEN**: the target already contained other
+projects/spaces, the CSV/HTML export files were not the restore mechanism
+(Atlassian Data transfer copy plans were), and no vendor account/export or
+org-admin Backup and Restore entitlement was used. This document does not
+relabel synthetic or snapshot evidence as a vendor restore.
 
 ## The differentiation being tested
 
@@ -19,11 +23,64 @@ bundle can be `COVERED / BLOCKED`, never automatically `RECOVERABLE`.
 
 | Proof | Current status | Evidence / exact gap |
 |---|---|---|
-| Real Atlassian export | **NOT PROVEN in repo** | Requires an operator-owned Jira + Confluence tenant export. No vendor account/export or Atlassian org-admin Backup and Restore entitlement is available in this environment. |
-| Clean-site restore | **NOT PROVEN in repo** | Requires restoring that export into an empty tenant/site, same organization and data-residency region for Atlassian Backup and Restore. Synthetic empty-target drills prove only the drill pipeline. |
-| Blindspot detection | **Proven in labelled signed demo; live inventory fail-closed** | `restore-succeeds-dependency-missing`: backup complete, surfaces covered, signed drill semantically validated inside RTO/RPO, but Marketplace app install/configuration and IdP/SSO admin path blocked and automation webhook/API configuration unverified → `COVERED / BLOCKED` 19/23. Identical ready-dependency control → `RECOVERABLE` 23/23. Live tenant inventory (25 Jira projects, 12 Confluence spaces) remains `UNVERIFIED / UNVERIFIED` without signed evidence. |
-| Independent verification | **Proven for committed drill/snapshot evidence** | Node and Python verifiers share no engine code. Synthetic drill v2: both `ok:true`. Live-tenant snapshot: both `ok:false, semantic restore validation not ok` (fail-closed). Anti-vacuous-pass floors require semantic `checkedCount` to cover restored counts. |
-| Reproducible evidence | **Committed** | `docs/drill-evidence-v2/`, `docs/live-tenant-snapshot/`, `docs/RESTORE-EVIDENCE.md`, `docs/EXTERNAL-VALIDATION.md`, connector harness and both verifiers in `connector/`. Screenshots are labelled demo states in `docs/screenshots/`. |
+| Real Atlassian export | **PROVEN 20 Dec 2026** | Real exports from freshmandate.atlassian.net: Jira SRT2 CSV (all fields), Confluence SRT2 HTML zip (export 100%), Jira SVS2 CSV, Confluence SVS2 zip. Seed data below. |
+| Clean-site restore | **Data-transfer restore PROVEN; pure clean-site NOT PROVEN** | 4 Atlassian Data transfer plans Complete into one-atlas-h3p9x.atlassian.net (Jira SRT2 3 items, Jira SVS2 4 items, Confluence SRT2 1 space/6 pages, Confluence SVS2 1 space/6 pages). Target was not empty (existing Platform Development, Human Resources, Legal Team and Confluence templates), and restore used copy plans, not importing the export files — so the file-to-restore chain and pure clean-site claim are not proven. |
+| Blindspot detection | **Proven in real run + labelled signed demo** | Real run blindspots listed below (priority scheme mutated, Done with Resolution Unresolved, Confluence page IDs changed, index lag, untested permission/automation/app scope). Signed demo `restore-succeeds-dependency-missing` → `COVERED / BLOCKED` 19/23 vs ready control `RECOVERABLE` 23/23. Live inventory (25 projects, 12 spaces) remains `UNVERIFIED / UNVERIFIED` without signed evidence. |
+| Independent verification | **Proven** | Target-side JQL `project IN (SRT2,SVS2)` = 7 of 7, issue/space browsing, evidence manifest page on target. Node/Python verifiers: synthetic drill v2 both `ok:true`; live-tenant snapshot both `ok:false` fail-closed. |
+| Reproducible evidence | **Committed + target manifest** | This run record, target manifest page (below), export artifacts and plan IDs; `docs/drill-evidence-v2/`, `docs/live-tenant-snapshot/`, `docs/RESTORE-EVIDENCE.md`, `docs/EXTERNAL-VALIDATION.md`, connector harness and both verifiers. |
+
+## Real run 20 Dec 2026 (04:45–05:29 WIB)
+
+Source `freshmandate.atlassian.net`, target `one-atlas-h3p9x.atlassian.net`,
+operator account mzul7734@gmail.com.
+
+Seed (various data/scenarios): SRT2 — Jira Task/Bug/Story SRT2-1..3
+(ALPHA/BRAVO/CHARLIE-0445), Confluence 2 authored pages (DELTA/ECHO-0445).
+SVS2 (Scrum, company-managed) — Epic SVS2-1 High, label seed-variasi, due
+27 Dec 2026 (FOXTROT-0502); Story SVS2-2 Medium In Progress, parent Epic,
+Sprint 1 (GOLF-0502); Bug SVS2-3 Highest To Do, comment JULIET-0502
+(HOTEL-0502); Task SVS2-4 Low Done (INDIA-0502); Confluence matrix/table
+(KILO-0502) and checklist/action item (LIMA-0502).
+
+Exports (real files): Jira SRT2 CSV all-fields, Confluence SRT2 HTML zip,
+Jira SVS2 CSV, Confluence SVS2 zip.
+
+Restore: 4 Data transfer plans Complete — Confluence SRT2
+`8b7a1696-ccc0-474d-ba2e-a88700f801a6`, Jira SRT2
+`901a931e-a616-4c96-baaf-a3a71bbb4648`, Confluence SVS2
+`2966de3c-592b-448e-bbb4-637b284def91`, Jira SVS2
+`00a5037f-7340-4e7f-a44c-5799fc6bdb79`
+(admin: https://admin.atlassian.com/o/6c2c0ec6-00ab-4803-bae4-98b2abdabb5b/data-transfer-plans).
+Plans expire after 14 days; detail unavailable afterwards.
+
+Independent target verification: JQL `project IN (SRT2,SVS2)` = 7 of 7
+(https://one-atlas-h3p9x.atlassian.net/issues/?jql=project%20IN%20(SRT2%2CSVS2)%20ORDER%20BY%20key%20ASC);
+SRT2-1, SVS2-1 label/due/child, SVS2-2 parent+sprint+In Progress, SVS2-3
+Highest+comment verified by browsing; spaces
+https://one-atlas-h3p9x.atlassian.net/wiki/spaces/SRT2/overview and
+https://one-atlas-h3p9x.atlassian.net/wiki/spaces/SVS2/overview; checklist
+LIMA on target page 5439504. Reproducible manifest:
+https://one-atlas-h3p9x.atlassian.net/wiki/spaces/SVS2/pages/5668865/EVIDENCE-MANIFEST-20261220+Export+restore+blindspot+log
+Preserved: Epic parent, sprint, label, due date, status, comment, table,
+action item.
+
+Blindspots found (what a green transfer hid):
+1. Target not clean/empty; only seed keys were absent before restore.
+2. CSV/HTML exports are not restorable backups; restore was Data transfer
+   copy, so export-file-to-restore chain unproven.
+3. Priority scheme mutated: Low → "Low (migrated)"; Done kept Resolution
+   Unresolved.
+4. Migration index banner up to 12h: filter/JQL/attachment/search may lag.
+5. Confluence page IDs changed (checklist 851971 → 5439504); Jira keys kept
+   only because no key collision existed — collision scenario untested.
+6. "6 pages" includes home + 3 templates, not only 2 authored pages.
+7. Timezone shift in displayed timestamps.
+8. Outside selected plan scope / untested: groups, roles, permissions,
+   notifications, automation, apps, filters, dashboards, org configuration,
+   attachments, subtasks, linked issues, worklogs, approvals, dev links,
+   page restrictions, Confluence labels/blog/comments, Jira–Confluence smart
+   links.
+9. All assignees Unassigned, single user — other-user mapping unproven.
 
 ## Various-data scenarios to run on the real tenant
 
@@ -70,6 +127,7 @@ Follow `docs/RESTORE-EVIDENCE.md`: restore into an empty sandbox, export the
 restored scope as a `backupblindspot-export/v1` bundle, enroll a connector key,
 run `connector/restore-drill.mjs` with honest origin/operator/organization
 attestation, and require both independent verifiers to print `ok:true` before
-submitting evidence. Until that package exists, real Atlassian/vendor restore
-and other-organization validation remain **NOT PROVEN**, and no Devpost claim
-should be upgraded.
+submitting evidence. Until that package exists, real vendor restore, pure
+clean-site restore, and other-organization validation remain **NOT PROVEN**
+(real Atlassian export + Data-transfer restore above are proven and may be
+claimed exactly as scoped).

@@ -423,3 +423,16 @@
   Matriks lima bukti + paket reproducible: docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 - Devpost BackupBlindspot SUBMITTED 20 Dec 2026 (5/5) dengan installation
   link signed; klaim restore vendor di submission tetap NOT proven.
+
+## Ekspor/restore Atlassian nyata 20 Dec 2026 (04:45–05:29 WIB)
+Koreksi atas catatan 04:41 di atas: ekspor Atlassian nyata dari
+freshmandate.atlassian.net (Jira SRT2/SVS2 CSV, Confluence SRT2 HTML zip,
+SVS2 zip) dan restore Data transfer ke one-atlas-h3p9x.atlassian.net
+TERBUKTI — 4 plan Complete, 7 issue Jira (SRT2-1..3, SVS2-1..4) dan
+2 ruang Confluence (SRT2, SVS2) terverifikasi independen di tujuan
+(JQL 7 of 7, manifest page SVS2 5668865). Blindspot: tujuan tidak
+clean murni, file ekspor bukan mekanisme restore, prioritas Low →
+"Low (migrated)", Done/Resolution Unresolved, ID halaman Confluence
+berubah, indeks migrasi lag, permission/automation/app belum teruji.
+Restore vendor dan clean-site murni tetap NOT PROVEN. Detail:
+docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
