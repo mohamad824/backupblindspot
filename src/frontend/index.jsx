@@ -15,6 +15,7 @@ const SCENARIOS = [
   ['incomplete-backup', 'Incomplete backup'],
   ['expired-backup', 'Expired backup'],
   ['unvalidated-restore', 'Restore unvalidated'],
+  ['semantic-orphan', 'Semantic orphan after restore'],
 ];
 const shortList = (items, n = 8) => !items?.length ? 'none'
   : items.slice(0, n).join(', ') + (items.length > n ? ` +${items.length - n} more` : '');
@@ -133,6 +134,9 @@ const App = () => {
             <Text>Automation/config gap: {result.modules.automationConfigGap.map(m => `${m.surface}=${m.status}`).join(' · ')}</Text>
             <Text>Recovery feasibility: {result.modules.recoveryFeasibility.verdict}, blockers {result.modules.recoveryFeasibility.blockers.join(', ') || 'none'}</Text>
             <Text>Drill verification: {JSON.stringify(result.modules.drillVerification)}</Text>
+            <Text>Semantic restore validation: {result.modules.drillVerification.validation?.semantic
+              ? `${result.modules.drillVerification.validation.semantic.ok ? 'PASS' : 'FAIL'} — ${result.modules.drillVerification.validation.semantic.checks.filter(c => c.pass).length}/${result.modules.drillVerification.validation.semantic.checks.length} referential checks, ${result.modules.drillVerification.validation.semantic.violationCount} violations`
+              : 'not proven (no semantic detail in drill evidence)'}</Text>
             <Text>Retention/expiry: {JSON.stringify(result.modules.retentionExpiry)}</Text>
             <Text>Remediation planner: {result.modules.remediationPlanner.map(r => `#${r.priority} ${r.action} (${r.owner})`).join(' | ') || 'none'}</Text>
             <Text>Audit trust: {(result.audits || []).map(a => `${a.connectorId} (${a.trustLevel})`).join(', ') || 'no signed evidence accepted'}</Text>

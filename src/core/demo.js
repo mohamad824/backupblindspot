@@ -2,6 +2,7 @@
 // comes from an ephemeral demo connector key and is never a real vendor/IdP.
 import { CRITICAL_SURFACES, scopeFingerprint } from './engine.js';
 import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from './signed-evidence.js';
+import { semanticDemoValidation, validateSemanticRestore } from './semantic-validator.js';
 
 export const DEMO_ID = 'BB-DEMO-JUDGE';
 export const DEMO_INVENTORY = { status: 'ok', projects: ['KAN', 'OPS'], spaces: ['FIN', 'ENG'],
@@ -39,8 +40,16 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
     completedAt: drillAt, measuredRtoHours: 3, measuredRpoHours: 12,
     scopeFingerprint: scenario === 'scope-drift' ? 'drifted-fingerprint' : fingerprint,
     validation: { countsMatch: true, samplesMatch: true, attachmentsChecked: true,
-      permissionsChecked: scenario !== 'unvalidated-restore' } }];
-  const drillEvidence = ['proven-by-drill', 'scope-drift', 'stale-drill', 'unvalidated-restore'].includes(scenario)
+      permissionsChecked: scenario !== 'unvalidated-restore',
+      semantic: scenario === 'semantic-orphan'
+        ? validateSemanticRestore({ projects: [{ key: 'KAN', permissionScheme: 'default', workflow: 'default' }],
+            spaces: [{ key: 'FIN' }], issues: [{ key: 'KAN-1', projectKey: 'KAN', status: 'To Do' },
+              { key: 'GONE-9', projectKey: 'GONE', status: 'To Do' }],
+            pages: [{ id: '1', spaceKey: 'FIN' }], attachments: [{ id: 'a1', issueKey: 'KAN-1' }],
+            permissionSchemes: [{ key: 'default' }], workflows: [{ key: 'default' }],
+            statuses: [{ name: 'To Do' }] })
+        : semanticDemoValidation() } }];
+  const drillEvidence = ['proven-by-drill', 'scope-drift', 'stale-drill', 'unvalidated-restore', 'semantic-orphan'].includes(scenario)
     ? buildSignedEvidence({ connectorId: 'demo-connector', kind: 'drill',
       source: 'demo-reference-connector (labelled demo, not a real restore)', checkedAt,
       siteId: 'demo-site', recordId: DEMO_ID, items: drillItems,
@@ -55,4 +64,4 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
 }
 export const DEMO_SCENARIOS = ['covered-not-proven', 'marketplace-uncovered', 'partial-coverage',
   'dependency-blocked', 'proven-by-drill', 'scope-drift', 'stale-drill', 'forged-evidence',
-  'metadata-only', 'incomplete-backup', 'expired-backup', 'unvalidated-restore'];
+  'metadata-only', 'incomplete-backup', 'expired-backup', 'unvalidated-restore', 'semantic-orphan'];

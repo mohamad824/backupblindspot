@@ -15,6 +15,7 @@ import { principalOf, actionPrincipalOf, authorizeRecord, authorizeRegistration 
 import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from './core/signed-evidence.js';
 import { scopeFingerprint } from './core/engine.js';
 import { buildModules } from './core/modules.js';
+import { semanticDemoValidation } from './core/semantic-validator.js';
 import { randomUUID } from 'node:crypto';
 import { consumeEvidenceNonces } from './nonce-store.js';
 import { trustKey, validateEnrollment, isTrustAdmin } from './core/trust.js';
@@ -246,7 +247,7 @@ resolver.define('signedDemo', async ({ context }) => {
   const drillItems = [{ restoreId: 'demo-restore', target: 'empty sandbox (demo)',
     completedAt: new Date(Date.now() - 10 * 864e5).toISOString(), measuredRtoHours: 3,
     measuredRpoHours: 12, scopeFingerprint: fingerprint,
-    validation: { countsMatch: true, samplesMatch: true, attachmentsChecked: true, permissionsChecked: true } }];
+    validation: { countsMatch: true, samplesMatch: true, attachmentsChecked: true, permissionsChecked: true, semantic: semanticDemoValidation() } }];
   const drillEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'drill',
     source: src, checkedAt, siteId: demoSiteId, recordId: id, items: drillItems,
     completeness: completenessFor(drillItems, 'labelled demo drill', 'restore drill', checkedAt, 'demo'),

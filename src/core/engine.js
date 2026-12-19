@@ -7,7 +7,8 @@
 // drill whose scope fingerprint still matches today's live inventory does.
 import { createHash, createPublicKey, verify as cryptoVerify, createHmac, timingSafeEqual } from 'node:crypto';
 
-export const POLICY_VERSION = 'backupblindspot.policy/v2';
+export const POLICY_VERSION = 'backupblindspot.policy/v3';
+import { semanticValidationOk } from './semantic-validator.js';
 export const COVERAGE_STATUSES = ['covered', 'partial', 'uncovered', 'unverified'];
 export const BACKUP_STATUSES = ['complete', 'incomplete', 'failed', 'expired'];
 export const CLOCK_SKEW_MS = 5 * 60 * 1000;
@@ -289,10 +290,12 @@ export function evaluate(record, ctx = {}) {
     !drill.ok ? 'no drill to age' : drillFresh ? `restore drill ${Math.floor((t - drillAt) / 86400000)}d old (fresh ≤90d)`
       : 'restore drill stale (>90d) or future-dated');
   const validated = drillItem?.validation;
+  const semanticOk = semanticValidationOk(validated);
   const contentsOk = drill.ok && validated?.countsMatch && validated?.samplesMatch &&
-    validated?.attachmentsChecked && validated?.permissionsChecked;
+    validated?.attachmentsChecked && validated?.permissionsChecked && semanticOk;
   add('drill_contents_validated', 'recovery', contentsOk,
-    contentsOk ? 'restored contents validated: counts, samples, attachments, permissions'
+    contentsOk ? 'restored contents semantically validated: counts, samples, attachments, permissions, referential integrity (no orphans/dangling refs)'
+      : drill.ok && !semanticOk ? 'semantic restore validation missing/failed: boolean claims are not enough, per-check referential integrity required'
       : 'restore finished is not enough: contents not fully validated');
   const rtoOk = drill.ok && drillItem.measuredRtoHours <= (record?.rtoHours ?? Infinity) &&
     drillItem.measuredRpoHours <= (record?.rpoHours ?? Infinity);

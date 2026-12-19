@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { semanticDemoValidation } from '../src/core/semantic-validator.js';
 import assert from 'node:assert/strict';
 import { evaluate, verifySignedEvidence, validateCoverageItems, parseTimestamp,
   CRITICAL_SURFACES, scopeFingerprint, EVIDENCE_FRESH_MS } from '../src/core/engine.js';
@@ -33,7 +34,7 @@ function productionRecord(now = new Date()) {
   const drillItems = [{ restoreId: 'r1', target: 'empty sandbox',
     completedAt: new Date(now - 864e5).toISOString(), measuredRtoHours: 2, measuredRpoHours: 6,
     scopeFingerprint: fingerprint,
-    validation: { countsMatch: true, samplesMatch: true, attachmentsChecked: true, permissionsChecked: true } }];
+    validation: { countsMatch: true, samplesMatch: true, attachmentsChecked: true, permissionsChecked: true, semantic: semanticDemoValidation() } }];
   const drillEvidence = buildSignedEvidence({ connectorId: 'vendor-1', kind: 'drill',
     source: 'vendor', checkedAt, siteId: TENANT, recordId: 'BB-PROD-1', items: drillItems,
     completeness: completenessFor(drillItems, 'vendor drill', 'drill', checkedAt, 'vendor'),

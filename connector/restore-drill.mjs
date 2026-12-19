@@ -21,6 +21,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { buildSignedEvidence, completenessFor } from '../src/core/signed-evidence.js';
+import { validateSemanticRestore } from '../src/core/semantic-validator.js';
 
 const sha256File = p => createHash('sha256').update(readFileSync(p)).digest('hex');
 function walk(dir, base = dir) {
@@ -31,6 +32,29 @@ function walk(dir, base = dir) {
     else out.push(relative(base, p));
   }
   return out;
+}
+const readJsonArray = (dir, name) => {
+  try { const v = JSON.parse(readFileSync(join(dir, name), 'utf8')); return Array.isArray(v) ? v : null; }
+  catch { return null; }
+};
+// Semantic validation over the RESTORED target: referential integrity of
+// issues/pages/attachments and registry refs. Absent registries stay
+// checked=false (fail-closed), never silently passed.
+export function semanticBundle(dir) {
+  const attachments = readJsonArray(dir, 'attachments.json') ??
+    (existsSync(join(dir, 'attachments'))
+      ? readdirSync(join(dir, 'attachments')).sort().map(name => ({ id: name, path: `attachments/${name}` }))
+      : []);
+  return validateSemanticRestore({
+    projects: readJsonArray(dir, 'projects.json') || [],
+    spaces: readJsonArray(dir, 'spaces.json') || [],
+    issues: readJsonArray(dir, 'issues.json') || [],
+    pages: readJsonArray(dir, 'pages.json') || [],
+    attachments,
+    permissionSchemes: readJsonArray(dir, 'permission-schemes.json'),
+    workflows: readJsonArray(dir, 'workflows.json'),
+    statuses: readJsonArray(dir, 'statuses.json'),
+  });
 }
 export function inventoryBundle(dir) {
   const files = walk(dir);
@@ -72,13 +96,16 @@ export function runRestoreDrill({ bundleDir, archiveDir, targetDir }) {
   const countsMatch = JSON.stringify(before.counts) === JSON.stringify(after.counts);
   const samplesMatch = mismatches.length === 0 && missing.length === 0 &&
     after.samples.length === manifest.files.length;
+  const semantic = semanticBundle(targetDir);
   const completedAt = new Date().toISOString();
   return {
     startedAt: new Date(started).toISOString(), completedAt,
     measuredRtoHours: Math.max((Date.now() - started) / 3600000, 0.0001),
     countsBefore: before.counts, countsAfter: after.counts,
     validation: { countsMatch, samplesMatch, attachmentsMatch: countsMatch && samplesMatch,
-      filesChecked: after.samples.length, mismatches, missing },
+      filesChecked: after.samples.length, mismatches, missing,
+      attachmentsChecked: true,
+      permissionsChecked: semantic.permissionsChecked, semantic },
   };
 }
 
