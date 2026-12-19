@@ -86,6 +86,24 @@ export function checkConsistency(root = process.cwd()) {
   if (!/restore-succeeds-dependency-missing[\s\S]{0,400}DEMO-SCENARIO/.test(readme) ||
       !/not a vendor\/Atlassian restore/i.test(readme))
     problems.push('README blindspot case lost its DEMO-SCENARIO / not-vendor label');
+  // Vendor/Atlassian restore honesty boundary must stay explicit and current
+  // in UI + restore-evidence doc, with the operator runbook reachable.
+  const restoreEvidence = read('docs/RESTORE-EVIDENCE.md');
+  const externalValidation = read('docs/EXTERNAL-VALIDATION.md');
+  if (!/vendor\/Atlassian restore: NOT PROVEN/.test(frontend))
+    problems.push('frontend lost explicit vendor/Atlassian restore NOT PROVEN statement');
+  if (!restoreEvidence.includes(`production v${pkg.version}`) ||
+      !/NOT PROVEN|not proven/i.test(restoreEvidence) ||
+      !/operator runbook/i.test(restoreEvidence))
+    problems.push('RESTORE-EVIDENCE stale version or missing NOT PROVEN / operator runbook');
+  for (const [name, text] of [['README', readme], ['ATLASSIAN-INTEGRATION', integration],
+      ['RESTORE-EVIDENCE', restoreEvidence], ['CONNECTORS', connectors]]) {
+    const versions = [...text.matchAll(/production v(\d+\.\d+\.\d+)/gi)].map(m => m[1]);
+    if (versions.some(v => v !== pkg.version))
+      problems.push(`${name} carries stale production version(s): ${[...new Set(versions)].join(',')}`);
+  }
+  if (!externalValidation.includes(`"version": "${pkg.version}"`))
+    problems.push('EXTERNAL-VALIDATION expected check:docs version stale');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

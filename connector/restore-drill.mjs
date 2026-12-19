@@ -37,27 +37,71 @@ function walk(dir, base = dir) {
   }
   return out;
 }
+// Operator bundles arrive in the shapes real exports use: a zip wrapping
+// everything in one top folder, and REST-style wrapped arrays
+// ({values:[...]}, {results:[...]}, {projects:[...]}). Both used to break
+// the drill silently (attachment count 0, manifest unchecked, semantic
+// validation over empty arrays passing vacuously). Resolve the bundle root
+// and unwrap those shapes; a present-but-unreadable data file is an explicit
+// operator error, never silently treated as absent (fail closed).
+export const BUNDLE_DATA_FILES = { projects: 'projects.json', spaces: 'spaces.json',
+  issues: 'issues.json', pages: 'pages.json', users: 'users.json', groups: 'groups.json',
+  automationRules: 'automation-rules.json', appDataRecords: 'app-data.json' };
+const KNOWN_BUNDLE_FILES = [...Object.values(BUNDLE_DATA_FILES),
+  'attachments.json', 'export.json', 'permission-schemes.json', 'workflows.json', 'statuses.json'];
+export function findBundleRoot(dir) {
+  let cur = dir;
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (KNOWN_BUNDLE_FILES.some(f => existsSync(join(cur, f)))) return cur;
+    const candidates = readdirSync(cur)
+      .filter(n => !n.startsWith('.') && n !== '__MACOSX' &&
+        !lstatSync(join(cur, n)).isSymbolicLink() && statSync(join(cur, n)).isDirectory())
+      .filter(n => KNOWN_BUNDLE_FILES.some(f => existsSync(join(cur, n, f))));
+    if (candidates.length !== 1) return cur; // ambiguous: fail closed at top
+    cur = join(cur, candidates[0]);
+  }
+  return cur;
+}
 const readJsonArray = (dir, name) => {
-  try { const v = JSON.parse(readFileSync(join(dir, name), 'utf8')); return Array.isArray(v) ? v : null; }
-  catch { return null; }
+  const p = join(dir, name);
+  if (!existsSync(p)) return null;
+  let v;
+  try { v = JSON.parse(readFileSync(p, 'utf8')); }
+  catch { throw new Error(`bundle file ${name} is not valid JSON: expected a JSON array ` +
+    '(backupblindspot-export/v1); convert the vendor/Atlassian export to that shape first'); }
+  if (Array.isArray(v)) return v;
+  if (v && typeof v === 'object')
+    for (const key of [name.replace(/\.json$/, ''), 'values', 'results', 'items'])
+      if (Array.isArray(v[key])) return v[key];
+  throw new Error(`bundle file ${name} has an unrecognized shape: expected a JSON array ` +
+    'or an object wrapping one under values/results/items');
 };
+export function assertSafeZipEntries(entries) {
+  for (const e of entries) {
+    const normalized = String(e).replace(/\\/g, '/');
+    if (normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized) ||
+        normalized.split('/').includes('..'))
+      throw new Error('zip bundle contains unsafe paths (zip-slip rejected)');
+  }
+}
 // Semantic validation over the RESTORED target: referential integrity of
 // issues/pages/attachments and registry refs. Absent registries stay
 // checked=false (fail-closed), never silently passed.
 export function semanticBundle(dir) {
-  const attachments = readJsonArray(dir, 'attachments.json') ??
-    (existsSync(join(dir, 'attachments'))
-      ? readdirSync(join(dir, 'attachments')).sort().map(name => ({ id: name, path: `attachments/${name}` }))
+  const root = findBundleRoot(dir);
+  const attachments = readJsonArray(root, 'attachments.json') ??
+    (existsSync(join(root, 'attachments'))
+      ? readdirSync(join(root, 'attachments')).sort().map(name => ({ id: name, path: `attachments/${name}` }))
       : []);
   return validateSemanticRestore({
-    projects: readJsonArray(dir, 'projects.json') || [],
-    spaces: readJsonArray(dir, 'spaces.json') || [],
-    issues: readJsonArray(dir, 'issues.json') || [],
-    pages: readJsonArray(dir, 'pages.json') || [],
+    projects: readJsonArray(root, 'projects.json') || [],
+    spaces: readJsonArray(root, 'spaces.json') || [],
+    issues: readJsonArray(root, 'issues.json') || [],
+    pages: readJsonArray(root, 'pages.json') || [],
     attachments,
-    permissionSchemes: readJsonArray(dir, 'permission-schemes.json'),
-    workflows: readJsonArray(dir, 'workflows.json'),
-    statuses: readJsonArray(dir, 'statuses.json'),
+    permissionSchemes: readJsonArray(root, 'permission-schemes.json'),
+    workflows: readJsonArray(root, 'workflows.json'),
+    statuses: readJsonArray(root, 'statuses.json'),
   });
 }
 export const BUNDLE_ORIGINS = ['synthetic', 'vendor-export', 'atlassian-export', 'admin-export', 'live-tenant-snapshot', 'unknown'];
@@ -81,22 +125,17 @@ export function validateBundleOrigin({ origin = 'unknown', source = '', operator
 }
 export function inventoryBundle(dir) {
   const files = walk(dir);
+  const root = findBundleRoot(dir);
+  const relRoot = relative(dir, root);
+  const attachmentsPrefix = relRoot ? `${relRoot}/attachments/` : 'attachments/';
   const counts = { files: files.length, projects: 0, spaces: 0, issues: 0, pages: 0, attachments: 0,
     users: 0, groups: 0, automationRules: 0, appDataRecords: 0 };
-  const samples = [];
-  for (const f of files) {
-    if (f.endsWith('projects.json')) counts.projects = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
-    if (f.endsWith('spaces.json')) counts.spaces = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
-    if (f.endsWith('issues.json')) counts.issues = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
-    if (f.endsWith('pages.json')) counts.pages = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
-    if (f.startsWith('attachments/')) counts.attachments++;
-    if (f.endsWith('users.json')) counts.users = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
-    if (f.endsWith('groups.json')) counts.groups = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
-    if (f.endsWith('automation-rules.json')) counts.automationRules = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
-    if (f.endsWith('app-data.json')) counts.appDataRecords = JSON.parse(readFileSync(join(dir, f), 'utf8')).length;
-    samples.push({ path: f, sha256: sha256File(join(dir, f)), bytes: statSync(join(dir, f)).size });
-  }
-  return { counts, samples };
+  for (const [key, name] of Object.entries(BUNDLE_DATA_FILES))
+    counts[key] = readJsonArray(root, name)?.length ?? 0;
+  counts.attachments = files.filter(f => f.startsWith(attachmentsPrefix)).length;
+  const samples = files.map(f => ({ path: f, sha256: sha256File(join(dir, f)),
+    bytes: statSync(join(dir, f)).size }));
+  return { counts, samples, bundleRoot: relRoot || '.' };
 }
 
 // backup: copy bundle to archive with manifest. restore: copy archive into
@@ -128,18 +167,23 @@ export function runRestoreDrill({ bundleDir, archiveDir, targetDir }) {
   // Attachment manifest: every declared attachment must exist in the restored
   // target with matching bytes+sha256. A declared-but-missing/corrupt binary
   // fails validation even when JSON counts match.
-  const attachmentManifest = readJsonArray(targetDir, 'attachments.json') || [];
+  const targetRoot = findBundleRoot(targetDir);
+  const attachmentManifest = readJsonArray(targetRoot, 'attachments.json') || [];
   const attachmentFailures = [];
   for (const a of attachmentManifest) {
-    if (!a?.path || String(a.path).includes('..')) { attachmentFailures.push(`unsafe path ${a?.path}`); continue; }
-    const p = join(targetDir, a.path);
+    const normalized = String(a?.path || '').replace(/\\/g, '/');
+    if (!normalized || normalized.startsWith('/') || /^[A-Za-z]:/.test(normalized) ||
+        normalized.split('/').includes('..')) {
+      attachmentFailures.push(`unsafe path ${a?.path}`); continue;
+    }
+    const p = join(targetRoot, normalized);
     if (!existsSync(p)) { attachmentFailures.push(`missing ${a.path}`); continue; }
     if (a.sha256 && sha256File(p) !== a.sha256) attachmentFailures.push(`hash mismatch ${a.path}`);
     if (typeof a.bytes === 'number' && statSync(p).size !== a.bytes)
       attachmentFailures.push(`size mismatch ${a.path}`);
   }
   let exportMeta = null;
-  try { exportMeta = JSON.parse(readFileSync(join(targetDir, 'export.json'), 'utf8')); } catch {}
+  try { exportMeta = JSON.parse(readFileSync(join(targetRoot, 'export.json'), 'utf8')); } catch {}
   const completedAt = new Date().toISOString();
   return {
     startedAt: new Date(started).toISOString(), completedAt,
@@ -166,8 +210,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     // entries before extracting to a staging dir.
     const entries = execFileSync('unzip', ['-Z1', bundleDir], { encoding: 'utf8' })
       .split('\n').filter(Boolean);
-    if (entries.some(e => e.startsWith('/') || e.split('/').includes('..')))
-      throw new Error('zip bundle contains unsafe paths (zip-slip rejected)');
+    assertSafeZipEntries(entries);
     const staging = mkdtempSync(join(tmpdir(), 'bb-export-'));
     execFileSync('unzip', ['-q', bundleDir, '-d', staging]);
     bundleDir = staging;

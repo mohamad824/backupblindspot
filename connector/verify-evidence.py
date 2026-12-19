@@ -13,6 +13,31 @@ Usage: python3 connector/verify-evidence.py evidence.json <publicKeyBase64Der>
 import base64, hashlib, json, re, sys, time
 from datetime import datetime, timezone
 
+def _js_number(v):
+    """ECMAScript Number::toString for non-integral floats. Python repr uses
+    exponent form below 1e-4 (8.47e-05) where JS JSON.stringify stays decimal
+    (0.0000847...), which broke digest agreement on fast drills with tiny
+    measured RPO/RTO hours. Both produce the same shortest digit sequence;
+    only the placement rules differ, applied here per spec."""
+    sign = "-" if v < 0 else ""
+    mantissa, _, exp = repr(abs(v)).partition("e")
+    exp = int(exp) if exp else 0
+    int_part, _, frac_part = mantissa.partition(".")
+    digits = (int_part + frac_part).lstrip("0")
+    # value = 0.<digits> * 10**n  (n = decimal point position)
+    n = len(int_part) + exp - (len(int_part + frac_part) - len((int_part + frac_part).lstrip("0")))
+    digits = digits.rstrip("0") or "0"
+    k = len(digits)
+    if k <= n <= 21:
+        return sign + digits + "0" * (n - k)
+    if 0 < n <= 21:
+        return sign + digits[:n] + "." + digits[n:]
+    if -6 < n <= 0:
+        return sign + "0." + "0" * (-n) + digits
+    e = n - 1
+    head = digits[0] + ("." + digits[1:] if k > 1 else "")
+    return sign + head + "e" + ("+" if e >= 0 else "-") + str(abs(e))
+
 def canonical(v):
     # Canonical JSON spec shared with engine + Node verifier: keys sorted by
     # UTF-16 code unit, integral floats as integers (JS JSON semantics),
@@ -30,7 +55,7 @@ def canonical(v):
             if abs(v) > 2**53 - 1:
                 raise ValueError("canonical: unsafe number")
             return str(int(v))
-        return json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+        return _js_number(v)
     if isinstance(v, str):
         v.encode("utf-8")  # raises on lone surrogates
         return json.dumps(v, ensure_ascii=False, separators=(",", ":"))

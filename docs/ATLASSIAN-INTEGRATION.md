@@ -5,8 +5,8 @@ claims, how it is wired, what was actually observed live, and what is
 **not** proven. Detail and history: `docs/EVIDENCE.md`,
 `docs/CONNECTORS.md`, `docs/RESTORE-EVIDENCE.md`,
 `docs/EXTERNAL-VALIDATION.md`. App ID (manifest.yml):
-`f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.9.0 /
-development v3.7.0, policy v5, 23 rules, 13 modules, tests 126/126.
+`f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.11.0 /
+development v3.7.0, policy v5, 23 rules, 13 modules, tests 130/130.
 
 ## Surfaces declared in manifest.yml
 
@@ -74,11 +74,11 @@ connector evidence, never claimed live.
 
 ## Re-verified without a browser (19 Dec 2026 evening)
 
-- `npm test` → **126/126 pass** (engine verdicts, adversarial evidence,
+- `npm test` → **130/130 pass** (engine verdicts, adversarial evidence,
   receipt concurrency/fork/orphan, nonce anti-replay, Rovo principal,
   semantic validator, attestation key binding, drift alert kinds,
   dependency-graph scope reconciliation, live-tenant snapshot).
-- `npm run check:docs` → `ok:true` (version 3.9.0, test claim 126,
+- `npm run check:docs` → `ok:true` (version 3.11.0, test claim 130,
   3 distinct screenshots; guards this file's key claims too).
 - MCP endpoint live and OAuth-protected: unauthenticated
   `POST https://mcp.atlassian.com/forge/f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`
@@ -101,7 +101,7 @@ connector evidence, never claimed live.
   keys across agent, skill, MCP, and action modules.
 - `forge lint` could **not** be re-run in this environment
   (`NOT_LOGGED_IN`; no Forge credentials are kept here). Lint-clean was
-  last recorded at the production v3.9.0 deploy; it is not re-claimed
+  last recorded at the v3.9.0 production deploy; it is not re-claimed
   from this check.
 
 ## Semantic validation, attestation, drift (in the engine, tested)
@@ -130,7 +130,7 @@ connector evidence, never claimed live.
   inventory; RECOVERABLE requires live inventory, signed
   coverage/dependency evidence, and the signed drill to agree.
 - **Blindspot case** (Judge Demo `restore-succeeds-dependency-missing`,
-  DEMO-SCENARIO signed demo evidence, production v3.10.0 deployed 19 Dec 2026 includes it): backup complete, all 8 surfaces covered, signed drill
+  DEMO-SCENARIO signed demo evidence, production v3.11.0 deployed 19 Dec 2026 includes it): backup complete, all 8 surfaces covered, signed drill
   restored + semantically validated inside RTO/RPO with unchanged scope
   and clean reconciliation — every ordinary restore check passes — yet
   the Marketplace app install/configuration and external IdP/SSO admin

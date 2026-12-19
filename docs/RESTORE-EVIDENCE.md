@@ -8,7 +8,7 @@ Atlassian restore that did not happen.
 
 | Path | Access available | Consequence |
 |---|---|---|
-| Forge app (production v3.9.0) | Live Jira/Confluence inventory APIs only (25 projects, 12 spaces proven in UI). Forge has **no Backup Management API** and cannot list installed Marketplace apps. | Backup/app-data/drill status can only arrive as signed connector evidence. |
+| Forge app (production v3.11.0) | Live Jira/Confluence inventory APIs only (25 projects, 12 spaces proven in UI). Forge has **no Backup Management API** and cannot list installed Marketplace apps. | Backup/app-data/drill status can only arrive as signed connector evidence. |
 | Atlassian Backup and Restore | Org-admin console feature (admin.atlassian.com → Data management → Backup and restore); **no operator API credentials** in this environment, no paid add-on entitlement proven. | A real Atlassian restore execution cannot be run or claimed from here. |
 | Vendor backup (Rewind/Revyz/HYCU/…) | **No vendor account, credentials, or export** exists. | A real vendor restore cannot be run or claimed. |
 | Operator API token (Jira/Confluence REST) | Not present in this environment (`ATLASSIAN_BASE_URL/EMAIL/API_TOKEN` unset); none was created. | Live-tenant snapshot harness runs its credentialled path only when an operator supplies them. |
@@ -32,13 +32,20 @@ and https://support.atlassian.com/organization-administration/docs/restore-produ
    (`connector/verify-evidence.mjs`, `connector/verify-evidence.py`,
    no shared engine code) return `ok:true`. Proves the drill pipeline,
    **not** a vendor/Atlassian restore.
-2. **Fresh rerun 19 Dec 2026 19:24 WIB** — same synthetic generator +
-   `connector/restore-drill.mjs`, ephemeral Ed25519 key (private key
-   discarded): counts 23 files / 8 / 5 / 120 / 40 / 10 before = after,
+2. **Fresh reruns 19 Dec 2026 19:24 and 21:53 WIB** — same synthetic
+   generator + `connector/restore-drill.mjs`, ephemeral Ed25519 key
+   (private key discarded): counts 23 files / 8 projects / 5 spaces /
+   120 issues / 40 pages / 10 attachments (12 users, 3 groups,
+   6 automation rules, 15 app-data records) before = after,
    countsMatch/samplesMatch/attachmentsMatch/semantic all true, origin
-   `synthetic`, `productionEvidence:false`; both verifiers `ok:true`.
-   Reproducible by anyone from this repo; not committed as new evidence
-   because it proves nothing v2 did not.
+   `synthetic`, `productionEvidence:false`; both independent verifiers
+   `ok:true` on the fresh evidence and on committed v2. The 21:53 rerun
+   also re-verified the committed live-tenant snapshot evidence:
+   both verifiers `ok:false, semantic restore validation not ok`
+   (fail-closed, as designed). Access re-checked 21:53 WIB:
+   `ATLASSIAN_*` env vars = 0, no vendor account/export. Reproducible by
+   anyone from this repo; not committed as new evidence because it proves
+   nothing v2 did not.
 3. **Live-tenant snapshot drill** — `docs/live-tenant-snapshot/`: proven
    live inventory counts (25 projects, 12 spaces) snapshotted → archive →
    empty target → recount/rehash 25/12, 6/6 files identical. Semantic
@@ -51,7 +58,7 @@ and https://support.atlassian.com/organization-administration/docs/restore-produ
    `ok:false, semantic restore validation not ok`. Kept for audit trail,
    superseded by v2; it must not be cited as passing evidence.
 
-## Harness upgrade (19 Dec 2026, code-only; production stays v3.9.0)
+## Harness upgrades (19 Dec 2026; production v3.11.0)
 
 `connector/live-tenant-snapshot.mjs` now also captures, when operator
 credentials are supplied, the permission-scheme / workflow / status
@@ -62,20 +69,62 @@ named in `registryFailures` provenance — entries are never invented.
 With keys + registries captured, scope/configuration referential
 integrity can genuinely pass semantic validation; the origin guard still
 forces `productionEvidence:false`, because inventory scope is not
-issue/page content recovery. Tests: 126/126.
+issue/page content recovery.
+
+Operator bundle-shape fixes (21:53 WIB rerun round): a zip wrapping the
+export in one top folder and REST-style wrapped arrays
+(`{values:[...]}`, `{results:[...]}`, `{projects:[...]}`) are now
+resolved/unwrapped — before, attachments counted 0, the attachment
+manifest went unchecked, and semantic validation ran over empty arrays
+(vacuous pass risk). A present-but-unreadable data file (e.g. XML export
+named `.json`) now fails with an explicit format error instead of being
+silently treated as absent. Zip-slip backslash/drive-letter entries are
+rejected. The Python verifier's canonical JSON now formats tiny floats
+exactly like JS, so fast drills with measured RPO < 0.0001 h verify
+`ok:true` in both independent verifiers instead of failing digest
+agreement. Tests: 130/130. UI states explicitly: real vendor/Atlassian
+restore NOT PROVEN.
 
 ## What a real proof would require (operator runbook)
 
-1. Vendor path: a backup-vendor account/export for a real tenant, restore
-   into an empty target, export the restored bundle, run
-   `connector/restore-drill.mjs --bundle-origin vendor-export
-   --operator <name> --organization <org>` with an admin-enrolled
-   connector key, submit the signed evidence. The origin guard rejects
-   synthetic/snapshot bundles relabelled as vendor/Atlassian.
-2. Atlassian path: org admin runs Backup and Restore into an empty
-   sandbox (same org/region, backup <30 days), then the restored scope
-   is inventoried and drilled the same way (`--bundle-origin
-   atlassian-export` + operator/organization attestation).
-3. Until one of those exists: verdicts stay fail-closed
+Exact access missing tonight: (a) a backup-vendor account/export for a
+real tenant, or Atlassian org-admin Backup and Restore entitlement +
+an empty sandbox in the same org/region; (b) operator API credentials
+(`ATLASSIAN_BASE_URL/EMAIL/API_TOKEN`) for the credentialled
+live-tenant snapshot path. None exists in this environment and none was
+created. With (a), an operator proves it as follows:
+
+1. Restore for real: vendor restore, or org admin runs Atlassian Backup
+   and Restore (admin.atlassian.com → Data management → Backup and
+   restore) into an **empty** sandbox, same organization and
+   data-residency region, backup younger than 30 days. Note the known
+   blindspot: Marketplace app data is not in Atlassian backups — cover
+   it via signed dependency/coverage evidence, not by assumption.
+2. Export the restored scope as a `backupblindspot-export/v1` bundle:
+   JSON arrays (bare or REST-wrapped `{values:[...]}`) named
+   `projects.json`, `spaces.json`, `issues.json`, `pages.json`,
+   `users.json`, `groups.json`, `automation-rules.json`, `app-data.json`,
+   `permission-schemes.json`, `workflows.json`, `statuses.json`,
+   `attachments.json` (manifest with `path`, `bytes`, `sha256`,
+   `issueKey`) + attachment binaries under `attachments/`, and
+   `export.json` with honest `source`/`exportedAt`. A single wrapping
+   top folder in the zip is fine; unreadable files fail explicitly.
+3. Enroll a connector key: `node connector/keygen.mjs`, site admin
+   enrolls the public key via `enrollConnector` bound to the tenant
+   cloudId with kind `drill` (record owners cannot self-enroll); keep
+   the private key outside Forge.
+4. Run the drill into an empty target and sign:
+   `BB_PRIVATE_KEY="$(cat connector-key.pem)" node connector/restore-drill.mjs --bundle restored-export.zip --target ./restore-target --site-id <tenantCloudId> --record-id BB-LIVE-CHECK --connector-id vendor-drill --bundle-origin vendor-export --operator "<name>" --organization "<org>" --scope-fingerprint <hex from live check> --source "vendor export restore drill"`
+   (Atlassian path: `--bundle-origin atlassian-export`). The origin
+   guard rejects synthetic/snapshot bundles relabelled as
+   vendor/Atlassian and requires operator+organization attestation.
+5. Verify before submitting, both independent verifiers must print
+   `ok:true`: `node connector/verify-evidence.mjs evidence.json <publicKey>`
+   and `python3 connector/verify-evidence.py evidence.json <publicKey>`.
+   Then submit the signed evidence to the app; RECOVERABLE additionally
+   requires unchanged scope fingerprint, met RTO/RPO, ready dependency
+   graph, and clean reconciliation — a passing drill alone is not
+   RECOVERABLE.
+6. Until one of those exists: verdicts stay fail-closed
    (UNVERIFIED / RECOVERY NOT PROVEN), and other-organization validation
    remains unproven. See docs/EXTERNAL-VALIDATION.md.

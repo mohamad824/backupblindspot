@@ -369,3 +369,28 @@
   terpasang/IdP/API eksternal — graph ditandatangani admin/CMDB).
   Restore vendor/Atlassian nyata, validasi organisasi lain, first
   scheduled drift execution, sustained use tetap belum terbukti.
+
+## Restore honesty round (19 Dec 2026 21:53 WIB, 130/130, production v3.11.0)
+- Temuan Zul: restore vendor/Atlassian sungguhan belum terbukti, harness
+  masih data ekspor sintetis. Akses dicek ulang 21:53 WIB: env
+  `ATLASSIAN_*` = 0, tanpa akun/ekspor vendor, tanpa entitlement org-admin
+  Backup and Restore. Tidak ada kredensial baru dibuat, tidak ada klaim
+  restore vendor/Atlassian. UI kini menyatakan eksplisit: real
+  vendor/Atlassian restore NOT PROVEN + pointer runbook operator
+  (docs/RESTORE-EVIDENCE.md).
+- Drill dijalankan ulang 21:53 WIB: ekspor sintetis berlabel ->
+  target kosong -> counts 23 file / 8 / 5 / 120 / 40 / 10 cocok,
+  manifest lampiran 10/10, semantik ok, origin synthetic,
+  productionEvidence false; verifier Node + Python `ok:true` pada bukti
+  segar dan v2 terkomit; bukti live-tenant snapshot terkomit tetap
+  `ok:false` (fail-closed) di kedua verifier.
+- Celah nyata jalur operator diperbaiki + tes: bundle zip terbungkus satu
+  folder teratas dan array terbungkus REST (`{values:[...]}`) kini
+  di-resolve/di-unwrap (sebelumnya lampiran terhitung 0, manifest tak
+  diperiksa, semantik lolos vakum atas array kosong); file data rusak
+  gagal eksplisit menyebut format; zip-slip backslash/drive ditolak;
+  canonical JSON Python kini memformat float kecil persis JS (RPO
+  <0,0001 jam sebelumnya gagal digest). Tes 130/130 (4 baru).
+- Tetap belum terbukti: restore vendor/Atlassian nyata (akses di atas),
+  validasi organisasi lain, first scheduled drift execution, sustained
+  use. Belum submit.
