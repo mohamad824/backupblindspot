@@ -67,3 +67,20 @@ export.json. Second independent verifier: connector/verify-evidence.py
   execution not yet observed; not claimed.
 - Still NOT proven: real vendor/Atlassian restore, other-organization
   validation. Video HELD; not submitted.
+
+## Provenance labels + usage metrics (19 Dec 2026, v3.7.0, 96/96 tests)
+- Every check result carries a provenance label in the UI banner and in
+  Rovo/MCP output: DEMO-SCENARIO (synthetic judge data, NOT production
+  evidence), SIGNED DEMO (labelled demo connector, live inventory), or
+  PRODUCTION (live inventory + signed evidence gate / scheduled monitor).
+  A demo RECOVERABLE is never rendered as production proof.
+- Aggregate daily usage metrics count checks by provenance kind only (no
+  account/tenant identifiers); demo checks never count toward sustained
+  use, which is claimed only after 7 distinct production-check days.
+  Sustained use is not yet proven; operational impact unmeasured.
+- Bundle-origin guard: a synthetic bundle relabelled as vendor/Atlassian
+  is rejected; vendor/Atlassian origin requires operator+organization
+  attestation. Real vendor/Atlassian restore remains NOT proven.
+- Docs consistency is CI-blocking: `npm run check:docs` fails if
+  README/AUDIT version differs from package.json, test claims diverge,
+  screenshots duplicate, or provenance/synthetic labels go missing.
