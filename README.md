@@ -212,7 +212,9 @@ Fresh rerun 19 Dec 2026 21:53 WIB: synthetic drill counts 23 files /
 8 / 5 / 120 / 40 / 10 matched, semantic ok, both independent verifiers
 `ok:true`; committed live-tenant snapshot evidence still `ok:false`
 (fail-closed) in both. Real vendor/Atlassian restore: NOT PROVEN — exact
-operator runbook in docs/RESTORE-EVIDENCE.md.
+operator runbook in docs/RESTORE-EVIDENCE.md; five-proof real-export /
+clean-site-restore / blindspot evidence matrix in
+docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 
 ## Screenshots
 docs/screenshots/ holds three distinct demo-state captures (distinct
