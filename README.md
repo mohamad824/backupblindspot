@@ -22,6 +22,14 @@ Not a backup app. Not a restore tool. Not a monitoring dashboard.
 Coverage never automatically means recoverable. A green backup with no drill
 verdicts **COVERED — RECOVERY NOT PROVEN**.
 
+Three different claims, never merged in UI or verdicts:
+**backup success** = the job ran · **coverage** = every surface is inside a
+fresh, complete backup · **recovery proven** = an empty-target drill restored
+the data, contents passed semantic validation, and scope is unchanged since
+(proof 5/5). Signed metadata and inventory snapshots prove at most the first
+two. The UI states this above every result; anything below proof 5/5 reads
+RECOVERY NOT PROVEN whatever the backup job reported.
+
 ## Proof ladder
 0 no evidence → UNVERIFIED · 1 manual metadata → NOT PROVEN ·
 2 signed backup metadata → coverage only · 3 signed restore executed ·
@@ -133,7 +141,7 @@ Python, no shared code with the engine; the Python verifier also enforces
 the full engine policy gate — kind/timestamps/completeness/coverage
 shape/dependency structure+scope/drill semantic detail — so
 signature-valid but policy-invalid evidence is rejected there too).
-Tests: 113/113.
+Tests: 118/118.
 Still NOT a vendor/Atlassian restore and NOT other-organization validation:
 no vendor credentials exist, and that remains unproven and unclaimed.
 
@@ -175,4 +183,4 @@ docs/AUDIT-REPORT.md. Forge: `forge deploy`, `forge install`.
 Inventory, coverage matrix, marketplace scanner, automation/config gap, dependency graph, recovery feasibility, drill verification, retention/expiry, business impact, evidence reconciliation, audit receipt, remediation planner, executive dashboard — computed from each check (src/core/modules.js), shown in UI.
 
 ## Nilai jujur
-Desain 9,2/10, implementasi aktual 9,1/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.8.0 (development v3.6.0, minor only — audit-fix policy v5, no new scopes/modules, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED (1 receipt at v3.1 live check; 2 receipts at v3.3 UI check)), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 113/113 (termasuk adversarial semantic missing-refs/drift alert kinds/attestation key binding/dependency scope reconciliation/python policy verifier). Policy v5, 23 rules. Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence/ dan docs/drill-evidence-v2/); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
+Desain 9,2/10, implementasi aktual 9,1/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.9.0 (development v3.7.0, minor only — audit-fix policy v5, no new scopes/modules, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED (1 receipt at v3.1 live check; 2 receipts at v3.3 UI check)), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 118/118 (termasuk adversarial semantic missing-refs/drift alert kinds/attestation key binding/dependency scope reconciliation/python policy verifier). Policy v5, 23 rules. Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence/ dan docs/drill-evidence-v2/); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.

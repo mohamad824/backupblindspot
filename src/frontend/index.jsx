@@ -49,6 +49,20 @@ const App = () => {
       </Inline>
       <Text>Intelligence: Rovo, MCP, Teamwork Graph. Control: two deterministic
         verdict machines. Trust: signed evidence, hash-chained receipt.</Text>
+      <SectionMessage appearance="warning" title="Backup success ≠ Recovery proven">
+        <Text>Two separate verdicts, never merged. COVERAGE asks: is every surface
+          inside a fresh, complete backup? RECOVERY asks: has a restore into an
+          empty target actually been executed, contents semantically validated,
+          scope unchanged since? A green backup job, signed metadata, or an
+          inventory snapshot can prove coverage at most — RECOVERABLE requires
+          proof level 5/5: fresh signed drill + validated contents + unchanged
+          scope fingerprint. Anything less reads RECOVERY NOT PROVEN.</Text>
+      </SectionMessage>
+      <Inline space="space.100" shouldWrap>
+        <Lozenge appearance="success">Backup success: job ran</Lozenge>
+        <Lozenge appearance="inprogress">Coverage: surfaces in backup</Lozenge>
+        <Lozenge appearance="removed">Recovery: drill validated</Lozenge>
+      </Inline>
       <Heading size="medium">Five questions</Heading>
       <Text>1. What is actually backed up? 2. What was left behind?
         3. What has no recovery dependency? 4. What has been restore-tested?
@@ -114,6 +128,11 @@ const App = () => {
             title={`Coverage: ${result.coverage} · Recovery: ${result.recovery}`}>
             <Text>{result.overall} — proof level {result.proofLevel}/5.
               Coverage does not automatically mean recoverable.</Text>
+            <Text>Backup success (job ran) ≠ coverage (every surface inside the backup)
+              ≠ recovery proven (empty-target drill restored, contents semantically
+              validated, scope unchanged). {result.recovery === 'RECOVERABLE'
+                ? 'This result reached proof 5/5.'
+                : `Recovery is NOT PROVEN at proof ${result.proofLevel}/5, whatever the backup job reported.`}</Text>
             <Text>{result.passed}/{result.total} rules passed
               {result.failedRules?.length ? ` — failing: ${result.failedRules.join(', ')}` : ''}</Text>
           </SectionMessage>

@@ -1,0 +1,206 @@
+{
+  "connectorId": "live-tenant-snapshot-harness",
+  "kind": "drill",
+  "source": "live-tenant inventory snapshot restore drill (official Jira/Confluence inventory APIs; NOT a vendor restore, NOT an Atlassian Backup and Restore execution, inventory scope only — no issue/page contents)",
+  "checkedAt": "2026-12-19T11:52:02.251Z",
+  "recordId": "BB-LIVE-CHECK",
+  "nonce": "1797681122251-6wbeduu38me",
+  "expiresAt": "2026-12-26T11:52:02.251Z",
+  "digest": "30be17b74d2d94a0bf7d1b5cae5ff6469e2f98d3a267935828644e1153e5bb46",
+  "payload": {
+    "siteId": "one-atlas-h3p9x.atlassian.net",
+    "items": [
+      {
+        "restoreId": "live-tenant-snapshot-1797681122251",
+        "target": "empty local restore target (snapshot drill harness)",
+        "completedAt": "2026-12-19T11:52:02.250Z",
+        "measuredRtoHours": 0.0001,
+        "measuredRpoHours": 11.8673,
+        "scopeFingerprint": null,
+        "validation": {
+          "countsMatch": true,
+          "samplesMatch": true,
+          "attachmentsMatch": true,
+          "attachmentManifestChecked": 0,
+          "attachmentFailures": [],
+          "filesChecked": 6,
+          "mismatches": [],
+          "missing": [],
+          "attachmentsChecked": true,
+          "permissionsChecked": false,
+          "semantic": {
+            "ok": false,
+            "checks": [
+              {
+                "id": "issue_project_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 0,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "page_space_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 0,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "attachment_issue_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 0,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "project_permission_refs",
+                "checked": false,
+                "pass": false,
+                "checkedCount": 25,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "project_workflow_refs",
+                "checked": false,
+                "pass": false,
+                "checkedCount": 25,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "issue_status_refs",
+                "checked": false,
+                "pass": false,
+                "checkedCount": 0,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "metadata_completeness",
+                "checked": true,
+                "pass": false,
+                "checkedCount": 37,
+                "violations": [
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key",
+                  "project without key"
+                ],
+                "violationCount": 37
+              },
+              {
+                "id": "duplicate_keys",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 37,
+                "violations": [],
+                "violationCount": 0
+              }
+            ],
+            "orphans": [
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key",
+              "project without key"
+            ],
+            "violationCount": 37,
+            "attachmentsChecked": true,
+            "permissionsChecked": false,
+            "counts": {
+              "projects": 25,
+              "spaces": 12,
+              "issues": 0,
+              "pages": 0,
+              "attachments": 0
+            }
+          }
+        },
+        "countsBefore": {
+          "files": 6,
+          "projects": 25,
+          "spaces": 12,
+          "issues": 0,
+          "pages": 0,
+          "attachments": 0,
+          "users": 0,
+          "groups": 0,
+          "automationRules": 0,
+          "appDataRecords": 0
+        },
+        "countsAfter": {
+          "files": 6,
+          "projects": 25,
+          "spaces": 12,
+          "issues": 0,
+          "pages": 0,
+          "attachments": 0,
+          "users": 0,
+          "groups": 0,
+          "automationRules": 0,
+          "appDataRecords": 0
+        },
+        "bundleProvenance": {
+          "origin": "live-tenant-snapshot",
+          "operator": null,
+          "organization": null,
+          "productionEvidence": false,
+          "bundleFiles": 6,
+          "keysCaptured": false,
+          "site": "one-atlas-h3p9x.atlassian.net",
+          "capturedAt": "2026-12-19T00:00:00.000Z",
+          "captureMethod": "live inventory check in production UI 19 Dec 2026 (date only; counts proven 25 Jira projects + 12 Confluence spaces, keys not captured in this run and never invented)",
+          "manifestSha256": "b551bec99e4c134812a46a5a44633363f4cc92b4123d0d6bd652fa313ba475db"
+        }
+      }
+    ],
+    "completeness": {
+      "complete": true,
+      "method": "live-tenant snapshot manifest recount+rehash into empty target",
+      "inventoryScope": "live inventory scope (project/space keys or proven counts)",
+      "itemCount": 1,
+      "attestedAt": "2026-12-19T11:52:02.251Z",
+      "attestor": "snapshot drill operator"
+    }
+  },
+  "signature": {
+    "alg": "ed25519",
+    "keyId": null,
+    "value": "ySCNcHNIGHWJLXFUkpdxk59KeJgdyIt0s9bpZgoOgTV8cJAmFZD/37rrASompOkx6idoLgtYw+2/+3FzRmFkBw=="
+  }
+}

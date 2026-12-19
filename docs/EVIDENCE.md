@@ -205,3 +205,32 @@
   Real vendor/Atlassian restore still NOT proven. Video HELD.
 - Tests 113/113.
 - Deploy development v3.6.0 + production v3.8.0, minor only, installations Up-to-date.
+
+## Live-tenant snapshot drill + backup-vs-recovery UI (19 Dec 2026 sore)
+- New harness connector/live-tenant-snapshot.mjs: live inventory (official
+  Jira project search + Confluence v2 spaces, exhaustive pagination,
+  fail-closed) -> snapshot bundle -> archive -> EMPTY local target ->
+  recount/rehash -> semantic validation -> signed drill evidence.
+  Origin `live-tenant-snapshot`, productionEvidence=false, relabelling as
+  vendor/Atlassian restore rejected by the origin guard; check:docs guards
+  the committed label/provenance.
+- Run 19 Dec 2026 on the proven live inventory (one-atlas-h3p9x:
+  25 Jira projects, 12 Confluence spaces, counts proven in production UI;
+  keys not captured this run and never invented): counts 25/12 -> 25/12,
+  6/6 files rehashed identical, semantic validation FAILS CLOSED
+  (37 metadata violations from keyless placeholder records;
+  permission/workflow/status registries not captured, checked=false).
+  Signed evidence + public key in docs/live-tenant-snapshot/ (ephemeral
+  private key discarded). Both independent verifiers return
+  ok:false "semantic restore validation not ok" — authentic signature,
+  recovery NOT proven. NOT a vendor/Atlassian restore, no issue/page
+  contents restored; real vendor/Atlassian restore and other-organization
+  validation remain unproven.
+- UI: "Backup success ≠ Recovery proven" explainer + three-claim lozenges
+  (job ran / coverage / drill restored+validated) above every result, and
+  per-result recovery-not-proven line below proof 5/5. README states the
+  same three-claim distinction.
+- Tests 118/118 (5 new live-tenant-snapshot tests). Video v2 built locally,
+  held — not uploaded, not submitted.
+- Deploy 19 Dec 2026: lint clean, development v3.7.0 + production v3.9.0
+  (minor only, no new scopes/modules), 4 installations Up-to-date.

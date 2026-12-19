@@ -60,7 +60,7 @@ export function semanticBundle(dir) {
     statuses: readJsonArray(dir, 'statuses.json'),
   });
 }
-export const BUNDLE_ORIGINS = ['synthetic', 'vendor-export', 'atlassian-export', 'admin-export', 'unknown'];
+export const BUNDLE_ORIGINS = ['synthetic', 'vendor-export', 'atlassian-export', 'admin-export', 'live-tenant-snapshot', 'unknown'];
 export function validateBundleOrigin({ origin = 'unknown', source = '', operator, organization, exportMeta }) {
   if (!BUNDLE_ORIGINS.includes(origin)) throw new Error(`--bundle-origin must be one of ${BUNDLE_ORIGINS.join(', ')}`);
   const syntheticMeta = /synthetic/i.test(exportMeta?.source || '');
@@ -70,6 +70,12 @@ export function validateBundleOrigin({ origin = 'unknown', source = '', operator
     throw new Error('vendor/Atlassian origin requires --operator and --organization attestation');
   if (origin === 'synthetic' && /vendor restore|atlassian restore/i.test(source) && !/not .*vendor|not atlassian/i.test(source))
     throw new Error('synthetic bundle cannot be labelled a vendor/Atlassian restore');
+  // A live-tenant inventory snapshot proves scope restore, never data
+  // recovery: it cannot be labelled a vendor/Atlassian restore and never
+  // counts as production evidence (see productionEvidence below).
+  if (origin === 'live-tenant-snapshot' && /vendor restore|atlassian restore/i.test(source) &&
+      !/not .*vendor|not atlassian/i.test(source))
+    throw new Error('live-tenant snapshot cannot be labelled a vendor/Atlassian restore');
   return { origin, operator: operator || null, organization: organization || null,
     productionEvidence: ['vendor-export', 'atlassian-export', 'admin-export'].includes(origin) };
 }

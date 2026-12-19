@@ -28,6 +28,15 @@ export function checkConsistency(root = process.cwd()) {
     if (!/synthetic/i.test(ev.source || '') || !/not Atlassian\/vendor/i.test(ev.source || ''))
       problems.push(`${dir} synthetic/not-vendor label missing`);
   }
+  const snap = JSON.parse(read('docs/live-tenant-snapshot/snapshot-evidence.json'));
+  const snapItem = snap.payload?.items?.[0] || {};
+  if (!/live-tenant inventory snapshot/i.test(snap.source || '') ||
+      !/NOT a vendor restore/i.test(snap.source || '') ||
+      snapItem.bundleProvenance?.origin !== 'live-tenant-snapshot' ||
+      snapItem.bundleProvenance?.productionEvidence !== false)
+    problems.push('live-tenant snapshot evidence label/provenance missing or relabelled');
+  if (!frontend.includes('Backup success ≠ Recovery proven'))
+    problems.push('frontend backup-success vs recovery-proven explainer missing');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }
