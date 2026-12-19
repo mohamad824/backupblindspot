@@ -108,3 +108,20 @@
   No token/code recorded here or in the repo. Still NOT proven: real
   vendor/Atlassian restore, other-organization user validation. Video
   still HELD by Zul; not submitted.
+
+## 19 Dec 2026 — 3 fitur terkuat (Semantic Validator, Attestation, Drift Monitor)
+- Semantic Restore Validator (policy v3): drill_contents_validated kini
+  menuntut detail semantik per-check (referential integrity, registry
+  permission/workflow/status, metadata, duplicate); boolean saja ditolak,
+  registry absen = checked=false fail-closed. Harness menjalankan validator
+  atas bundle hasil restore. Demo semantic-orphan verdict turun.
+- Recovery Attestation Record: record pemeriksaan portabel, ditandatangani
+  di luar Forge oleh verifier, diverifikasi independen; bukan jaminan
+  pemulihan. Resolver `attestation` + UI.
+- Evidence Drift Monitor: deteksi downgrade vs receipt sebelumnya, forecast
+  expiry evidence/backup/drill, alert Jira ter-dedupe per downgrade.
+  On-demand; scheduledTrigger ditunda pasca-submit (hindari major manifest
+  + invalidasi installation link).
+- Tes 76/76, lint bersih, deploy development v3.2.0 + production v3.3.0
+  (minor saja, tanpa perubahan scope/modul manifest), 4 instalasi
+  Jira+Confluence Up-to-date. Video tetap HELD, belum submit.

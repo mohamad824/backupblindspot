@@ -42,7 +42,7 @@ return a real fail-closed verdict instead of asking for an id;
 Teamwork Graph links owner team/goal. Receipts are hash-chained (integrity,
 not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
 
-## Hardened evidence gate (policy v2)
+## Hardened evidence gate (policy v3)
 - Anti-replay: nonces are consumed atomically (KVS FAIL_IF_EXISTS); the same
   nonce with a different payload/record/kind/site is rejected. The signature
   binds connector, kind, record, tenant/site, nonce and expiry.
@@ -66,6 +66,26 @@ not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
   BB-LIVE-CHECK record is site-shared for authenticated same-tenant
   principals, overwrite remains owner-only.
 
+## Semantic validation, attestation, drift monitor (19 Dec 2026)
+- **Semantic Restore Validator:** drill contents must carry per-check
+  referential-integrity detail (issue→project, page→space,
+  attachment→issue, permission-scheme/workflow/status registries, metadata
+  completeness, duplicate keys). Boolean claims alone no longer pass;
+  absent registries are checked=false and fail closed. The drill harness
+  runs it over the restored bundle; Judge Demo adds a semantic-orphan
+  scenario whose verdict drops.
+- **Recovery Attestation Record:** portable examination record (verdicts,
+  evidence audits, scope fingerprint, receipt hash, verifier, expiry),
+  signed outside Forge by the verifier (`connector/sign-attestation.mjs`),
+  verified independently (`connector/verify-evidence.mjs`). Evidence of an
+  examination, not a guarantee of recovery.
+- **Evidence Drift Monitor:** rechecks records, detects verdict downgrades
+  vs the previous receipt, forecasts evidence/backup/drill expiry, and
+  creates one deduplicated Jira alert issue per distinct downgrade (when a
+  projectKey is supplied). Runs on demand; scheduledTrigger wiring is
+  deferred post-submission to avoid manifest major-version and
+  installation-link invalidation.
+
 ## Run
 `npm ci && npm test` — see docs/EVIDENCE.md, docs/CONNECTORS.md,
 docs/AUDIT-REPORT.md. Forge: `forge deploy`, `forge install`.
@@ -77,4 +97,4 @@ docs/AUDIT-REPORT.md. Forge: `forge deploy`, `forge install`.
 Inventory, coverage matrix, marketplace scanner, automation/config gap, dependency graph, recovery feasibility, drill verification, retention/expiry, business impact, audit receipt, remediation planner, executive dashboard — computed from each check (src/core/modules.js), shown in UI.
 
 ## Nilai jujur
-Desain 9,2/10, implementasi aktual 8,8/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.1.0 UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED 1 receipt), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 65/65. Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence/); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
+Desain 9,2/10, implementasi aktual 9,0/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.3.0 (development v3.2.0, minor only — no manifest scope/module change, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED 1 receipt), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 76/76 (termasuk adversarial semantic/attestation/drift). Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence/); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
