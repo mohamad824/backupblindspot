@@ -13,7 +13,7 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
   const checkedAt = now.toISOString();
   const { publicKey, privateKey } = generateConnectorKeyPair();
   const surfaces = CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true }));
-  const fingerprint = scopeFingerprint({ projects: DEMO_INVENTORY.projects,
+  const fingerprint = scopeFingerprint({ tenantId: 'demo-site', projects: DEMO_INVENTORY.projects,
     spaces: DEMO_INVENTORY.spaces, surfaces: CRITICAL_SURFACES });
   const items = CRITICAL_SURFACES.map(surface => ({ surface, status: 'covered' }));
   if (scenario === 'marketplace-uncovered')
@@ -27,7 +27,7 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
     expiresAt: new Date(now.getTime() + (scenario === 'expired-backup' ? -3600e3 : 29 * 864e5)).toISOString() };
   const coverageEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'coverage',
     source: 'demo-reference-connector (labelled demo, not a real backup vendor)', checkedAt,
-    siteId: 'demo-site', items, backup,
+    siteId: 'demo-site', recordId: DEMO_ID, items, backup,
     completeness: completenessFor(items, 'demo inventory', 'all critical surfaces', checkedAt, 'demo'),
     privateKey });
   if (scenario === 'forged-evidence') coverageEvidence.payload.items[0].status = 'covered-forged';
@@ -43,15 +43,15 @@ export function demoRecord(scenario = 'covered-not-proven', now = new Date()) {
   const drillEvidence = ['proven-by-drill', 'scope-drift', 'stale-drill', 'unvalidated-restore'].includes(scenario)
     ? buildSignedEvidence({ connectorId: 'demo-connector', kind: 'drill',
       source: 'demo-reference-connector (labelled demo, not a real restore)', checkedAt,
-      siteId: 'demo-site', items: drillItems,
+      siteId: 'demo-site', recordId: DEMO_ID, items: drillItems,
       completeness: completenessFor(drillItems, 'demo drill', 'restore drill', checkedAt, 'demo'),
       privateKey }) : null;
 
   return { id: DEMO_ID, siteId: 'demo-site', surfaces, rpoHours: 24, rtoHours: 8,
-    connectors: { 'demo-connector': { publicKey, kinds: ['coverage', 'drill'] } },
+    connectors: { 'demo-connector': { publicKey, kinds: ['coverage', 'drill'], trustLevel: 'demo', siteId: 'demo-site', status: 'approved' } },
     dependencies: { restoreTarget: scenario === 'dependency-blocked' ? 'blocked' : 'ready',
       identityAdmin: 'ready', appsAutomation: 'ready', runbookOwner: 'ready' },
-    coverageEvidence, drillEvidence, demo: true };
+    coverageEvidence, drillEvidence, demo: true, environment: 'demo' };
 }
 export const DEMO_SCENARIOS = ['covered-not-proven', 'marketplace-uncovered', 'partial-coverage',
   'dependency-blocked', 'proven-by-drill', 'scope-drift', 'stale-drill', 'forged-evidence',

@@ -7,7 +7,10 @@
 // drill whose scope fingerprint still matches today's live inventory does.
 import { createHash, createPublicKey, verify as cryptoVerify, createHmac, timingSafeEqual } from 'node:crypto';
 
-export const POLICY_VERSION = 'backupblindspot.policy/v1';
+export const POLICY_VERSION = 'backupblindspot.policy/v2';
+export const COVERAGE_STATUSES = ['covered', 'partial', 'uncovered', 'unverified'];
+export const BACKUP_STATUSES = ['complete', 'incomplete', 'failed', 'expired'];
+export const CLOCK_SKEW_MS = 5 * 60 * 1000;
 export const CRITICAL_SURFACES = ['jira', 'confluence', 'attachments', 'automation',
   'assets', 'marketplaceAppData', 'configuration', 'identityAdmin'];
 export const DRILL_FRESH_MS = 90 * 24 * 3600 * 1000;
@@ -19,10 +22,23 @@ export const canonical = v => v === null || typeof v !== 'object' ? JSON.stringi
 export const sha256 = s => createHash('sha256').update(s).digest('hex');
 export const payloadDigest = p => sha256(canonical(p));
 export const scopeFingerprint = inventory => sha256(canonical({
-  projects: [...(inventory?.projects || [])].sort(),
-  spaces: [...(inventory?.spaces || [])].sort(),
-  surfaces: [...(inventory?.surfaces || [])].sort(),
+  tenantId: inventory?.tenantId || inventory?.siteId || null,
+  projects: [...new Set(inventory?.projects || [])].sort(),
+  spaces: [...new Set(inventory?.spaces || [])].sort(),
+  surfaces: [...new Set(inventory?.surfaces || [])].sort(),
 }));
+// Strict ISO-8601 only: Date.parse alone accepts junk and yields NaN that
+// comparisons silently pass. Every evidence timestamp goes through here.
+export function parseTimestamp(value) {
+  if (typeof value !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?(Z|[+-]\d{2}:\d{2})$/.test(value)) return NaN;
+  const t = Date.parse(value);
+  return Number.isFinite(t) ? t : NaN;
+}
+export const isFreshTimestamp = (value, now, maxAgeMs) => {
+  const t = parseTimestamp(value);
+  return Number.isFinite(t) && t <= now + CLOCK_SKEW_MS && now - t <= maxAgeMs;
+};
 
 const SECRET_KEYS = /^(secret|password|token|apiKey|key|privateKey|credentialValue)$/i;
 export function stripSecrets(v) {
@@ -31,37 +47,83 @@ export function stripSecrets(v) {
     .filter(([k]) => !SECRET_KEYS.test(k)).map(([k, x]) => [k, stripSecrets(x)]));
   return v;
 }
+// Signature binds connector, kind, source, record, tenant/site, nonce and
+// expiry — transplanting evidence to another record/site or re-dating it
+// breaks the signature, not just a lookup.
 export const evidenceEnvelope = e => canonical({ connectorId: e.connectorId, kind: e.kind,
-  source: e.source, checkedAt: e.checkedAt, digest: e.digest, payload: e.payload });
+  source: e.source, checkedAt: e.checkedAt, nonce: e.nonce, expiresAt: e.expiresAt,
+  recordId: e.recordId, siteId: e.payload?.siteId || null, digest: e.digest, payload: e.payload });
+
+// Trust resolution. Production connector keys NEVER come from the record
+// owner payload: they come from admin-approved enrollment (ctx.trustedConnectors,
+// loaded from the trust registry) or admin-configured HMAC env, each bound to
+// one tenant/site and authorized kinds. Demo keys are accepted only on
+// explicitly demo records and are labelled demo in the audit.
+export function resolveTrust(ev, record, kind, ctx = {}) {
+  const fail = reason => ({ ok: false, reason });
+  const enrolled = ctx.trustedConnectors?.[ev.connectorId];
+  const hmac = ctx.hmacConnectors?.[ev.connectorId];
+  const demoKey = record?.connectors?.[ev.connectorId];
+  let trust = null;
+  if (enrolled) trust = { ...enrolled, trustLevel: enrolled.trustLevel || 'admin-enrolled' };
+  else if (hmac && typeof hmac === 'object' && hmac.secret)
+    trust = { ...hmac, trustLevel: 'admin-configured-hmac' };
+  else if (demoKey?.trustLevel === 'demo') {
+    if (!(record?.demo || record?.environment === 'demo'))
+      return fail('demo connector key presented on a production record (demo/production separation)');
+    trust = { ...demoKey, trustLevel: 'demo' };
+  } else if (demoKey)
+    return fail('self-registered connector key on the record is not trusted; admin enrollment required');
+  else if (hmac) return fail('HMAC connector is not tenant/kind bound in admin configuration');
+  else return fail(`connector ${ev.connectorId} is not admin-enrolled for this tenant`);
+  if (trust.status && trust.status !== 'approved') return fail(`connector trust status ${trust.status}`);
+  if (!(trust.kinds || []).includes(kind)) return fail(`connector not authorized for ${kind}`);
+  if (!trust.siteId || trust.siteId !== record?.siteId)
+    return fail('connector trust is bound to a different tenant/site');
+  if (ctx.tenantId && trust.siteId !== ctx.tenantId)
+    return fail('connector trust tenant does not match invocation tenant');
+  return { ok: true, trust };
+}
 
 // Verify signed connector evidence. Signature proves origin+integrity only,
 // never that the source told the truth; content validation is separate.
-export function verifySignedEvidence(ev, record, kind, now, hmacConnectors = {}) {
+export function verifySignedEvidence(ev, record, kind, now, ctx = {}) {
   const fail = reason => ({ ok: false, reason });
   if (!ev || typeof ev !== 'object') return fail('no evidence supplied');
   if (ev.kind !== kind) return fail(`evidence kind ${ev.kind} != ${kind}`);
-  const reg = record?.connectors?.[ev.connectorId];
-  const hmacSecret = hmacConnectors[ev.connectorId];
-  if (!reg && !hmacSecret) return fail(`connector ${ev.connectorId} is not registered`);
-  if (reg && !(reg.kinds || []).includes(kind)) return fail(`connector not authorized for ${kind}`);
+  if (!ev.connectorId || typeof ev.connectorId !== 'string') return fail('connectorId missing');
+  if (ev.recordId !== record?.id) return fail('evidence recordId mismatch (transplant/replay?)');
+  const resolved = resolveTrust(ev, record, kind, ctx);
+  if (!resolved.ok) return resolved;
+  const trust = resolved.trust;
   if (!ev.payload || ev.digest !== payloadDigest(ev.payload)) return fail('digest does not match payload');
   if (ev.payload.siteId !== record.siteId) return fail('evidence subject site mismatch (replay?)');
-  const checked = Date.parse(ev.checkedAt);
-  if (!Number.isFinite(checked) || checked > now + 5 * 60 * 1000) return fail('checkedAt invalid or in the future');
+  if (ctx.tenantId && ev.payload.siteId !== ctx.tenantId)
+    return fail('evidence tenant does not match invocation tenant');
+  const checked = parseTimestamp(ev.checkedAt);
+  if (!Number.isFinite(checked)) return fail('checkedAt is not a valid ISO timestamp');
+  if (checked > now + CLOCK_SKEW_MS) return fail('checkedAt future-dated');
   if (now - checked > EVIDENCE_FRESH_MS) return fail('evidence stale (>7d)');
-  if (!ev.nonce || !ev.expiresAt || Date.parse(ev.expiresAt) < now) return fail('nonce/expiry missing or expired');
+  const expires = parseTimestamp(ev.expiresAt);
+  if (!ev.nonce || typeof ev.nonce !== 'string' || ev.nonce.length < 8)
+    return fail('nonce missing or too short');
+  if (!Number.isFinite(expires)) return fail('expiresAt is not a valid ISO timestamp');
+  if (expires <= now) return fail('evidence expired');
+  if (expires <= checked || expires - checked > EVIDENCE_FRESH_MS + CLOCK_SKEW_MS)
+    return fail('evidence expiry window invalid (>7d from checkedAt)');
   const sig = ev.signature;
   if (!sig?.value) return fail('unsigned evidence (digest-only is not proof)');
   const envelope = evidenceEnvelope(ev);
   try {
     if (sig.alg === 'ed25519') {
-      if (!reg?.publicKey) return fail('no registered Ed25519 public key');
-      const key = createPublicKey({ key: Buffer.from(reg.publicKey, 'base64'), format: 'der', type: 'spki' });
+      if (!trust.publicKey) return fail('no admin-enrolled Ed25519 public key');
+      if (trust.keyId && sig.keyId !== trust.keyId) return fail('signature keyId does not match enrolled key');
+      const key = createPublicKey({ key: Buffer.from(trust.publicKey, 'base64'), format: 'der', type: 'spki' });
       if (!cryptoVerify(null, Buffer.from(envelope), key, Buffer.from(sig.value, 'base64')))
         return fail('Ed25519 signature invalid');
     } else if (sig.alg === 'hmac-sha256') {
-      if (!hmacSecret) return fail('HMAC connector secret not configured in env');
-      const expected = createHmac('sha256', hmacSecret).update(envelope).digest();
+      if (!trust.secret) return fail('HMAC connector secret not configured by admin');
+      const expected = createHmac('sha256', trust.secret).update(envelope).digest();
       const given = Buffer.from(sig.value, 'base64');
       if (given.length !== expected.length || !timingSafeEqual(given, expected))
         return fail('HMAC signature invalid');
@@ -72,9 +134,56 @@ export function verifySignedEvidence(ev, record, kind, now, hmacConnectors = {})
   if (!Array.isArray(items)) return fail('payload items missing');
   if (!c?.complete || c.itemCount !== items.length || !c.method || !c.inventoryScope)
     return fail('inventory completeness attestation missing or itemCount lies');
-  if (now - Date.parse(c.attestedAt) > EVIDENCE_FRESH_MS) return fail('completeness attestation stale');
+  const attested = parseTimestamp(c.attestedAt);
+  if (!Number.isFinite(attested)) return fail('completeness attestedAt is not a valid ISO timestamp');
+  if (attested > now + CLOCK_SKEW_MS) return fail('completeness attestation future-dated');
+  if (now - attested > EVIDENCE_FRESH_MS) return fail('completeness attestation stale');
+  if (kind === 'coverage') {
+    const shape = validateCoverageItems(items);
+    if (!shape.ok) return fail(shape.reason);
+    const backup = ev.payload.backup;
+    if (backup != null) {
+      if (!BACKUP_STATUSES.includes(backup.status)) return fail(`unknown backup status ${backup.status}`);
+      const created = parseTimestamp(backup.createdAt);
+      const backupExpires = parseTimestamp(backup.expiresAt);
+      if (!Number.isFinite(created) || !Number.isFinite(backupExpires))
+        return fail('backup timestamps are not valid ISO timestamps');
+      if (created > now + CLOCK_SKEW_MS) return fail('backup createdAt future-dated');
+      if (backupExpires <= created) return fail('backup expiry precedes creation');
+    }
+  }
+  if (kind === 'drill') {
+    if (items.length !== 1) return fail('drill evidence must contain exactly one drill');
+    const completed = parseTimestamp(items[0]?.completedAt);
+    if (!Number.isFinite(completed)) return fail('drill completedAt is not a valid ISO timestamp');
+    if (completed > now + CLOCK_SKEW_MS) return fail('drill completedAt future-dated');
+  }
   return { ok: true, audit: { connectorId: ev.connectorId, alg: sig.alg, keyId: sig.keyId || null,
+    trustLevel: trust.trustLevel, approvedBy: trust.approvedBy || null,
+    keyFingerprint: trust.keyFingerprint || null, nonce: ev.nonce,
     digestVerified: true, signatureVerified: true, source: ev.source, checkedAt: ev.checkedAt } };
+}
+
+// Coverage shape: explicit status allowlist, exactly one item per critical
+// surface, no duplicates, no unknown extra surfaces. Anything else is
+// UNVERIFIED, never silently dropped from grouping.
+export function validateCoverageItems(items) {
+  if (!Array.isArray(items)) return { ok: false, reason: 'coverage items missing' };
+  const seen = new Set();
+  for (const item of items) {
+    if (!item || typeof item !== 'object') return { ok: false, reason: 'coverage item is not an object' };
+    if (!CRITICAL_SURFACES.includes(item.surface))
+      return { ok: false, reason: `unknown coverage surface ${item.surface}` };
+    if (seen.has(item.surface)) return { ok: false, reason: `duplicate coverage surface ${item.surface}` };
+    seen.add(item.surface);
+    if (!COVERAGE_STATUSES.includes(item.status))
+      return { ok: false, reason: `unknown coverage status ${item.status} for ${item.surface}` };
+  }
+  const missing = CRITICAL_SURFACES.filter(k => !seen.has(k));
+  if (missing.length) return { ok: false, reason: `coverage evidence missing critical surfaces: ${missing.join(', ')}` };
+  if (items.length !== CRITICAL_SURFACES.length)
+    return { ok: false, reason: 'coverage evidence must contain exactly one item per critical surface' };
+  return { ok: true };
 }
 
 // record: { id, siteId, ownerAccountId, authorizedAccountIds, connectors,
@@ -86,7 +195,7 @@ export function verifySignedEvidence(ev, record, kind, now, hmacConnectors = {})
 export function evaluate(record, ctx = {}) {
   const rules = [];
   const add = (id, axis, pass, detail) => rules.push({ id, axis, pass: !!pass, detail });
-  const now = Date.parse(ctx.checkedAt);
+  const now = parseTimestamp(ctx.checkedAt);
   const timeOk = Number.isFinite(now);
   add('check_time_supplied', 'coverage', timeOk,
     timeOk ? `check time ${ctx.checkedAt}` : 'no valid check time supplied; never falls back to local clock');
@@ -99,16 +208,28 @@ export function evaluate(record, ctx = {}) {
     : `live inventory unreadable (${inv.status || 'missing'}): ${inv.note || 'no source'} — fail-closed`);
   const surfaces = record?.surfaces || [];
   const surfaceKeys = surfaces.map(s => s.key);
-  const fingerprint = invOk ? scopeFingerprint({ projects: inv.projects, spaces: inv.spaces, surfaces: surfaceKeys }) : null;
+  const tenantId = ctx.tenantId || inv.tenantId || record?.siteId || null;
+  const inventoryShapeOk = Array.isArray(inv.projects) && Array.isArray(inv.spaces) &&
+    [...inv.projects, ...inv.spaces].every(x => typeof x === 'string' && x.length > 0) &&
+    new Set(inv.projects).size === inv.projects.length &&
+    new Set(inv.spaces).size === inv.spaces.length;
+  const fingerprint = invOk && inventoryShapeOk && tenantId
+    ? scopeFingerprint({ tenantId, projects: inv.projects, spaces: inv.spaces, surfaces: surfaceKeys }) : null;
+  add('tenant_bound', 'coverage', !!tenantId && (!ctx.tenantId || record?.siteId === ctx.tenantId),
+    tenantId ? `tenant/site ${tenantId}` : 'no tenant identity bound to this check');
   add('scope_fingerprint_current', 'coverage', !!fingerprint,
     fingerprint ? `scope fingerprint ${fingerprint.slice(0, 16)}…` : 'no fingerprint without live inventory');
 
   const missingCritical = CRITICAL_SURFACES.filter(k => !surfaceKeys.includes(k));
+  const duplicateSurfaces = surfaceKeys.filter((k, i) => surfaceKeys.indexOf(k) !== i);
+  const unknownSurfaces = surfaceKeys.filter(k => !CRITICAL_SURFACES.includes(k));
+  if (duplicateSurfaces.length) missingCritical.push(...duplicateSurfaces.map(k => `duplicate:${k}`));
+  if (unknownSurfaces.length) missingCritical.push(...unknownSurfaces.map(k => `unknown:${k}`));
   add('critical_baseline_in_scope', 'coverage', missingCritical.length === 0,
     missingCritical.length ? `critical surfaces scoped out: ${missingCritical.join(', ')} — cannot claim COVERED`
       : 'all 8 critical surfaces in scope (incl. Marketplace app data)');
 
-  const cov = verifySignedEvidence(record?.coverageEvidence, record, 'coverage', t, ctx.hmacConnectors);
+  const cov = verifySignedEvidence(record?.coverageEvidence, record, 'coverage', t, ctx);
   add('coverage_evidence_signed', 'coverage', cov.ok,
     cov.ok ? `signed coverage evidence from ${cov.audit.connectorId} (${cov.audit.alg})`
       : `coverage evidence rejected: ${cov.reason}`);
@@ -130,12 +251,16 @@ export function evaluate(record, ctx = {}) {
       ? 'Marketplace app data covered by signed vendor evidence (Atlassian Backup does not support it)'
       : `Marketplace app data ${byKey.marketplaceAppData?.status || 'unknown'} — Atlassian Backup and Restore does not support app data`);
   const backup = cov.ok ? record.coverageEvidence.payload.backup : null;
+  const backupCreated = backup ? parseTimestamp(backup.createdAt) : NaN;
+  const backupExpires = backup ? parseTimestamp(backup.expiresAt) : NaN;
   const backupFresh = !!backup && backup.status === 'complete' &&
-    Date.parse(backup.expiresAt) > t && t - Date.parse(backup.createdAt) <= EVIDENCE_FRESH_MS;
+    Number.isFinite(backupCreated) && Number.isFinite(backupExpires) &&
+    backupCreated <= t + CLOCK_SKEW_MS && backupExpires > t &&
+    t - backupCreated <= EVIDENCE_FRESH_MS;
   add('backup_complete_and_unexpired', 'coverage', backupFresh,
     !backup ? 'no backup metadata in signed evidence'
       : backup.status !== 'complete' ? `backup status ${backup.status} (incomplete/failed cannot prove coverage)`
-      : Date.parse(backup.expiresAt) <= t ? 'backup expired (Atlassian backups expire after 30 days)'
+      : backupExpires <= t ? 'backup expired (Atlassian backups expire after 30 days)'
       : 'latest backup complete and unexpired');
 
   // --- Recovery readiness machine (separate; coverage != recoverable) ---
@@ -152,14 +277,14 @@ export function evaluate(record, ctx = {}) {
       : graph.status === 'empty' ? 'Teamwork Graph readable, no team/goal linked (verified empty)'
       : `Teamwork Graph unreadable (${graph.status || 'missing'}) — owner linkage unverified`);
 
-  const drill = verifySignedEvidence(record?.drillEvidence, record, 'drill', t, ctx.hmacConnectors);
+  const drill = verifySignedEvidence(record?.drillEvidence, record, 'drill', t, ctx);
   const drillPayload = drill.ok ? record.drillEvidence.payload : null;
   const drillItem = drillPayload?.items?.[0] || null;
   add('drill_evidence_signed', 'recovery', drill.ok,
     drill.ok ? `signed drill evidence from ${drill.audit.connectorId}`
       : `no valid signed drill evidence: ${drill.reason} — backup success is not recovery proof`);
-  const drillAt = drillItem ? Date.parse(drillItem.completedAt) : NaN;
-  const drillFresh = drill.ok && Number.isFinite(drillAt) && t - drillAt <= DRILL_FRESH_MS && drillAt <= t;
+  const drillAt = drillItem ? parseTimestamp(drillItem.completedAt) : NaN;
+  const drillFresh = drill.ok && Number.isFinite(drillAt) && t - drillAt <= DRILL_FRESH_MS && drillAt <= t + CLOCK_SKEW_MS;
   add('drill_fresh', 'recovery', drillFresh,
     !drill.ok ? 'no drill to age' : drillFresh ? `restore drill ${Math.floor((t - drillAt) / 86400000)}d old (fresh ≤90d)`
       : 'restore drill stale (>90d) or future-dated');
@@ -208,7 +333,7 @@ export function evaluate(record, ctx = {}) {
   const failed = rules.filter(r => !r.pass);
   return { coverage, recovery, overall, proofLevel, rules,
     passed: rules.length - failed.length, total: rules.length,
-    failedRules: failed.map(r => r.id), fingerprint,
+    failedRules: failed.map(r => r.id), fingerprint, tenantId,
     blindspots: [...uncovered.map(k => ({ surface: k, kind: 'uncovered' })),
       ...partial.map(k => ({ surface: k, kind: 'partial' })),
       ...unknown.map(k => ({ surface: k, kind: 'unverified' }))],
@@ -223,7 +348,8 @@ export function evaluate(record, ctx = {}) {
 }
 
 export function buildReceipt(record, ctx, result, prevHash) {
-  const body = { policyVersion: POLICY_VERSION, recordId: record?.id || null,
+  const body = { policyVersion: POLICY_VERSION, receiptId: ctx.receiptId || null,
+    recordId: record?.id || null, tenantId: result.tenantId || ctx.tenantId || null,
     siteId: record?.siteId || null, checkedAt: ctx.checkedAt, source: ctx.source || 'live',
     scenario: ctx.scenario || null, coverage: result.coverage, recovery: result.recovery,
     overall: result.overall, proofLevel: result.proofLevel,

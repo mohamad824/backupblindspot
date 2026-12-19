@@ -1,6 +1,6 @@
 // The 12 BackupBlindspot modules, computed from the same deterministic
 // check — real derivations over inventory/evidence, not static text.
-import { CRITICAL_SURFACES } from './engine.js';
+import { CRITICAL_SURFACES, POLICY_VERSION, parseTimestamp } from './engine.js';
 
 export function buildModules(record, ctx, result) {
   const covItems = record?.coverageEvidence?.payload?.items || [];
@@ -8,7 +8,7 @@ export function buildModules(record, ctx, result) {
   const backup = record?.coverageEvidence?.payload?.backup || null;
   const drill = record?.drillEvidence?.payload?.items?.[0] || null;
   const dep = record?.dependencies || {};
-  const now = Date.parse(ctx.checkedAt) || Date.now();
+  const parsedNow = parseTimestamp(ctx.checkedAt); const now = Number.isFinite(parsedNow) ? parsedNow : 0;
   const matrix = CRITICAL_SURFACES.map(surface => ({ surface,
     status: byKey[surface]?.status || 'unverified',
     mechanism: byKey[surface]?.mechanism || null,
@@ -33,29 +33,40 @@ export function buildModules(record, ctx, result) {
       status: byKey.marketplaceAppData?.status || 'unverified',
       note: 'Atlassian Backup and Restore does not support Marketplace app data; Forge cannot list installed apps, so vendor signed evidence is required.' },
     automationConfigGap: matrix.filter(m => ['automation', 'configuration', 'assets'].includes(m.surface)),
-    dependencyGraph: { nodes: ['backup', 'restoreTarget', 'identityAdmin', 'appsAutomation', 'runbookOwner', 'service'],
+    dependencyGraph: {
+      nodes: [
+        { id: 'backup', label: 'Signed backup', state: result.coverage },
+        { id: 'restoreTarget', label: 'Empty restore target', state: dep.restoreTarget || 'unverified' },
+        { id: 'identityAdmin', label: 'Identity/admin path', state: dep.identityAdmin || 'unverified' },
+        { id: 'appsAutomation', label: 'Apps + automation', state: dep.appsAutomation || 'unverified' },
+        { id: 'runbookOwner', label: 'Runbook + owner', state: dep.runbookOwner || 'unverified' },
+        { id: 'service', label: 'Recovered service', state: result.recovery },
+      ],
       edges: [['backup', 'restoreTarget'], ['restoreTarget', 'service'], ['identityAdmin', 'service'],
         ['appsAutomation', 'service'], ['runbookOwner', 'service']],
       states: dep },
     recoveryFeasibility: { verdict: result.recovery, proofLevel: result.proofLevel,
       blockers: result.failedRules.filter(r => r.startsWith('dependency') || r.startsWith('drill') || r.startsWith('scope')) },
     drillVerification: drill ? { restoreId: drill.restoreId, completedAt: drill.completedAt,
-      ageDays: Math.floor((now - Date.parse(drill.completedAt)) / 864e5),
+      ageDays: Number.isFinite(parseTimestamp(drill.completedAt)) ? Math.floor((now - parseTimestamp(drill.completedAt)) / 864e5) : null,
       measuredRtoHours: drill.measuredRtoHours, measuredRpoHours: drill.measuredRpoHours,
       validation: drill.validation } : { status: 'no signed drill evidence' },
     retentionExpiry: backup ? { backupId: backup.backupId, status: backup.status,
       createdAt: backup.createdAt, expiresAt: backup.expiresAt,
-      daysLeft: Math.floor((Date.parse(backup.expiresAt) - now) / 864e5) }
+      daysLeft: Number.isFinite(parseTimestamp(backup.expiresAt)) ? Math.floor((parseTimestamp(backup.expiresAt) - now) / 864e5) : null }
       : { status: 'no signed backup metadata' },
     businessImpact: { riskScore, blindspotCount: result.blindspots.length,
       statement: riskScore >= 50 ? 'High data-loss risk before incident'
         : riskScore >= 20 ? 'Material blindspots remain' : 'Low residual risk, proof current' },
-    auditReceipt: { policyVersion: 'backupblindspot.policy/v1', audits: result.audits,
+    auditReceipt: { policyVersion: POLICY_VERSION, audits: result.audits,
       note: 'Hash-chained receipt proves integrity/order, not source truth.' },
     remediationPlanner: remediation,
     executiveDashboard: { coverage: result.coverage, recovery: result.recovery,
       overall: result.overall, proofLevel: result.proofLevel, riskScore,
-      passed: result.passed, total: result.total, answers: result.answers },
+      passed: result.passed, total: result.total, answers: result.answers,
+      tenantId: result.tenantId || null, fingerprint: result.fingerprint,
+      matrixCounts: Object.fromEntries(['covered', 'partial', 'uncovered', 'unverified']
+        .map(st => [st, matrix.filter(m => m.status === st).length])) },
   };
 }
 export const MODULE_NAMES = ['inventory', 'coverageMatrix', 'marketplaceScanner',

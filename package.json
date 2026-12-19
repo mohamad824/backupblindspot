@@ -1,6 +1,6 @@
 {
   "name": "backupblindspot",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "BackupBlindspot \u2014 Your backup succeeded. What did it leave behind? (Codegeist 2026)",
@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/engine.test.js test/demo.test.js test/adversarial.test.js test/auth.test.js test/receipt-store.test.js test/inventory.test.js test/privacy.test.js test/index-import.test.js test/modules.test.js"
+    "test": "node --test test/engine.test.js test/demo.test.js test/adversarial.test.js test/auth.test.js test/receipt-store.test.js test/inventory.test.js test/privacy.test.js test/index-import.test.js test/modules.test.js test/critical-fixes.test.js"
   },
   "dependencies": {
     "@forge/api": "^8.6.1",

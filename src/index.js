@@ -15,14 +15,40 @@ import { principalOf, authorizeRecord, authorizeRegistration } from './core/auth
 import { generateConnectorKeyPair, buildSignedEvidence, completenessFor } from './core/signed-evidence.js';
 import { scopeFingerprint } from './core/engine.js';
 import { buildModules } from './core/modules.js';
+import { randomUUID } from 'node:crypto';
+import { consumeEvidenceNonces } from './nonce-store.js';
+import { trustKey, validateEnrollment, isTrustAdmin } from './core/trust.js';
 
 const nowIso = () => new Date().toISOString();
 export const DRILL_DISCLAIMER = 'request_restore_drill only posts a Jira comment REQUESTING a restore drill (status: requested). It does NOT run a backup or restore, and is NOT proof of recoverability; only a later signed, content-validated drill can prove it.';
 const explain = r => r.rules.map(x => `${x.pass ? '✓' : '✗'} [${x.axis}] ${x.id}: ${x.detail}`).join('\n');
 function hmacConnectors() {
+  // Admin-configured only, and each secret must be tenant+kind bound:
+  // [{connectorId, secret, siteId, kinds}] — unbound entries are dropped.
   try { return Object.fromEntries(JSON.parse(process.env.BACKUPBLINDSPOT_HMAC_CONNECTORS || '[]')
-    .filter(c => c?.connectorId && c?.secret).map(c => [c.connectorId, c.secret])); }
+    .filter(c => c?.connectorId && c?.secret && c?.siteId && Array.isArray(c?.kinds))
+    .map(c => [c.connectorId, { secret: c.secret, siteId: c.siteId, kinds: c.kinds,
+      status: 'approved', approvedBy: 'admin-env' }])); }
   catch { return {}; }
+}
+export const tenantOf = context => context?.cloudId || null;
+async function loadTrustedConnectors(record) {
+  const out = {};
+  for (const ev of [record?.coverageEvidence, record?.drillEvidence]) {
+    if (!ev?.connectorId || out[ev.connectorId]) continue;
+    const enrolled = await kvs.get(trustKey(record.siteId, ev.connectorId)).catch(() => null);
+    if (enrolled) out[ev.connectorId] = enrolled;
+  }
+  return out;
+}
+async function isSiteAdmin(principal) {
+  if (isTrustAdmin(principal)) return true;
+  try {
+    const res = await api.asUser().requestJira(route`/rest/api/3/mypermissions?permissions=ADMINISTER`);
+    if (!res.ok) return false;
+    const body = await res.json();
+    return body?.permissions?.ADMINISTER?.havePermission === true;
+  } catch { return false; }
 }
 async function loadChain(id, max = 50) {
   const out = []; let h = await kvs.get(`head:${id}`); if (h && typeof h !== 'string') h = h.hash;
@@ -32,7 +58,7 @@ async function loadChain(id, max = 50) {
 export function sanitizeEvidence(ev) {
   if (!ev?.payload || !ev?.signature || !ev?.connectorId || !['coverage', 'drill'].includes(ev.kind)) return null;
   return { connectorId: String(ev.connectorId).slice(0, 100), kind: ev.kind, source: ev.source,
-    checkedAt: ev.checkedAt, nonce: ev.nonce, expiresAt: ev.expiresAt, digest: ev.digest,
+    checkedAt: ev.checkedAt, recordId: ev.recordId, nonce: ev.nonce, expiresAt: ev.expiresAt, digest: ev.digest,
     payload: stripSecrets(ev.payload),
     signature: { alg: ev.signature.alg, keyId: ev.signature.keyId || null,
       value: String(ev.signature.value || '').slice(0, 512) } };
@@ -60,29 +86,29 @@ function refused(error) {
     receiptHash: null, receiptWritten: false, explanation: error, error };
 }
 async function runCheck(record, ctx) {
-  const result = evaluate(record, { ...ctx, hmacConnectors: hmacConnectors() });
-  // Anti-replay: a nonce may be consumed once per record+kind.
-  for (const ev of [record.coverageEvidence, record.drillEvidence]) {
-    if (ev?.nonce && result.audits.some(a => a.connectorId === ev.connectorId)) {
-      const key = `nonce:${record.id}:${ev.kind}:${ev.nonce}`;
-      const seen = await kvs.get(key);
-      if (seen && seen !== ev.digest) { /* same nonce, different payload: replay */ }
-      await kvs.set(key, ev.digest);
-    }
-  }
+  const trustedConnectors = ctx.trustedConnectors ?? await loadTrustedConnectors(record);
+  const fullCtx = { ...ctx, trustedConnectors, hmacConnectors: hmacConnectors(),
+    receiptId: ctx.receiptId || randomUUID() };
+  const result = evaluate(record, fullCtx);
+  // Anti-replay: atomic nonce consumption (FAIL_IF_EXISTS). Exact same
+  // evidence re-evaluated is idempotent; same nonce, different payload,
+  // record, kind or site is rejected and writes no receipt.
+  const replay = await consumeEvidenceNonces(kvs, record, result.audits);
+  if (!replay.ok) return { ...refused(replay.reason), rules: result.rules,
+    explanation: replay.reason };
   const receipt = await appendReceiptSerialized(kvs, record.id,
-    prevHash => ({ receipt: buildReceipt(record, ctx, result, prevHash),
+    prevHash => ({ receipt: buildReceipt(record, fullCtx, result, prevHash),
       bundle: { recordId: record.id, checkedAt: ctx.checkedAt, source: ctx.source } }));
   return { ...result, modules: buildModules(record, ctx, result), receiptHash: receipt.hash, receiptWritten: true,
-    explanation: explain(result), graphContext: ctx.graph ? formatGraphContext(ctx.graph) : '',
+    explanation: explain(result), graphContext: ctx.graph ? formatGraphContext(ctx.graph) : '', tenantId: result.tenantId,
     inventory: ctx.inventory, disclaimer: 'Backup success is not recovery proof. Metadata alone never yields RECOVERABLE.' };
 }
-async function liveCtx(principal) {
+async function liveCtx(principal, tenantId = null) {
   const inventory = await fetchLiveInventory({
     requestJira: r => api.asUser().requestJira(r),
     requestConfluence: r => api.asApp().requestConfluence(r), route });
   const graph = await fetchOwnerContext((q, v) => api.asUser().requestTeamworkGraph(q, v), principal);
-  return { checkedAt: nowIso(), inventory, graph, source: 'live-inventory+signed-evidence' };
+  return { checkedAt: nowIso(), inventory: { ...inventory, tenantId }, graph, tenantId, source: 'live-inventory+signed-evidence' };
 }
 async function actionCheck(payload, context) {
   const principal = principalOf(context);
@@ -91,7 +117,8 @@ async function actionCheck(payload, context) {
   const auth = authorizeRecord(record, principal, 'inspect');
   if (!auth.ok) return refused(auth.error);
   const ctx = demo ? { checkedAt: nowIso(), inventory: DEMO_INVENTORY, graph: DEMO_GRAPH,
-    source: 'demo-scenario', scenario: 'covered-not-proven' } : await liveCtx(principal);
+    tenantId: 'demo-site', source: 'demo-scenario', scenario: 'covered-not-proven' }
+    : await liveCtx(principal, tenantOf(context));
   return runCheck(record, ctx);
 }
 const actionOut = r => ({ verdict: r.overall, coverage: r.coverage, recovery: r.recovery,
@@ -145,21 +172,23 @@ resolver.define('check', async ({ payload, context }) => actionCheck(payload, co
 resolver.define('demo', async ({ payload }) => {
   const scenario = DEMO_SCENARIOS.includes(payload?.scenario) ? payload.scenario : 'covered-not-proven';
   return runCheck(demoRecord(scenario), { checkedAt: nowIso(), inventory: DEMO_INVENTORY,
-    graph: DEMO_GRAPH, source: 'demo-scenario', scenario });
+    graph: DEMO_GRAPH, tenantId: 'demo-site', source: 'demo-scenario', scenario });
 });
 resolver.define('liveCheck', async ({ context }) => {
+  const tenantId = tenantOf(context);
   const principal = principalOf(context);
   if (!principal) return refused('Forbidden: no trusted principal for live check.');
   const id = 'BB-LIVE-CHECK';
   const existing = await kvs.get(`record:${id}`);
   const reg = authorizeRegistration(existing, principal, id);
   if (!reg.ok) return refused(reg.error);
-  const ctx = await liveCtx(principal);
+  const ctx = await liveCtx(principal, tenantId);
   // Register/refresh a record whose coverage evidence is absent: live
   // inventory alone must verdict UNVERIFIED, never COVERED.
-  const record = { id, siteId: 'live-site', ownerAccountId: reg.ownerAccountId,
+  const record = { id, siteId: tenantId || 'unbound-live-site', environment: 'production',
+    ownerAccountId: reg.ownerAccountId,
     surfaces: CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true })),
-    rpoHours: 24, rtoHours: 8, connectors: existing?.connectors || {},
+    rpoHours: 24, rtoHours: 8, connectors: {},
     dependencies: existing?.dependencies || {}, coverageEvidence: existing?.coverageEvidence || null,
     drillEvidence: existing?.drillEvidence || null };
   await kvs.set(`record:${id}`, record);
@@ -168,21 +197,23 @@ resolver.define('liveCheck', async ({ context }) => {
   return runCheck(record, ctx);
 });
 resolver.define('signedDemo', async ({ context }) => {
+  const tenantId = tenantOf(context);
   const principal = principalOf(context);
   if (!principal) return refused('Forbidden: no trusted principal.');
   const id = 'BB-SIGNED-DEMO';
   const existing = await kvs.get(`record:${id}`);
   const reg = authorizeRegistration(existing, principal, id);
   if (!reg.ok) return refused(reg.error);
-  const ctx = await liveCtx(principal);
+  const ctx = await liveCtx(principal, tenantId);
   const checkedAt = ctx.checkedAt;
+  const demoSiteId = `demo:${tenantId || 'local'}`;
   const { publicKey, privateKey } = generateConnectorKeyPair();
   const items = CRITICAL_SURFACES.map(surface => ({ surface, status: 'covered' }));
-  const fingerprint = scopeFingerprint({ projects: ctx.inventory.projects || [],
+  const fingerprint = scopeFingerprint({ tenantId: demoSiteId, projects: ctx.inventory.projects || [],
     spaces: ctx.inventory.spaces || [], surfaces: CRITICAL_SURFACES });
   const src = 'demo-reference-connector (labelled demo, not a real backup vendor)';
   const coverageEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'coverage',
-    source: src, checkedAt, siteId: 'live-site', items,
+    source: src, checkedAt, siteId: demoSiteId, recordId: id, items,
     backup: { backupId: 'demo-backup', status: 'complete',
       createdAt: new Date(Date.now() - 3600e3).toISOString(),
       expiresAt: new Date(Date.now() + 29 * 864e5).toISOString() },
@@ -193,38 +224,85 @@ resolver.define('signedDemo', async ({ context }) => {
     measuredRpoHours: 12, scopeFingerprint: fingerprint,
     validation: { countsMatch: true, samplesMatch: true, attachmentsChecked: true, permissionsChecked: true } }];
   const drillEvidence = buildSignedEvidence({ connectorId: 'demo-connector', kind: 'drill',
-    source: src, checkedAt, siteId: 'live-site', items: drillItems,
+    source: src, checkedAt, siteId: demoSiteId, recordId: id, items: drillItems,
     completeness: completenessFor(drillItems, 'labelled demo drill', 'restore drill', checkedAt, 'demo'),
     privateKey });
-  const record = { id, siteId: 'live-site', ownerAccountId: reg.ownerAccountId,
+  const record = { id, siteId: demoSiteId, environment: 'demo', demo: true,
+    ownerAccountId: reg.ownerAccountId,
     surfaces: CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true })),
     rpoHours: 24, rtoHours: 8,
-    connectors: { 'demo-connector': { publicKey, kinds: ['coverage', 'drill'] } },
+    connectors: { 'demo-connector': { publicKey, kinds: ['coverage', 'drill'],
+      trustLevel: 'demo', siteId: demoSiteId, status: 'approved' } },
     dependencies: { restoreTarget: 'ready', identityAdmin: 'ready', appsAutomation: 'ready', runbookOwner: 'ready' },
     coverageEvidence, drillEvidence };
   await kvs.set(`record:${id}`, record);
-  return runCheck(record, ctx);
+  return runCheck(record, { ...ctx, tenantId: demoSiteId });
+});
+resolver.define('enrollConnector', async ({ payload, context }) => {
+  const principal = principalOf(context);
+  const tenantId = tenantOf(context);
+  if (!(await isSiteAdmin(principal)))
+    return refused('Forbidden: connector trust enrollment requires a site admin (ADMINISTER) or admin allowlist; record owners cannot self-enroll keys.');
+  const v = validateEnrollment(payload || {}, tenantId, principal);
+  if (!v.ok) return refused(v.reason);
+  const key = trustKey(tenantId, v.enrollment.connectorId);
+  const existing = await kvs.get(key);
+  if (existing && existing.keyFingerprint !== v.enrollment.keyFingerprint && !payload?.rotate)
+    return refused('Connector already enrolled with a different key; admin must explicitly rotate.');
+  await kvs.set(key, v.enrollment);
+  const { publicKey, ...audit } = v.enrollment;
+  return { enrolled: audit };
+});
+resolver.define('revokeConnector', async ({ payload, context }) => {
+  const principal = principalOf(context);
+  const tenantId = tenantOf(context);
+  if (!tenantId || !(await isSiteAdmin(principal)))
+    return refused('Forbidden: connector revocation requires a site admin on this tenant.');
+  const key = trustKey(tenantId, String(payload?.connectorId || ''));
+  const existing = await kvs.get(key);
+  if (!existing) return refused('Connector is not enrolled on this tenant.');
+  await kvs.set(key, { ...existing, status: 'revoked', revokedBy: principal,
+    revokedAt: nowIso() });
+  return { revoked: payload.connectorId, tenantId };
 });
 resolver.define('registerRecord', async ({ payload, context }) => {
   const principal = principalOf(context);
+  const tenantId = tenantOf(context);
   const id = payload?.recordId;
   if (!id || !/^BB-[A-Z0-9-]+$/.test(id)) return refused('recordId must match BB-…');
+  if (!tenantId) return refused('Forbidden: invocation tenant (cloudId) unavailable; production records are tenant-bound.');
   const existing = await kvs.get(`record:${id}`);
   const reg = authorizeRegistration(existing, principal, id);
   if (!reg.ok) return refused(reg.error);
-  const record = { id, siteId: String(payload.siteId || 'live-site').slice(0, 100),
+  const depIn = payload.dependencies || {};
+  const dep = Object.fromEntries(['restoreTarget', 'identityAdmin', 'appsAutomation', 'runbookOwner']
+    .map(k => [k, ['ready', 'blocked', 'unverified'].includes(depIn[k]) ? depIn[k] : 'unverified']));
+  const record = { id, siteId: tenantId, environment: 'production',
     ownerAccountId: reg.ownerAccountId,
     authorizedAccountIds: Array.isArray(payload.authorizedAccountIds) ? payload.authorizedAccountIds.slice(0, 20) : [],
     surfaces: CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true })),
     rpoHours: Number(payload.rpoHours) || 24, rtoHours: Number(payload.rtoHours) || 8,
-    connectors: payload.connectors && typeof payload.connectors === 'object' ? payload.connectors : {},
-    dependencies: payload.dependencies || {},
+    // Connector keys from the owner payload are NEVER trusted or stored.
+    connectors: {}, dependencies: dep,
     coverageEvidence: sanitizeEvidence(payload.coverageEvidence),
     drillEvidence: sanitizeEvidence(payload.drillEvidence) };
+  // Validate supplied evidence against admin-enrolled trust before consuming
+  // nonces, so forged payloads cannot burn a legitimate nonce.
+  const trustedConnectors = await loadTrustedConnectors(record);
+  const probe = evaluate(record, { checkedAt: nowIso(), tenantId, trustedConnectors,
+    hmacConnectors: hmacConnectors(),
+    inventory: { status: 'ok', projects: [], spaces: [], tenantId }, graph: { status: 'empty', teams: [], goals: [] } });
+  for (const [kind, ev] of [['coverage', record.coverageEvidence], ['drill', record.drillEvidence]]) {
+    if (payload?.[`${kind}Evidence`] && !ev) return refused(`Invalid ${kind} evidence shape.`);
+    if (ev && !probe.audits.some(a => a.connectorId === ev.connectorId && a.nonce === ev.nonce))
+      return refused(`Invalid ${kind} evidence: ${probe.rules.find(r => r.id === `${kind === 'coverage' ? 'coverage' : 'drill'}_evidence_signed`)?.detail || 'rejected'}`);
+  }
+  const replay = await consumeEvidenceNonces(kvs, record, probe.audits);
+  if (!replay.ok) return refused(replay.reason);
   await kvs.set(`record:${id}`, record);
   const index = (await kvs.get('record-index')) || [];
   if (!index.includes(id)) await kvs.set('record-index', [...index, id]);
-  return { registered: id, ownerAccountId: reg.ownerAccountId };
+  return { registered: id, ownerAccountId: reg.ownerAccountId, tenantId };
 });
 resolver.define('verifyChain', async ({ payload, context }) => {
   const principal = principalOf(context);
@@ -242,7 +320,7 @@ resolver.define('monitor', async ({ context }) => {
   for (const id of index) {
     const record = await kvs.get(`record:${id}`);
     if (!record || !authorizeRecord(record, principal, 'monitor').ok) continue;
-    const ctx = await liveCtx(principal);
+    const ctx = await liveCtx(principal, tenantOf(context));
     const r = await runCheck(record, ctx);
     out.push({ recordId: id, coverage: r.coverage, recovery: r.recovery, overall: r.overall });
   }
