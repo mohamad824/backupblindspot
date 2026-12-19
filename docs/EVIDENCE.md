@@ -408,3 +408,18 @@
   suite 132/132. Committed evidence verdicts unchanged; fresh synthetic
   drill 22:32 WIB ok:true both verifiers (synthetic, not vendor).
   Engine floor in repo pending next deploy; production still v3.11.0.
+
+## Koreksi bukti ekspor/restore 20 Dec 2026 (04:41 WIB, 132/132)
+- Pengujian berbagai data dijalankan ulang 20 Dec 04:41 WIB: drill sintetis
+  v2 (8 proyek, 5 space, 120 issue, 40 page, 10 attachment) verifier Node
+  dan Python `ok:true`; snapshot live-tenant (25 proyek Jira, 12 space
+  Confluence) `ok:false` semantic fail-closed; tes restore-drill +
+  live-tenant-snapshot 18/18 (zip vendor-style, REST-wrapped array, file
+  rusak, zip-slip, vacuous pass, target non-kosong, tamper).
+- Koreksi klaim: itu bukti pipeline drill dan blindspot detection, BUKAN
+  real Atlassian export, clean-site restore, atau restore vendor. Tidak ada
+  akun/ekspor vendor, entitlement org-admin Backup and Restore, atau env
+  operator pada pengecekan; real vendor/Atlassian restore tetap NOT PROVEN.
+  Matriks lima bukti + paket reproducible: docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
+- Devpost BackupBlindspot SUBMITTED 20 Dec 2026 (5/5) dengan installation
+  link signed; klaim restore vendor di submission tetap NOT proven.

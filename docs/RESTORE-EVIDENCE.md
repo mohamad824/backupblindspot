@@ -159,3 +159,11 @@ origin `synthetic`, `productionEvidence:false` — pipeline proof only.
 Production remains v3.11.0; the engine-side floor is in repo pending the
 next operator deploy, the stricter independent verifiers are effective
 immediately for anyone checking evidence.
+
+## Recheck 20 Dec 2026 04:41 WIB
+Various-data rerun: synthetic drill v2 ok:true (Node+Python), live-tenant
+snapshot ok:false fail-closed, restore/snapshot tests 18/18. No vendor
+account/export or org-admin entitlement found; real vendor/Atlassian
+export, clean-site restore, and vendor restore remain NOT PROVEN. Do not
+upgrade any claim until the operator evidence package in
+docs/REAL-EXPORT-RESTORE-BLINDSPOT.md exists.
