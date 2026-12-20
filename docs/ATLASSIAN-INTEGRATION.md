@@ -6,7 +6,7 @@ claims, how it is wired, what was actually observed live, and what is
 `docs/CONNECTORS.md`, `docs/RESTORE-EVIDENCE.md`,
 `docs/EXTERNAL-VALIDATION.md`. App ID (manifest.yml):
 `f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.15.0 /
-development v3.8.0, policy v5, 23 rules, 13 modules, tests 196/196.
+development v3.8.0, policy v5, 23 rules, 13 modules, tests 200/200.
 
 ## Surfaces declared in manifest.yml
 
@@ -74,7 +74,7 @@ connector evidence, never claimed live.
 
 ## Re-verified without a browser (19 Dec 2026 evening)
 
-- `npm test` → **196/196 pass** (engine verdicts, adversarial evidence,
+- `npm test` → **200/200 pass** (engine verdicts, adversarial evidence,
   receipt concurrency/fork/orphan, nonce anti-replay, Rovo principal,
   semantic validator, attestation key binding, drift alert kinds,
   dependency-graph scope reconciliation, live-tenant snapshot).
@@ -122,8 +122,15 @@ connector evidence, never claimed live.
   alerts with severity (verdict-downgrade / evidence-expired critical,
   new-critical-failure / scope-drift high, evidence-expiring ≤7d
   warning), per-kind dedupe, on demand and daily via
-  `scheduledTrigger`. **First scheduled execution not yet observed** —
-  trigger deployment is not observation of an execution.
+  `scheduledTrigger`. **First scheduled execution not yet observed**
+  (re-checked 20 Dec 2026: `forge logs -e production -f drift-monitor-fn`
+  returned `NOT_LOGGED_IN` from this environment — no Forge credentials
+  are kept here; Forge has no CLI invoke for scheduled triggers) —
+  trigger deployment is not observation of an execution. Repo-only
+  observability fixes from that audit (structured per-run `console.log`,
+  settable `alertProjectKey`, per-record error isolation,
+  `timeoutSeconds: 300`) are not yet deployed; production v3.15.0
+  remains the deployed version.
 - **Signed dependency graph + reconciliation**: typed nodes, requires
   edges, blocked/unverified propagation, cycle detection, topological
   recovery order, declared scope reconciled exactly against live

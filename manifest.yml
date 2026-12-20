@@ -298,7 +298,12 @@ modules:
       interval: day
   function:
     - { key: resolver, handler: index.handler }
-    - { key: drift-monitor-fn, handler: index.scheduledDriftMonitor }
+    - key: drift-monitor-fn
+      handler: index.scheduledDriftMonitor
+      # Per record: inventory + Teamwork Graph + candidate scan. The 55s
+      # default can cut a multi-record tenant off mid-run (no retry), so
+      # the scheduled function gets a longer ceiling (max 900s).
+      timeoutSeconds: 300
     - { key: check-coverage-fn, handler: index.checkBackupCoverage }
     - { key: explain-fn, handler: index.explainBlindspot }
     - { key: list-uncovered-fn, handler: index.listUncoveredSurfaces }

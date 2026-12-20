@@ -103,9 +103,9 @@ fail-closed behaviour).
    npm ci && npm test && npm run check:docs
    ```
 
-   Expected: `npm test` reports 196/196 passing; `npm run check:docs`
+   Expected: `npm test` reports 200/200 passing; `npm run check:docs`
    prints `{"ok": true, "problems": [], "version": "3.15.0",
-   "testClaim": "196", "screenshots": 3}` (pretty-printed).
+   "testClaim": "200", "screenshots": 3}` (pretty-printed).
 
 2. Verify the committed drill evidence with two independent implementations
    — `connector/verify-evidence.mjs` (Node) and
@@ -268,8 +268,24 @@ new-critical-failure (high), scope-drift (high), evidence-expiring ≤7d
 `index.scheduledDriftMonitor`; deployed production v3.4.0, minor version,
 no new scopes).
 
-**First scheduled execution: NOT yet observed as of 19 Dec 2026, and not
+**First scheduled execution: NOT yet observed as of 20 Dec 2026, and not
 claimed.** Deployment of the trigger is not observation of an execution.
+Re-check 20 Dec 2026: `forge logs -e production -f drift-monitor-fn
+--since 3d` returned `NOT_LOGGED_IN` (no Forge credentials are kept in
+this environment), and the Forge CLI has no invoke command for scheduled
+triggers — manual invocation would need a temporary webtrigger module,
+and a webtrigger invocation must never be reported as a scheduled
+execution. Per Atlassian's scheduled-trigger docs a trigger starts
+shortly after deployment (~5 minutes) and then runs on its interval, so
+an artefact may already exist in the installed site's logs/KVS; until it
+is read, it is unobserved and unclaimed. The 20 Dec audit also fixed, in
+the repo only (not yet deployed; production v3.15.0 unchanged): the
+handler emitted no `console.log` (return values are ignored by the
+platform), `alertProjectKey` could not be set by any resolver (scheduled
+alerts could only pend in KVS), one failing record aborted the whole
+run (scheduled invocations are not retried), and the function had the
+55s default timeout. After the next deploy, each scheduled run emits one
+`BackupBlindspot scheduled-drift-monitor {...}` log line.
 An execution counts as observed only with a timestamped artefact: a Forge
 log invocation of `drift-monitor-fn`, a scheduled-provenance receipt /
 usage-metric day (SCHEDULED-PRODUCTION), or the deduplicated Jira alert

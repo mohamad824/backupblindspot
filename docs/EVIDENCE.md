@@ -591,3 +591,35 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   fail-closed), receipt Python ok:true RECOVERY NOT PROVEN, tenant_info
   mzul7734 HTTP 200 cloudId cocok. Pure empty-tenant restore tetap
   NOT PROVEN.
+
+## Scheduled trigger audit (20 Dec 2026)
+
+- Wiring verified in repo: `scheduledTrigger` key
+  `evidence-drift-monitor`, `interval: day`, function `drift-monitor-fn`,
+  handler `index.scheduledDriftMonitor` (deployed production v3.4.0
+  19 Dec 2026; current production v3.15.0). Handler runs asApp, no user
+  principal, production records only (demo skipped), tenant-filtered,
+  receipt + SCHEDULED-PRODUCTION usage day per record, per-kind dedupe.
+- Execution evidence attempt: `forge logs -e production -f
+  drift-monitor-fn --since 3d` → `NOT_LOGGED_IN` (no Forge credentials
+  kept in this environment; `FORGE_EMAIL`/`FORGE_API_TOKEN` unset). The
+  Forge CLI has no invoke command for scheduled triggers; a temporary
+  webtrigger could invoke the function manually but that is NOT a
+  scheduled execution and was not done. **First scheduled execution
+  remains NOT observed / NOT claimed** (artefact may exist in the
+  installed site's logs/KVS; unread = unclaimed).
+- Gaps fixed in repo, **not yet deployed** (production v3.15.0
+  unchanged, no version bump until deploy): structured per-run
+  `console.log` summary (handler return values are ignored by the
+  platform and it previously logged nothing), `alertProjectKey` settable
+  via `registerRecord` + preserved on the live record (previously
+  unsettable, so scheduled Jira alerts could only pend in KVS),
+  per-record error isolation (one failing record aborted the run;
+  scheduled invocations are not retried), `timeoutSeconds: 300` on
+  `drift-monitor-fn` (55s default vs per-record inventory/graph/candidate
+  scan). New `test/scheduled-trigger.test.js` (wiring/context/provenance/
+  key shape; local proof only, not a live execution). Tests 200/200.
+- To close: with Forge login, run `forge logs -e production -f
+  drift-monitor-fn --since 3d` and/or read usage metrics in the UI for a
+  SCHEDULED-PRODUCTION day; then `forge deploy -e production` for the
+  observability fixes and re-check logs after the next daily run.

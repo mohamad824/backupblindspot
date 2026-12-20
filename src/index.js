@@ -79,6 +79,12 @@ export function sanitizeEvidence(ev) {
       value: String(ev.signature.value || '').slice(0, 512) } };
 }
 export const DEFAULT_RECORD_ID = 'BB-LIVE-CHECK';
+// Jira project key that receives scheduled drift-alert issues. Without a
+// settable alertProjectKey the scheduled monitor can only record pending
+// alerts in KVS, so no alert artefact can ever appear. Strict shape only;
+// anything else becomes null (pending-alert path), never an injection.
+export const validAlertProjectKey = key =>
+  typeof key === 'string' && /^[A-Z][A-Z0-9_]{1,9}$/.test(key) ? key : null;
 export const isDefaultCheck = payload => !payload?.recordId && !payload?.issueKey;
 // The default live-site record Rovo/MCP check when no recordId/issueKey is
 // given: registered/refreshed for the calling principal, evidence absent
@@ -99,7 +105,9 @@ async function ensureLiveRecord(principal, tenantId) {
     authorizedAccountIds: existing?.authorizedAccountIds || [],
     surfaces: CRITICAL_SURFACES.map(key => ({ key, label: key, critical: true })),
     rpoHours: 24, rtoHours: 8, connectors: {},
-    dependencies: existing?.dependencies || {}, coverageEvidence: existing?.coverageEvidence || null,
+    dependencies: existing?.dependencies || {},
+    alertProjectKey: validAlertProjectKey(existing?.alertProjectKey),
+    coverageEvidence: existing?.coverageEvidence || null,
     drillEvidence: existing?.drillEvidence || null, dependencyEvidence: existing?.dependencyEvidence || null };
   await kvs.set(`record:${id}`, record);
   const index = (await kvs.get('record-index')) || [];
@@ -379,6 +387,7 @@ resolver.define('registerRecord', async ({ payload, context }) => {
     rpoHours: Number(payload.rpoHours) || 24, rtoHours: Number(payload.rtoHours) || 8,
     // Connector keys from the owner payload are NEVER trusted or stored.
     connectors: {}, dependencies: dep,
+    alertProjectKey: validAlertProjectKey(payload.alertProjectKey),
     coverageEvidence: sanitizeEvidence(payload.coverageEvidence),
     drillEvidence: sanitizeEvidence(payload.drillEvidence),
     dependencyEvidence: sanitizeEvidence(payload.dependencyEvidence) };
@@ -431,6 +440,10 @@ async function monitorRecords({ principal, tenantId, projectKey, scheduled }) {
       if (record.demo || record.environment === 'demo') continue;
       if (tenantId && record.siteId !== tenantId && record.siteId !== 'unbound-live-site') continue;
     } else if (!authorizeRecord(record, principal, 'monitor', tenantId).ok) continue;
+    // Per-record isolation: one failing record (KVS/API error) must not
+    // abort the whole run — scheduled invocations are never retried, so
+    // an abort would silently skip every remaining record that day.
+    try {
     const chain = await loadChain(id);
     const prev = chain.length ? chain[chain.length - 1] : null;
     const ctx = scheduled ? await scheduledCtx(record, tenantId)
@@ -480,6 +493,9 @@ async function monitorRecords({ principal, tenantId, projectKey, scheduled }) {
     }
     out.push({ recordId: id, coverage: r.coverage, recovery: r.recovery,
       overall: r.overall, drift, alert });
+    } catch (e) {
+      out.push({ recordId: id, error: String(e?.message || e).slice(0, 300) });
+    }
   }
   return out;
 }
@@ -490,13 +506,30 @@ resolver.define('monitor', async ({ payload, context }) => {
     note: 'Evidence Drift Monitor also runs daily via Forge scheduledTrigger (same transition logic); on-demand run shown here.' };
 });
 // Forge scheduledTrigger handler (daily): rechecks this tenant's production
-// records as the app, detects downgrades, deduplicated alerts.
+// records as the app, detects downgrades, deduplicated alerts. The return
+// value is ignored by the platform, so each run emits one structured
+// console.log line: that log line (forge logs -f drift-monitor-fn), the
+// SCHEDULED-PRODUCTION receipt/usage day, or the alert issue are the
+// artefacts that count as an observed scheduled execution. Counts and
+// verdicts only — no cloudId, no evidence, no secrets in logs.
 export async function scheduledDriftMonitor(event, context) {
   const tenantId = tenantOf(context);
-  const monitored = await monitorRecords({ principal: null, tenantId,
-    projectKey: null, scheduled: true });
-  return { monitored: monitored.length,
-    alerts: monitored.filter(m => m.alert && m.alert.status !== 'none').length };
+  try {
+    const monitored = await monitorRecords({ principal: null, tenantId,
+      projectKey: null, scheduled: true });
+    const summary = { monitored: monitored.length,
+      alerts: monitored.filter(m => m.alert && m.alert.status !== 'none').length,
+      errors: monitored.filter(m => m.error).length,
+      records: monitored.map(m => m.error
+        ? { recordId: m.recordId, error: m.error }
+        : { recordId: m.recordId, coverage: m.coverage, recovery: m.recovery,
+            alert: m.alert?.status || 'none' }) };
+    console.log(`BackupBlindspot scheduled-drift-monitor ${JSON.stringify(summary)}`);
+    return summary;
+  } catch (e) {
+    console.log(`BackupBlindspot scheduled-drift-monitor ERROR ${String(e?.message || e).slice(0, 300)}`);
+    throw e;
+  }
 }
 resolver.define('usageMetrics', async ({ context }) => {
   if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
