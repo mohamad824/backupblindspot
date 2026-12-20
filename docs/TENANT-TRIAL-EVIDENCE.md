@@ -8,8 +8,8 @@ honest boundary. Deployed production v3.15.0, tests 196/196 (re-run 20 Dec 2026,
 see "Fresh re-verification" below).
 
 **The boundary in one paragraph:** real Atlassian export, real Data-transfer
-restore into a non-empty site, real vendor restore of two Jira issues
-(Rewind KAN-7 + KAN-8), real export files restored into a verified-empty
+restore into a non-empty site, real vendor restore of one deleted Jira issue (KAN-7→KAN-8)
+(Rewind KAN-7 → KAN-8), real export files restored into a verified-empty
 isolated target, and installation into a brand-new site
 (mzul7734.atlassian.net) are **PROVEN** exactly as scoped below. A restore
 into a **pure empty Atlassian tenant** is **NOT PROVEN** — the brand-new
@@ -62,8 +62,9 @@ Seed data created to make omissions detectable (markers in summaries):
   To Do, comment JULIET-0502 (HOTEL-0502); Task SVS2-4 Low Done
   (INDIA-0502); Confluence matrix/table (KILO-0502) and checklist/action
   item (LIMA-0502).
-- **KAN-7 / KAN-8** — Jira issues restored through the Rewind vendor
-  (section 3), verified present after restore.
+- **KAN-7 → KAN-8** — one Jira issue backed up, permanently deleted, then
+  restored through the Rewind vendor as KAN-8 (section 3), verified present;
+  key not preserved, Created reset.
 
 All assignees were Unassigned and a single operator account was used, so
 other-user identity mapping is unproven (named blindspot, not hidden).
@@ -74,7 +75,7 @@ other-user identity mapping is unproven (named blindspot, not hidden).
 |---|---|---|---|
 | Real Atlassian export (20 Dec 2026, freshmandate) | Jira SRT2 CSV all-fields, Confluence SRT2 HTML zip (export 100%), Jira SVS2 CSV, Confluence SVS2 zip | Real export files exist | That export files are restorable backups (they are not) |
 | Data-transfer restore (20 Dec 2026 04:45–05:29 WIB, freshmandate → one-atlas-h3p9x) | 4 plans Complete: Confluence SRT2 `8b7a1696-ccc0-474d-ba2e-a88700f801a6`, Jira SRT2 `901a931e-a616-4c96-baaf-a3a71bbb4648`, Confluence SVS2 `2966de3c-592b-448e-bbb4-637b284def91`, Jira SVS2 `00a5037f-7340-4e7f-a44c-5799fc6bdb79`. Independent target check: JQL `project IN (SRT2,SVS2)` = 7 of 7; spaces SRT2/SVS2 browsable; evidence manifest page SVS2/5668865 on target | Real restore of 7 Jira issues + 2 Confluence spaces into a live site; Epic parent, sprint, label, due date, status, comment, table, action item preserved | Pure clean-site restore (target already held other projects/spaces; only seed keys were absent); export-file import (mechanism was copy plans, not the files). Plans expire after 14 days |
-| Vendor restore via Rewind (20 Dec 2026) | KAN-7 + KAN-8 restored through the vendor, verified present | Real vendor restore path for those two Jira issues | Full-tenant recovery, Confluence vendor restore, app/automation/permission/IdP recovery, clean-site restore |
+| Vendor restore via Rewind (20 Dec 2026) | Deleted KAN-7 restored through the vendor as KAN-8, verified present; key not preserved, Created reset | Real vendor restore path for that one Jira issue | Full-tenant recovery, Confluence vendor restore, app/automation/permission/IdP recovery, clean-site restore |
 | Real export files → verified-empty isolated target (20 Dec 2026) | Converted bundle restored: 2 projects, 2 spaces, 7 issues, 12 pages, 1 attachment (10.873 bytes, SHA-256 verified), counts/rehash/manifest matched, 12/12 seed markers present; signed receipt in `docs/empty-tenant-drill/` | The file-to-empty-target chain over real artifacts, with fail-closed semantic verdict `RESTORED-TO-ISOLATED-EMPTY / RECOVERY NOT PROVEN`, `productionEvidence:false` | Anything about an Atlassian tenant — the target was an isolated directory |
 | Brand-new site install (20 Dec 2026, mzul7734) | Jira + Confluence install complete | Fresh clean-site installation | Empty-tenant restore (site seeded, no restore executed) |
 | Atlassian Backup and Restore execution | **Never run** | — | Forge has no Backup Management API; documented limits are first-class blindspots (backups expire after 30 days, restore target must be empty, same org/region, Marketplace app data not backed up) |
@@ -129,13 +130,13 @@ IDENTICAL / CHANGED / MISSING / UNVERIFIED with field-level diffs
 created-reset, field-lost). The weighted Recovery Completeness Score can
 never reach 100 while any component is changed, missing or unverified.
 The recorded-real fixture (composite of the documented 20 Dec 2026
-blindspots — not a live run, not new evidence) scores **27/100, RECOVERY
+blindspots — not a live run, not new evidence) scores **25/100, RECOVERY
 NOT PROVEN**: data CHANGED (SVS2-4 priority migrated + resolution
 Unresolved, page 851971 → 5439504), five components UNVERIFIED.
 Recovery Remediation derives the exact evidence needed per component and
-PROJECTED — NOT PROVEN what-if scores (ladder 27 → 47 → 62 → 77 → 87 →
-97 → 100 conditional on evidence plus a re-diff showing identity);
-projections never change the actual 27/100 verdict and cannot be passed
+PROJECTED — NOT PROVEN what-if scores (ladder 25 → 45 → 60 → 75 → 85 →
+95 → 100 conditional on evidence plus a re-diff showing identity);
+projections never change the actual 25/100 verdict and cannot be passed
 as a diff, summary or certificate. The diff is bound into a hash-chained,
 Ed25519-signed Recovery Evidence Certificate verified independently by
 `connector/verify-recovery-certificate.mjs` and `.py` (score re-derived,
@@ -207,7 +208,7 @@ recorded here so judges can check it.
 | Empty-tenant drill evidence (real files), both verifiers | `ok:false` semantic | Registries absent from export files; RECOVERY NOT PROVEN |
 | Empty-tenant receipt, Python receipt verifier | `ok:true`, verdict `RESTORED-TO-ISOLATED-EMPTY / RECOVERY NOT PROVEN`, `semanticOk:false`, 12 markers | Receipt authentic; recovery explicitly not proven |
 | Tamper self-tests on the isolated drill | 5/5 detected (byte flip, deleted record, corrupted attachment, erased marker, clean-site relabel refused) | Evidence is tamper-evident |
-| Recorded-real Semantic Recovery Diff | 27/100, RECOVERY NOT PROVEN | Green restore, incomplete recovery — the product claim |
+| Recorded-real Semantic Recovery Diff | 25/100, RECOVERY NOT PROVEN | Green restore, incomplete recovery — the product claim |
 | Blindspot demo case vs ready control | COVERED / BLOCKED 19/23 vs RECOVERABLE 23/23 | Dependency evidence decides, not backup status |
 | Empty-pre-state gate on mzul7734.atlassian.net | Would REJECT (seeded KAN-1/KAN-2 + draft); nothing signed | Brand-new ≠ empty |
 | MCP endpoint without auth | HTTP 401 `invalid_token` | OAuth-protected; authenticated `tools/list` = exactly 4 tools proven separately |
@@ -225,7 +226,7 @@ node connector/verify-evidence.mjs docs/drill-evidence-v2/drill-evidence.json "$
 python3 connector/verify-evidence.py docs/drill-evidence-v2/drill-evidence.json "$(cat docs/drill-evidence-v2/connector-public-key.txt)"
 node connector/verify-evidence.mjs docs/empty-tenant-drill/drill-evidence.json "$(cat docs/empty-tenant-drill/connector-public-key.txt)"   # ok:false, fail-closed
 python3 connector/verify-empty-tenant.py docs/empty-tenant-drill/receipt.json "$(cat docs/empty-tenant-drill/connector-public-key.txt)"  # ok:true, RECOVERY NOT PROVEN
-node connector/semantic-recovery-diff.mjs --recorded-real        # 27/100 fixture
+node connector/semantic-recovery-diff.mjs --recorded-real        # 25/100 fixture
 node connector/recovery-remediation.mjs --recorded-real          # PROJECTED — NOT PROVEN roadmap
 curl https://mzul7734.atlassian.net/_edge/tenant_info            # cloudId of the brand-new site
 ```

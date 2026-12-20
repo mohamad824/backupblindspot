@@ -1,7 +1,7 @@
 # Recovery Remediation / What-If Engine (20 Dec 2026)
 
-**The honest answer to a 27/100 score is not a better score — it is a
-roadmap.** The recorded-real Semantic Recovery Diff scores **27/100,
+**The honest answer to a 25/100 score is not a better score — it is a
+roadmap.** The recorded-real Semantic Recovery Diff scores **25/100,
 RECOVERY NOT PROVEN** because five registries were never carried by the
 export (UNVERIFIED) and data changed. That score is honest and this
 engine does not raise it. Instead `src/core/recovery-remediation.js`
@@ -19,7 +19,7 @@ Pure clean/empty Atlassian tenant restore remains **NOT PROVEN**. A
 projection is not evidence, never changes the actual score or verdict,
 and is never embedded in a Recovery Evidence Certificate.
 
-## Recorded-real fixture roadmap (actual 27/100, 73 points at stake)
+## Recorded-real fixture roadmap (actual 25/100, 75 points at stake)
 
 Priority = points at stake weighted by known-loss severity (MISSING
 ×1.5, CHANGED ×1.25, UNVERIFIED ×1), then points, then criticality
@@ -27,16 +27,16 @@ Priority = points at stake weighted by known-loss severity (MISSING
 
 | # | Component | Actual | At stake | Projected if only this resolved |
 |---|-----------|--------|----------|---------------------------------|
-| 1 | permission | UNVERIFIED | 20 | 47/100 PROJECTED — NOT PROVEN |
-| 2 | workflow | UNVERIFIED | 15 | 42/100 PROJECTED — NOT PROVEN |
-| 3 | configuration | UNVERIFIED | 15 | 42/100 PROJECTED — NOT PROVEN |
-| 4 | user | UNVERIFIED | 10 | 37/100 PROJECTED — NOT PROVEN |
-| 5 | dependency | UNVERIFIED | 10 | 37/100 PROJECTED — NOT PROVEN |
-| 6 | data | CHANGED (27 earned) | 3 | 30/100 PROJECTED — NOT PROVEN |
+| 1 | permission | UNVERIFIED | 20 | 45/100 PROJECTED — NOT PROVEN |
+| 2 | workflow | UNVERIFIED | 15 | 40/100 PROJECTED — NOT PROVEN |
+| 3 | configuration | UNVERIFIED | 15 | 40/100 PROJECTED — NOT PROVEN |
+| 4 | user | UNVERIFIED | 10 | 35/100 PROJECTED — NOT PROVEN |
+| 5 | dependency | UNVERIFIED | 10 | 35/100 PROJECTED — NOT PROVEN |
+| 6 | data | CHANGED (25 earned) | 5 | 30/100 PROJECTED — NOT PROVEN |
 
 Cumulative ladder in priority order (all PROJECTED — NOT PROVEN):
-27 → 47 (permission) → 62 (workflow) → 77 (configuration) → 87 (user)
-→ 97 (dependency) → 100 (data). Data ranks last by points because 8/10
+25 → 45 (permission) → 60 (workflow) → 75 (configuration) → 85 (user)
+→ 95 (dependency) → 100 (data). Data ranks last by points because 6/9
 items are identical and changed items earn half credit; it is still
 flagged as the one **known defect** (`knownDefects: [data]`).
 
@@ -110,7 +110,7 @@ registries present) require fixing item identity first.
 ## What this does NOT prove
 
 - Anything about actual recovery beyond the diff's actual score/verdict
-  (fixture: 27/100, RECOVERY NOT PROVEN).
+  (fixture: 25/100, RECOVERY NOT PROVEN).
 - That the named evidence, once obtained, will show identity.
 - Pure clean/empty Atlassian tenant restore (still NOT PROVEN).
 - Other-organization validation.

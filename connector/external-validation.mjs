@@ -266,11 +266,11 @@ export function runChecks({ root, now = Date.now(), noPython = false,
     const diff = semanticRecoveryDiff(source, restored);
     const byComp = Object.fromEntries(diff.components.map(c => [c.component, c.status]));
     const unverified = diff.components.filter(c => c.status === 'UNVERIFIED').length;
-    const fixtureOk = diff.score === 27 && diff.complete === false &&
+    const fixtureOk = diff.score === 25 && diff.complete === false &&
       byComp.data === 'CHANGED' && unverified === 5 &&
       /NOT PROVEN/.test(diff.verdict || '');
     add('recorded-real-diff-fixture', 'Recorded-real Semantic Recovery Diff fixture',
-      'score 27/100, data CHANGED, 5 components UNVERIFIED, verdict RECOVERY NOT PROVEN',
+      'score 25/100, data CHANGED, 5 components UNVERIFIED, verdict RECOVERY NOT PROVEN',
       fixtureOk ? 'pass' : 'fail',
       `score ${diff.score}/100, components ${JSON.stringify(byComp)}, verdict ${diff.verdict}; ${RECORDED_REAL_LABEL}`,
       { verifier: 'src/core/semantic-recovery-diff.js + recovery-diff-fixture.js' });
@@ -285,8 +285,8 @@ export function runChecks({ root, now = Date.now(), noPython = false,
     const certNode = verifyCertificate(cert, publicKeyB64, null, now);
     add('recovery-certificate-node',
       'Recovery Evidence Certificate (fixture), Node verifier',
-      'ok:true, score 27, productionEvidence=false',
-      certNode.ok && certNode.score === 27 && certNode.productionEvidence === false
+      'ok:true, score 25, productionEvidence=false',
+      certNode.ok && certNode.score === 25 && certNode.productionEvidence === false
         ? 'pass' : 'fail',
       certNode.ok ? `certificateHash ${certNode.certificateHash}`
         : `rejected: ${certNode.reason}`,

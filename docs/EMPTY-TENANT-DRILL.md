@@ -15,8 +15,8 @@ Before this drill, the proven chain had a hole in the middle:
 - A real Data-transfer restore into one-atlas-h3p9x.atlassian.net was
   proven — but that target was **not empty**, and the restore mechanism
   was Atlassian copy plans, **not the export files**.
-- A real vendor restore was proven via Rewind (KAN-7 + KAN-8) — two Jira
-  issues, not a tenant, not Confluence, not a clean site.
+- A real vendor restore was proven via Rewind (KAN-7 → KAN-8) — one deleted Jira issue restored under a new key
+  (key not preserved, Created reset), not a tenant, not Confluence, not a clean site.
 - Synthetic bundles restored into empty local targets with semantic
   validation passing — pipeline proof, not real data.
 
@@ -251,5 +251,5 @@ this repo or by an agent without the owner's Atlassian account:
 > Atlassian tenant restore remains NOT PROVEN — it requires a brand-new
 > site/org-admin restore by the account owner; the exact operator
 > runbook is in docs/EMPTY-TENANT-DRILL.md. Real vendor restore is proven
-> separately via Rewind (KAN-7 + KAN-8); full-tenant and Confluence
+> separately via Rewind (KAN-7 → KAN-8); full-tenant and Confluence
 > vendor recovery are not claimed.

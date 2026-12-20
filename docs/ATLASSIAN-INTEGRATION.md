@@ -153,9 +153,10 @@ connector evidence, never claimed live.
 
 ## Vendor restore proven (scoped) + honestly NOT proven
 
-- **Real vendor/Atlassian restore — vendor PROVEN 20 Dec 2026 via Rewind**: Jira KAN-7 and
-  KAN-8 restored through the vendor and verified present. Blindspot
-  scope: two-issue vendor restore does not prove full-tenant recovery,
+- **Real vendor/Atlassian restore — vendor PROVEN 20 Dec 2026 via Rewind**: the permanently deleted Jira issue KAN-7 was restored through the
+  vendor as KAN-8 and verified present (summary/status/priority/reporter
+  preserved; key not preserved, Created reset). Blindspot scope:
+  one-issue vendor restore does not prove full-tenant recovery,
   Confluence restore, pure clean-site restore, or app/automation/
   permission/IdP dependencies (docs/REAL-EXPORT-RESTORE-BLINDSPOT.md).
   Atlassian Backup and Restore execution itself remains not run; Forge
@@ -186,7 +187,7 @@ unchanged scope fingerprint yields RECOVERABLE (proof 5/5).
   semantic field diffs, weighted Recovery Completeness Score never 100
   over changed/missing/unverified, hash-chained signed Recovery Evidence
   Certificate with independent Node+Python verifiers. UI panel over the
-  recorded-real fixture (score 27/100, RECOVERY NOT PROVEN); engine gate
+  recorded-real fixture (score 25/100, RECOVERY NOT PROVEN); engine gate
   over diff summaries in signed drill evidence; drill harness embedding.
   Pure clean/empty Atlassian tenant restore remains NOT PROVEN.
   Detail: docs/SEMANTIC-RECOVERY-DIFF.md.

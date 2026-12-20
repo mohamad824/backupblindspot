@@ -93,25 +93,26 @@ refused by the builder itself.
 
 `src/core/recovery-diff-fixture.js` is a **composite fixture of documented 20 Dec 2026 blindspots — not a live run
 and not new evidence**:
-KAN-7/KAN-8 verified present after Rewind vendor restore (presence only),
+KAN-7 deleted and restored as KAN-8 via Rewind (identity remapped,
+Created reset),
 SRT2/SVS2 issues verified 7/7 after Data transfer (presence only), SVS2-4
 priority Low → Low (migrated) with Done/Resolution Unresolved (source
 resolution value was not recorded, encoded absent-before/Unresolved-after
 and flagged for adjudication), checklist page 851971 → 5439504, and
 configuration/permission/workflow/user/dependency UNVERIFIED. Result:
 data CHANGED, five components UNVERIFIED, **Recovery Completeness Score
-27/100, verdict RECOVERY NOT PROVEN** — exactly the point: the restore was
+25/100, verdict RECOVERY NOT PROVEN** — exactly the point: the restore was
 green, recovery completeness was not.
 
 ## Recovery Remediation / What-If (PROJECTED — NOT PROVEN)
 
-A 27/100 score is honest; the remediation engine
+A 25/100 score is honest; the remediation engine
 (`src/core/recovery-remediation.js`, detail docs/RECOVERY-REMEDIATION.md)
 does not raise it. From any diff it derives per component the exact
-evidence needed to reach IDENTICAL, points at stake (fixture: 73),
+evidence needed to reach IDENTICAL, points at stake (fixture: 75),
 priority order (permission > workflow > configuration > user >
 dependency > data) and PROJECTED — NOT PROVEN what-if scores (ladder
-27 → 47 → 62 → 77 → 87 → 97 → 100 if evidence is obtained AND a re-diff
+25 → 45 → 60 → 75 → 85 → 95 → 100 if evidence is obtained AND a re-diff
 shows identity). Projections never change the actual score/verdict, are
 rejected by `diffSummaryOk` as summaries, are never embedded in the
 certificate, and are hash-bound to the diff (`remediationPlanOk`

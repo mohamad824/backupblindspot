@@ -168,9 +168,10 @@ export, clean-site restore, and vendor restore remain NOT PROVEN. Do not
 upgrade any claim until the operator evidence package in
 docs/REAL-EXPORT-RESTORE-BLINDSPOT.md exists.
 
-## Update 20 Dec 2026 — vendor restore proven (Rewind, KAN-7 + KAN-8)
-Real vendor restore executed via Rewind; KAN-7 and KAN-8 restored and
-verified. This supersedes the "no vendor account / vendor restore NOT
+## Update 20 Dec 2026 — vendor restore proven (Rewind, KAN-7 → KAN-8)
+Real vendor restore executed via Rewind; the permanently deleted KAN-7 was restored as KAN-8 and verified
+(summary/status/priority/reporter preserved; key not preserved, Created
+reset). This supersedes the "no vendor account / vendor restore NOT
 PROVEN" access notes above. Blindspot scope unchanged: full-tenant,
 Confluence, pure clean-site, and app/automation/permission/IdP recovery
 remain NOT PROVEN; operator runbook above still applies for those.
@@ -200,6 +201,6 @@ targets can never be labelled clean-site proven. Tests 200/200.
 Semantic Recovery Diff (20 Dec 2026) now also diffs source vs restored
 bundle in the drill harness and embeds the summary + signed Recovery
 Evidence Certificate in new empty-target receipts (score never 100 over
-unverified/missing/changed; recorded-real fixture 27/100 RECOVERY NOT
+unverified/missing/changed; recorded-real fixture 25/100 RECOVERY NOT
 PROVEN; docs/SEMANTIC-RECOVERY-DIFF.md). Pure clean/empty Atlassian tenant
 restore remains NOT PROVEN.

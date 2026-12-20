@@ -86,12 +86,12 @@ export function checkConsistency(root = process.cwd()) {
   if (!/restore-succeeds-dependency-missing[\s\S]{0,400}DEMO-SCENARIO/.test(readme) ||
       !/not a vendor\/Atlassian restore/i.test(readme))
     problems.push('README blindspot case lost its DEMO-SCENARIO / not-vendor label');
-  // Vendor restore honesty boundary (Rewind KAN-7/KAN-8, scoped) must stay explicit
+  // Vendor restore honesty boundary (Rewind KAN-7→KAN-8, scoped) must stay explicit
   // in UI + restore-evidence doc, with the operator runbook reachable.
   const restoreEvidence = read('docs/RESTORE-EVIDENCE.md');
   const externalValidation = read('docs/EXTERNAL-VALIDATION.md');
-  if (!/vendor restore: PROVEN 20 Dec 2026 via Rewind \(KAN-7 \+ KAN-8/.test(frontend))
-    problems.push('frontend lost explicit Rewind KAN-7/KAN-8 vendor restore statement');
+  if (!/vendor restore: PROVEN 20 Dec 2026 via Rewind \(deleted KAN-7/.test(frontend))
+    problems.push('frontend lost explicit Rewind KAN-7→KAN-8 vendor restore statement');
   if (!restoreEvidence.includes(`production v${pkg.version}`) ||
       !/NOT PROVEN|not proven/i.test(restoreEvidence) ||
       !/operator runbook/i.test(restoreEvidence))
@@ -111,19 +111,19 @@ export function checkConsistency(root = process.cwd()) {
         'NOT PROVEN'])
       if (!text.includes(claim))
         problems.push(`${name} missing semantic-recovery-diff claim: ${claim}`);
-  if (!readme.includes('score 27/100') || !diffDoc.includes('27/100') ||
+  if (!readme.includes('score 25/100') || !diffDoc.includes('25/100') ||
       !/recorded-real/i.test(readme) || !/not a live run/i.test(diffDoc))
     problems.push('recorded-real fixture label/score missing or relabelled');
   if (!frontend.includes('Semantic Recovery Diff'))
     problems.push('frontend lost Semantic Recovery Diff panel');
   // Recovery Remediation projections must stay labelled PROJECTED — NOT
-  // PROVEN with the actual 27/100 verdict restated, everywhere they appear.
+  // PROVEN with the actual 25/100 verdict restated, everywhere they appear.
   const remediationDoc = read('docs/RECOVERY-REMEDIATION.md');
   for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
       ['SEMANTIC-RECOVERY-DIFF', diffDoc],
       ['RECOVERY-REMEDIATION', remediationDoc]])
     for (const claim of ['Recovery Remediation', 'PROJECTED — NOT PROVEN',
-        '27/100', 'RECOVERY NOT PROVEN'])
+        '25/100', 'RECOVERY NOT PROVEN'])
       if (!text.includes(claim))
         problems.push(`${name} missing remediation honesty claim: ${claim}`);
   if (!frontend.includes('PROJECTED — NOT PROVEN') ||
@@ -160,8 +160,8 @@ export function checkConsistency(root = process.cwd()) {
   if (!readme.includes('docs/TENANT-TRIAL-EVIDENCE.md'))
     problems.push('README does not link docs/TENANT-TRIAL-EVIDENCE.md');
   for (const claim of ['mzul7734.atlassian.net',
-      '9c7b759c-f6e8-4e4b-95c9-f3364fb81f3d', 'KAN-1', 'KAN-7 + KAN-8',
-      'SRT2', 'SVS2', 'Semantic Restore Validator', '27/100',
+      '9c7b759c-f6e8-4e4b-95c9-f3364fb81f3d', 'KAN-1', 'KAN-7 → KAN-8',
+      'SRT2', 'SVS2', 'Semantic Restore Validator', '25/100',
       'COVERED / BLOCKED', 'Failed and passed results',
       'Pure clean/empty Atlassian tenant restore',
       'NOT PROVEN', `production v${pkg.version}`])
@@ -169,6 +169,10 @@ export function checkConsistency(root = process.cwd()) {
       problems.push(`TENANT-TRIAL-EVIDENCE missing claim: ${claim}`);
   if (!/brand-new but not empty|brand-new site \+ clean-site install proven; empty-tenant/.test(tenantTrial))
     problems.push('TENANT-TRIAL-EVIDENCE lost brand-new-but-not-empty boundary');
+  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
+      ['TENANT-TRIAL-EVIDENCE', tenantTrial], ['frontend', frontend]])
+    if (/KAN-7 \+ KAN-8|two-issue vendor|two Jira issues/.test(text))
+      problems.push(`${name} regressed to two-issue KAN-7+KAN-8 claim (truth: deleted KAN-7 restored as KAN-8)`);
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

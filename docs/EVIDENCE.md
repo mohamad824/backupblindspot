@@ -462,11 +462,12 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   auto-bump) to include the candidateDependencies resolver. Live candidate scan on the real tenant not yet observed in
   UI; inference proven by test suite + demo scenario.
 
-## Vendor restore proven — Rewind KAN-7 + KAN-8 (20 Dec 2026)
-- Real vendor restore executed via Rewind: Jira KAN-7 and KAN-8 restored
-  and verified present. Supersedes all earlier "vendor restore NOT
+## Vendor restore proven — Rewind KAN-7 → KAN-8 (20 Dec 2026)
+- Real vendor restore executed via Rewind: the permanently deleted Jira issue KAN-7 was restored as KAN-8 and
+  verified present (summary/status/priority/reporter preserved; key not
+  preserved, Created reset). Supersedes all earlier "vendor restore NOT
   PROVEN / no vendor account" notes above (dated history).
-- Blindspot scope: two-issue vendor restore != full-tenant RECOVERABLE.
+- Blindspot scope: one-issue vendor restore != full-tenant RECOVERABLE.
   Confluence restore, pure clean-site, Marketplace app/automation/
   permission/IdP dependencies, other-organization validation: still
   NOT PROVEN. Detail: docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
@@ -502,7 +503,7 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   binding, Rovo/MCP explanation, drill harness + empty-target receipt
   embedding, CLI `connector/semantic-recovery-diff.mjs --recorded-real`.
 - Recorded-real fixture (documented blindspots only, composite, not a live
-  run, not new evidence): score 27/100, RECOVERY NOT PROVEN. Pure
+  run, not new evidence): score 25/100, RECOVERY NOT PROVEN. Pure
   clean/empty Atlassian tenant restore: still NOT PROVEN. Detail:
   docs/SEMANTIC-RECOVERY-DIFF.md. Tests 188/188 (12 new). Deployed
   production v3.15.0 20 Dec 2026, forge lint clean, installations
@@ -513,12 +514,12 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 ## Recovery Remediation / What-If Engine (20 Dec 2026, local, not deployed)
 - `src/core/recovery-remediation.js` derives from a Semantic Recovery
   Diff: exact evidence needed per component to reach IDENTICAL, points
-  at stake (recorded-real fixture 73: permission 20, workflow/
-  configuration 15, user/dependency 10, data 3), priority roadmap
+  at stake (recorded-real fixture 75: permission 20, workflow/
+  configuration 15, user/dependency 10, data 5), priority roadmap
   (permission > workflow > configuration > user > dependency > data),
-  and PROJECTED — NOT PROVEN what-if scores (ladder 27 → 47 → 62 → 77
-  → 87 → 97 → 100 conditional on evidence obtained AND re-diff showing
-  identity). Actual fixture score/verdict unchanged: 27/100, RECOVERY
+  and PROJECTED — NOT PROVEN what-if scores (ladder 25 → 45 → 60 → 75
+  → 85 → 95 → 100 conditional on evidence obtained AND re-diff showing
+  identity). Actual fixture score/verdict unchanged: 25/100, RECOVERY
   NOT PROVEN; pure clean/empty Atlassian tenant restore still NOT
   PROVEN.
 - Anti-laundering: plan has no top-level score/complete/verdict,
@@ -581,9 +582,9 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   instalasi BackupBlindspot terbukti, tetapi site ter-seed KAN-1/KAN-2 +
   draft Confluence sehingga TIDAK kosong dan gate empty-pre-state akan
   REJECT; restore ke site itu belum dieksekusi), data Jira/Confluence
-  SRT2/SVS2 + KAN-7/KAN-8, matriks export/restore (ekspor nyata, Data
+  SRT2/SVS2 + KAN-7→KAN-8, matriks export/restore (ekspor nyata, Data
   transfer 4 plan, vendor Rewind, isolated-empty), semantic validator +
-  Semantic Recovery Diff 27/100, dependency verifier (signed graph,
+  Semantic Recovery Diff 25/100, dependency verifier (signed graph,
   per-class attestation, candidate inference, COVERED / BLOCKED 19/23),
   serta hasil gagal + berhasil berdampingan. Re-verifikasi segar untuk
   catatan itu: tes 196/196, check:docs ok, verifier Node+Python atas
@@ -623,3 +624,32 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   drift-monitor-fn --since 3d` and/or read usage metrics in the UI for a
   SCHEDULED-PRODUCTION day; then `forge deploy -e production` for the
   observability fixes and re-check logs after the next daily run.
+
+## Checklist audit correction + drill rerun (20 Dec 2026 sore)
+- **Correction (supersedes every earlier two-issue KAN wording
+  above):** the Rewind run restored ONE issue — KAN-7 was backed up,
+  permanently deleted, then restored as KAN-8 (summary/marker
+  description/status/priority/reporter preserved; key NOT preserved,
+  Created reset to restore time). Repo docs, UI text, and the
+  recorded-real fixture previously double-counted KAN-7 and KAN-8 as two
+  identical items; the fixture now encodes KAN-7 → KAN-8 as
+  identity-remapped + Created-reset, so the honest fixture score is
+  **25/100** (was 27/100), 75 points at stake, ladder
+  25 → 45 → 60 → 75 → 85 → 95 → 100, verdict unchanged RECOVERY NOT
+  PROVEN. `check:docs` now fails CI if the two-issue claim regresses.
+  Frontend wording fix is repo-only until the next `forge deploy`;
+  production v3.15.0 UI still shows the old wording. Manifest, scopes,
+  app id, and installation link untouched.
+- **Drill rerun 20 Dec 2026:** labelled synthetic export → empty local
+  target: counts before = after (23 files, 8 projects, 5 spaces,
+  120 issues, 40 pages, 10 attachments, 12 users, 6 automation rules,
+  15 app-data records), attachment manifest 10/10, semantic validation
+  ok (8/8 checks pass; checkedCounts 120/40/10/8/8/120/183/183),
+  unsigned local report (no key; engine would verdict UNVERIFIED).
+  Committed evidence re-verified: drill-evidence-v2 `ok:true` in both
+  independent verifiers (Node + Python); empty-tenant-drill and
+  live-tenant-snapshot `ok:false` semantic fail-closed in both.
+  Recorded-real diff CLI: score 25, data CHANGED (6 identical /
+  3 changed / 0 missing), five components UNVERIFIED, RECOVERY NOT
+  PROVEN. Pure empty-tenant restore, first scheduled execution, and
+  other-organization validation remain NOT PROVEN.

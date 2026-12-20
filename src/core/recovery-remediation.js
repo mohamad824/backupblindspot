@@ -6,7 +6,7 @@
 // Honesty contract (the whole point of this module):
 //   - The actual score/verdict are copied verbatim from the diff and are
 //     never changed by a projection. A plan over the recorded-real fixture
-//     still says actual 27/100, RECOVERY NOT PROVEN.
+//     still says actual 25/100, RECOVERY NOT PROVEN.
 //   - Every projected number is labelled PROJECTED — NOT PROVEN, lives in
 //     fields named projected*, and the plan deliberately has no top-level
 //     score/complete/verdict keys, so it cannot be passed off as a diff,

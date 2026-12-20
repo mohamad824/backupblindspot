@@ -120,14 +120,17 @@ test('score: weighted, re-derivable, lying summaries rejected', () => {
   assert.equal(diffSummaryOk(unverifiedCredit).ok, false);
 });
 
-test('recorded-real fixture: documented blindspots, score 27, NOT PROVEN', () => {
+test('recorded-real fixture: documented blindspots, score 25, NOT PROVEN', () => {
   const { diff } = recordedRealDiff();
   assert.match(RECORDED_REAL_LABEL, /recorded-real/);
   assert.match(RECORDED_REAL_LABEL, /not a live run/);
   const c = byComponent(diff);
   assert.equal(c.data.status, 'CHANGED');
-  assert.ok(c.data.identical.includes('KAN-7'));
-  assert.ok(c.data.identical.includes('KAN-8'));
+  assert.ok(!c.data.identical.includes('KAN-7'));
+  const kan = c.data.changed.find(x => x.id === 'KAN-7');
+  assert.equal(kan.restoredId, 'KAN-8');
+  assert.ok(kan.diffs.some(d => d.kind === 'identity-remapped'));
+  assert.ok(kan.diffs.some(d => d.field === 'created'));
   const svs = c.data.changed.find(x => x.id === 'SVS2-4');
   assert.ok(svs.diffs.some(d => d.field === 'priority' &&
     d.before === 'Low' && d.after === 'Low (migrated)' &&
@@ -136,7 +139,7 @@ test('recorded-real fixture: documented blindspots, score 27, NOT PROVEN', () =>
   assert.equal(page.restoredId, '5439504');
   assert.deepEqual(diff.unverifiedComponents,
     ['configuration', 'permission', 'workflow', 'user', 'dependency']);
-  assert.equal(diff.score, 27);
+  assert.equal(diff.score, 25);
   assert.equal(diff.complete, false);
   assert.match(diff.verdict, /RECOVERY NOT PROVEN/);
 });
@@ -169,7 +172,7 @@ test('certificate: hash-chained, signed, independently verifiable (Node+Python)'
     ['connector/verify-recovery-certificate.py', file, publicKey,
      'a'.repeat(64)], { encoding: 'utf8' }));
   assert.equal(py.ok, true);
-  assert.equal(py.score, 27);
+  assert.equal(py.score, 25);
   const node = JSON.parse(execFileSync('node',
     ['connector/verify-recovery-certificate.mjs', file, publicKey,
      'a'.repeat(64)], { encoding: 'utf8' }));
@@ -316,7 +319,7 @@ test('CLI recorded-real emits diff + certificate verifiable independently', () =
     ['connector/semantic-recovery-diff.mjs', '--recorded-real'],
     { encoding: 'utf8' }));
   assert.match(out.label, /recorded-real/);
-  assert.equal(out.diff.score, 27);
+  assert.equal(out.diff.score, 25);
   assert.equal(out.certificate.productionEvidence, false);
   assert.equal(verifyCertificate(out.certificate, out.publicKey).ok, true);
   assert.throws(() => execFileSync('node',

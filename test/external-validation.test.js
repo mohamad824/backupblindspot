@@ -60,7 +60,7 @@ test('pack re-verifies all committed evidence: 18/18, signed, self-declared', ()
     'tamper-drill-v2-python', 'certificate-relabel-rejected'])
     assert.ok(ids.includes(id), `missing check ${id}`);
   const fixture = report.checks.find(c => c.id === 'recorded-real-diff-fixture');
-  assert.match(fixture.detail, /score 27\/100/);
+  assert.match(fixture.detail, /score 25\/100/);
   const verified = verifyExternalValidationReport(report, report.publicKey);
   assert.equal(verified.ok, true, JSON.stringify(verified));
   assert.equal(verified.identity.identityVerified, false);

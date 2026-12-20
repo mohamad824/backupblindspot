@@ -3,7 +3,7 @@
 Status as of 20 Dec 2026: **real Atlassian export and Data-transfer restore
 PROVEN** (freshmandate.atlassian.net → one-atlas-h3p9x.atlassian.net, 7 Jira
 issues, 2 Confluence spaces, see run below). **Real vendor restore PROVEN
-20 Dec 2026 via Rewind (KAN-7 + KAN-8 restored and verified, see vendor
+20 Dec 2026 via Rewind (deleted KAN-7 restored as KAN-8, key/Created not preserved; see vendor
 section below). Pure clean-site restore remains NOT PROVEN**: the
 Data-transfer target already contained other projects/spaces. The
 export-file chain has since been executed into a verified-empty
@@ -133,25 +133,27 @@ restored scope as a `backupblindspot-export/v1` bundle, enroll a connector key,
 run `connector/restore-drill.mjs` with honest origin/operator/organization
 attestation, and require both independent verifiers to print `ok:true` before
 submitting evidence. Real vendor restore is now proven exactly as scoped
-(Rewind, KAN-7 + KAN-8, below); pure clean-site restore and
+(Rewind, KAN-7 → KAN-8, below); pure clean-site restore and
 other-organization validation remain **NOT PROVEN**.
 
-## Vendor restore proven — Rewind, KAN-7 + KAN-8 (20 Dec 2026)
+## Vendor restore proven — Rewind, KAN-7 → KAN-8 (20 Dec 2026)
 
 A real vendor restore was executed with **Rewind** on 20 Dec 2026:
-Jira issues **KAN-7** and **KAN-8** were restored through the vendor and
-verified present after restore. This supersedes every earlier
+One Jira issue was restored through the vendor: **KAN-7** was backed up,
+permanently deleted, then restored and verified present **as KAN-8**
+(summary, marker description, status, priority and reporter preserved;
+the issue key was NOT preserved and Created reset to restore time). This supersedes every earlier
 "real vendor restore NOT PROVEN / no vendor account" note in this repo
 (those notes remain as dated history of the state before this run).
 
-Blindspot scope, stated exactly: restoring two Jira issues through a
-vendor proves the vendor restore path for those issues — it does **not**
+Blindspot scope, stated exactly: restoring one deleted Jira issue through a
+vendor proves the vendor restore path for that issue — it does **not**
 prove full-tenant recovery. Not proven by this run: Confluence restore,
 pure clean-site restore, Marketplace app data/configuration, automation
 rules/webhooks, permission schemes/workflows, IdP/SSO admin paths, API
 credentials, attachments beyond the restored issues, other-organization
 validation, or that every dependency needed to operate the restored
 scope came back. That gap is the product claim: a green vendor restore
-of KAN-7/KAN-8 still leaves recovery of the wider scope UNVERIFIED until
+of KAN-7→KAN-8 (new key, reset Created) still leaves recovery of the wider scope UNVERIFIED until
 signed drill + dependency evidence covers it. Backup success (and even
 vendor restore success for two issues) != RECOVERABLE for the tenant.

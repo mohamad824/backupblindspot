@@ -3,7 +3,7 @@
 // scores. The actual score/verdict must never move, a projection must
 // never be passable as a diff/summary/certificate, and tampering with a
 // plan (raising actual, stripping the label, inflating projected) must
-// be detected. Recorded-real fixture stays 27/100 RECOVERY NOT PROVEN.
+// be detected. Recorded-real fixture stays 25/100 RECOVERY NOT PROVEN.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -27,16 +27,16 @@ const byName = plan => Object.fromEntries(
 const deepFreeze = v => { if (v && typeof v === 'object') {
   for (const x of Object.values(v)) deepFreeze(x); Object.freeze(v); } return v; };
 
-test('recorded-real plan: actual 27 NOT PROVEN, 73 at stake, priority + ladder', () => {
+test('recorded-real plan: actual 25 NOT PROVEN, 75 at stake, priority + ladder', () => {
   const { diff } = recordedRealDiff();
   const plan = remediationPlan(diff);
   assert.equal(plan.label, PROJECTION_LABEL);
-  assert.equal(plan.actual.score, 27);
+  assert.equal(plan.actual.score, 25);
   assert.equal(plan.actual.complete, false);
   assert.match(plan.actual.verdict, /RECOVERY NOT PROVEN/);
-  assert.equal(plan.totalPointsAtStake, 73);
+  assert.equal(plan.totalPointsAtStake, 75);
   const c = byName(plan);
-  assert.deepEqual([c.data.pointsEarned, c.data.pointsAtStake], [27, 3]);
+  assert.deepEqual([c.data.pointsEarned, c.data.pointsAtStake], [25, 5]);
   assert.deepEqual([c.permission.pointsAtStake, c.workflow.pointsAtStake,
     c.configuration.pointsAtStake, c.user.pointsAtStake,
     c.dependency.pointsAtStake], [20, 15, 15, 10, 10]);
@@ -44,10 +44,10 @@ test('recorded-real plan: actual 27 NOT PROVEN, 73 at stake, priority + ladder',
     ['permission', 'workflow', 'configuration', 'user', 'dependency', 'data']);
   assert.deepEqual(plan.knownDefects, ['data']);
   assert.deepEqual(plan.ladder.map(r =>
-    r.projectedScoreIfEvidenceShowsIdentical), [47, 62, 77, 87, 97, 100]);
+    r.projectedScoreIfEvidenceShowsIdentical), [45, 60, 75, 85, 95, 100]);
   assert.ok(plan.ladder.every(r => r.label === PROJECTION_LABEL));
   assert.equal(plan.allResolvedScenario.projectedScoreIfEvidenceShowsIdentical, 100);
-  assert.equal(plan.allResolvedScenario.actualScore, 27);
+  assert.equal(plan.allResolvedScenario.actualScore, 25);
   assert.match(plan.allResolvedScenario.note, /not proof/);
   assert.equal(remediationPlanOk(plan, diff).ok, true);
   // Roadmap is priority-ordered and every step carries the label.
@@ -96,14 +96,14 @@ test('what-if subsets: projected math, range, remaining, unknown rejected', () =
   const { diff } = recordedRealDiff();
   const one = projectRemediation(diff, ['permission']);
   assert.equal(one.label, PROJECTION_LABEL);
-  assert.equal(one.actualScore, 27);
-  assert.equal(one.projectedScoreIfEvidenceShowsIdentical, 47);
-  assert.deepEqual(one.projectedRangeIfNoRegression, [27, 47]);
+  assert.equal(one.actualScore, 25);
+  assert.equal(one.projectedScoreIfEvidenceShowsIdentical, 45);
+  assert.deepEqual(one.projectedRangeIfNoRegression, [25, 45]);
   assert.equal(one.projectedCompleteIfEvidenceShowsIdentical, false);
   assert.deepEqual(one.remainingComponents,
     ['data', 'configuration', 'workflow', 'user', 'dependency']);
   const none = projectRemediation(diff, []);
-  assert.equal(none.projectedScoreIfEvidenceShowsIdentical, 27);
+  assert.equal(none.projectedScoreIfEvidenceShowsIdentical, 25);
   assert.throws(() => projectRemediation(diff, ['bogus']), /unknown component/);
   assert.throws(() => remediationPlan(diff, { assumeComponents: ['x'] }),
     /unknown component/);
@@ -119,9 +119,9 @@ test('projection cannot label anything proven (no diff/summary/cert mimicry)', (
   const { source, restored, diff } = recordedRealDiff();
   const plan = remediationPlan(diff, { assumeComponents: DIFF_COMPONENTS });
   assert.equal(plan.requestedScenario.projectedScoreIfEvidenceShowsIdentical, 100);
-  // No top-level diff-shaped keys; actual stays 27 / NOT PROVEN.
+  // No top-level diff-shaped keys; actual stays 25 / NOT PROVEN.
   for (const k of ['score', 'complete', 'verdict']) assert.ok(!(k in plan), k);
-  assert.equal(plan.actual.score, 27);
+  assert.equal(plan.actual.score, 25);
   assert.match(plan.actual.verdict, /RECOVERY NOT PROVEN/);
   // Plan and scenario are rejected as diff summaries.
   assert.equal(diffSummaryOk(plan).ok, false);
@@ -133,7 +133,7 @@ test('projection cannot label anything proven (no diff/summary/cert mimicry)', (
     issuedAt: new Date().toISOString() }));
   const cert = buildRecoveryCertificate({ diff, sourceManifest: source,
     restoredManifest: restored, issuedAt: new Date().toISOString() });
-  assert.equal(cert.score, 27);
+  assert.equal(cert.score, 25);
   assert.ok(!JSON.stringify(cert).includes('projected'));
   // Components inside the plan keep ACTUAL status/credit.
   assert.equal(byName(plan).permission.actualStatus, 'UNVERIFIED');
@@ -177,7 +177,7 @@ test('invalid/inflated diff input is refused; input diff never mutated', () => {
   const before = JSON.stringify(frozen);
   const plan = remediationPlan(frozen, { assumeComponents: ['data'] });
   assert.equal(JSON.stringify(frozen), before);
-  assert.equal(plan.actual.score, 27);
+  assert.equal(plan.actual.score, 25);
   assert.ok(Object.isFrozen(plan) && Object.isFrozen(plan.components));
 });
 
@@ -225,14 +225,14 @@ test('CLI: recorded-real JSON + text, assume subset, invalid assume fails', () =
     ['connector/recovery-remediation.mjs', '--recorded-real',
      '--assume', 'permission,workflow'], { encoding: 'utf8' }));
   assert.match(out.label, /recorded-real/);
-  assert.equal(out.plan.actual.score, 27);
+  assert.equal(out.plan.actual.score, 25);
   assert.equal(out.plan.requestedScenario
-    .projectedScoreIfEvidenceShowsIdentical, 62);
+    .projectedScoreIfEvidenceShowsIdentical, 60);
   assert.equal(out.planCheck.ok, true);
   const text = execFileSync('node',
     ['connector/recovery-remediation.mjs', '--recorded-real', '--text'],
     { encoding: 'utf8' });
-  assert.match(text, /ACTUAL score 27\/100 — RECOVERY NOT PROVEN/);
+  assert.match(text, /ACTUAL score 25\/100 — RECOVERY NOT PROVEN/);
   assert.match(text, /PROJECTED — NOT PROVEN/);
   assert.match(text, /#1 permission/);
   assert.throws(() => execFileSync('node',
@@ -242,12 +242,12 @@ test('CLI: recorded-real JSON + text, assume subset, invalid assume fails', () =
   const withPlan = JSON.parse(execFileSync('node',
     ['connector/semantic-recovery-diff.mjs', '--recorded-real',
      '--remediation', '--assume', 'permission'], { encoding: 'utf8' }));
-  assert.equal(withPlan.diff.score, 27);
-  assert.equal(withPlan.certificate.score, 27);
+  assert.equal(withPlan.diff.score, 25);
+  assert.equal(withPlan.certificate.score, 25);
   assert.ok(!JSON.stringify(withPlan.certificate).includes('projected'));
-  assert.equal(withPlan.remediation.actual.score, 27);
+  assert.equal(withPlan.remediation.actual.score, 25);
   assert.equal(withPlan.remediation.requestedScenario
-    .projectedScoreIfEvidenceShowsIdentical, 47);
+    .projectedScoreIfEvidenceShowsIdentical, 45);
 });
 
 test('resolver + UI wiring carry the labelled plan, no new scopes', () => {

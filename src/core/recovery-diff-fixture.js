@@ -4,8 +4,9 @@
 // already documented in this repo (docs/REAL-EXPORT-RESTORE-BLINDSPOT.md,
 // docs/EMPTY-TENANT-DRILL.md) so the diff surface can be exercised end to
 // end. It is NOT one live restore run and NOT new live evidence:
-//   - KAN-7 + KAN-8: vendor restore via Rewind, verified present after
-//     restore (presence only; no field-level claim was recorded).
+//   - KAN-7 → KAN-8: ONE issue backed up, permanently deleted, restored via
+//     Rewind as KAN-8 (summary/status/priority/reporter preserved; key NOT
+//     preserved, Created reset to restore time).
 //   - SRT2-1..3 / SVS2-1..3: Data-transfer restore verified 7/7 by JQL
 //     (presence only here).
 //   - SVS2-4: priority Low -> "Low (migrated)", status Done with Resolution
@@ -32,7 +33,8 @@ export function recordedRealManifests() {
     origin: 'recorded-real-fixture',
     components: {
       data: { present: true, items: [
-        presence('KAN-7'), presence('KAN-8'),
+        { id: 'KAN-7', fields: { presence: 'verified', created: 'original' },
+          provenance: 'issue backed up then permanently deleted before Rewind restore' },
         presence('SRT2-1'), presence('SRT2-2'), presence('SRT2-3'),
         presence('SVS2-1'), presence('SVS2-2'), presence('SVS2-3'),
         { id: 'SVS2-4', fields: { priority: 'Low', status: 'Done' },
@@ -51,7 +53,9 @@ export function recordedRealManifests() {
     targetKind: 'isolated-empty',
     components: {
       data: { present: true, items: [
-        presence('KAN-7'), presence('KAN-8'),
+        { id: 'KAN-8', restoredFrom: 'KAN-7',
+          fields: { presence: 'verified', created: 'reset-to-restore-time' },
+          provenance: 'Rewind restored deleted KAN-7 as KAN-8; key not preserved, Created reset' },
         presence('SRT2-1'), presence('SRT2-2'), presence('SRT2-3'),
         presence('SVS2-1'), presence('SVS2-2'), presence('SVS2-3'),
         { id: 'SVS2-4', fields: { priority: 'Low (migrated)', status: 'Done',

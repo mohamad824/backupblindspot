@@ -48,7 +48,7 @@ verifier, and evidence-file SHA-256:
   (Node + Python);
 - the empty-tenant receipt in the independent Python verifier (verdict
   must carry RECOVERY NOT PROVEN);
-- the recorded-real Semantic Recovery Diff fixture (score 27/100, data
+- the recorded-real Semantic Recovery Diff fixture (score 25/100, data
   CHANGED, five components UNVERIFIED) and a Recovery Evidence
   Certificate over it signed with **the validator's own key**, verified
   by both independent certificate verifiers;

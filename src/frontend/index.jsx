@@ -60,8 +60,9 @@ const App = () => {
           inventory snapshot can prove coverage at most — RECOVERABLE requires
           proof level 5/5: fresh signed drill + validated contents + unchanged
           scope fingerprint. Anything less reads RECOVERY NOT PROVEN. Real
-          vendor restore: PROVEN 20 Dec 2026 via Rewind (KAN-7 + KAN-8
-          restored and verified) — scoped to those issues; it does not prove
+          vendor restore: PROVEN 20 Dec 2026 via Rewind (deleted KAN-7
+          restored as KAN-8; key not preserved, Created reset) — scoped to
+          that one issue; it does not prove
           full-tenant, Confluence, clean-site, or app/automation/permission/
           IdP recovery, and no Atlassian Backup and Restore execution exists.
           The drills shown are labelled synthetic / live-inventory snapshot.
@@ -137,7 +138,7 @@ const App = () => {
             Evidence Certificate verifiable independently
             (connector/verify-recovery-certificate.mjs/.py). Shown here over
             the recorded-real fixture: documented 20 Dec 2026 blindspots
-            (KAN-7/KAN-8 vendor restore, Data-transfer mutations), composite
+            (KAN-7→KAN-8 vendor restore, Data-transfer mutations), composite
             — not a live run, not new evidence. Pure clean/empty Atlassian
             tenant restore remains NOT PROVEN.</Text>
           <Button isDisabled={busy} onClick={async () => setRecoveryDiff(await invoke('semanticRecoveryDiff', {}))}>
