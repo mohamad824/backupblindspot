@@ -13,6 +13,7 @@ import { validateDependencyGraph, validateDependencyInventory,
   REQUIRED_DEPENDENCY_INVENTORY_CLASSES } from './dependency-graph.js';
 import { reconcileRecoveryEvidence, reconcileDependencyScope } from './reconciliation.js';
 import { inferCandidateDependencies } from './candidate-dependencies.js';
+import { diffSummaryOk } from './semantic-recovery-diff.js';
 export const COVERAGE_STATUSES = ['covered', 'partial', 'uncovered', 'unverified'];
 export const BACKUP_STATUSES = ['complete', 'incomplete', 'failed', 'expired'];
 export const CLOCK_SKEW_MS = 5 * 60 * 1000;
@@ -422,11 +423,22 @@ export function evaluate(record, ctx = {}) {
       semCounts[k] >= (countsAfter[k] ?? Infinity) &&
       semCounts[k] >= (invOk ? (inv[k]?.length || 0) : 0)) &&
     (semCounts.projects + semCounts.spaces) > 0;
+  // Semantic Recovery Diff gate: when drill evidence carries a before/after
+  // diff summary it must be honest (score re-derivable, never 100 over an
+  // incomplete diff, isolated target never relabelled clean-site) and must
+  // not show lost records or mutated data/permission components — a restore
+  // that changed priority schemes or dropped records has not validated its
+  // contents, however green the job looked. UNVERIFIED registries are gated
+  // by the semantic validator / dependency graph above, not double-counted.
+  const diffGate = diffSummaryOk(validated?.semanticRecoveryDiff);
   const contentsOk = drill.ok && validated?.countsMatch && validated?.samplesMatch &&
     validated?.attachmentsChecked && validated?.permissionsChecked && semanticOk &&
-    !harnessFailures && semanticCountsOk;
+    !harnessFailures && semanticCountsOk && diffGate.ok &&
+    !(diffGate.checked && (diffGate.hasMissing || diffGate.hasChangedCritical));
   add('drill_contents_validated', 'recovery', contentsOk,
-    contentsOk ? 'restored contents semantically validated: counts, samples, attachments, permissions, referential integrity (no orphans/dangling refs)'
+    contentsOk ? `restored contents semantically validated: counts, samples, attachments, permissions, referential integrity (no orphans/dangling refs)${diffGate.checked ? `; semantic recovery diff score ${diffGate.score}/100${diffGate.complete ? ' (identical before/after)' : ' (incomplete components named in diff)'}` : ''}`
+      : drill.ok && diffGate.checked && !diffGate.ok ? `semantic recovery diff rejected: ${diffGate.reason}`
+      : drill.ok && diffGate.checked && (diffGate.hasMissing || diffGate.hasChangedCritical) ? `semantic recovery diff shows lost/mutated records (score ${diffGate.score}/100): restore finished but contents changed versus before`
       : drill.ok && !semanticOk ? 'semantic restore validation missing/failed: boolean claims are not enough, per-check referential integrity required'
       : 'restore finished is not enough: contents not fully validated');
   const hours = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
@@ -507,6 +519,7 @@ export function evaluate(record, ctx = {}) {
       ...candidates.map(c => ({ surface: c.id, kind: 'candidate-undeclared',
         type: c.type, confidence: c.confidence, label: c.label }))],
     candidateDependencies: candidates, candidateScan,
+    semanticRecoveryDiff: validated?.semanticRecoveryDiff || null,
     audits: [cov.audit, drill.audit, depEv.audit].filter(Boolean), dependencyGraph: depGraph,
     reconciliation,
     answers: {
@@ -531,6 +544,12 @@ export function buildReceipt(record, ctx, result, prevHash) {
     candidateDependencies: (result.candidateDependencies || []).map(c =>
       ({ id: c.id, type: c.type, host: c.host, confidence: c.confidence, occurrences: c.occurrences })),
     candidateScanStatus: result.candidateScan?.status || 'not-run',
+    semanticRecoveryDiff: result.semanticRecoveryDiff ? {
+      score: result.semanticRecoveryDiff.score,
+      complete: result.semanticRecoveryDiff.complete,
+      targetKind: result.semanticRecoveryDiff.targetKind,
+      unverifiedComponents: result.semanticRecoveryDiff.unverifiedComponents,
+      missingComponents: result.semanticRecoveryDiff.missingComponents } : null,
     prevHash: prevHash || null };
   return { ...body, hash: sha256(canonical(body)) };
 }

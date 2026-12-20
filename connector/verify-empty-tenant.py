@@ -174,6 +174,19 @@ def verify_receipt(rec, pub_b64, now_ms=None):
     for cid, floor in floors.items():
         if (checks[cid].get("checkedCount") or 0) < floor:
             return fail(f"semantic check {cid} checkedCount below restored count")
+    rd = rec.get("semanticRecoveryDiff")
+    if rd is not None:
+        if not isinstance(rd, dict) or rd.get("targetKind") != "isolated-empty" \
+                or ((rd.get("score") or 0) >= 100 and not rd.get("complete")):
+            return fail("semantic recovery diff summary dishonest for isolated target")
+        if rd.get("unverifiedComponents") and rd.get("complete"):
+            return fail("diff claims complete over unverified components")
+    cert = rec.get("recoveryCertificate")
+    if cert is not None and (not isinstance(cert, dict)
+            or cert.get("targetKind") != "isolated-empty"
+            or cert.get("productionEvidence") is not False
+            or "pure clean/empty Atlassian tenant restore" not in (cert.get("notProven") or [])):
+        return fail("recovery certificate relabels isolated target")
     tamper = rec.get("tamperTests") or []
     if not tamper or any(t.get("detected") is not True for t in tamper):
         return fail("tamper self-tests missing or undetected")

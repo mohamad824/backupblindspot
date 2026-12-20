@@ -24,6 +24,8 @@ import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { buildSignedEvidence, completenessFor } from '../src/core/signed-evidence.js';
 import { validateSemanticRestore } from '../src/core/semantic-validator.js';
+import { semanticRecoveryDiff, manifestFromBundle, diffSummary }
+  from '../src/core/semantic-recovery-diff.js';
 
 const sha256File = p => createHash('sha256').update(readFileSync(p)).digest('hex');
 function walk(dir, base = dir) {
@@ -48,7 +50,7 @@ export const BUNDLE_DATA_FILES = { projects: 'projects.json', spaces: 'spaces.js
   issues: 'issues.json', pages: 'pages.json', users: 'users.json', groups: 'groups.json',
   automationRules: 'automation-rules.json', appDataRecords: 'app-data.json' };
 const KNOWN_BUNDLE_FILES = [...Object.values(BUNDLE_DATA_FILES),
-  'attachments.json', 'export.json', 'permission-schemes.json', 'workflows.json', 'statuses.json'];
+  'attachments.json', 'export.json', 'permission-schemes.json', 'workflows.json', 'statuses.json', 'configuration.json'];
 export function findBundleRoot(dir) {
   let cur = dir;
   for (let depth = 0; depth < 5; depth += 1) {
@@ -103,6 +105,42 @@ export function semanticBundle(dir) {
     workflows: readJsonArray(root, 'workflows.json'),
     statuses: readJsonArray(root, 'statuses.json'),
   });
+}
+// Whole bundle as arrays (absent file = null registry, never invented).
+export function readBundle(dir) {
+  const root = findBundleRoot(dir);
+  const attachments = readJsonArray(root, 'attachments.json') ??
+    (existsSync(join(root, 'attachments'))
+      ? readdirSync(join(root, 'attachments')).sort().map(name => ({ id: name, path: `attachments/${name}` }))
+      : null);
+  return {
+    projects: readJsonArray(root, 'projects.json'),
+    spaces: readJsonArray(root, 'spaces.json'),
+    issues: readJsonArray(root, 'issues.json'),
+    pages: readJsonArray(root, 'pages.json'),
+    attachments,
+    permissionSchemes: readJsonArray(root, 'permission-schemes.json'),
+    workflows: readJsonArray(root, 'workflows.json'),
+    statuses: readJsonArray(root, 'statuses.json'),
+    users: readJsonArray(root, 'users.json'),
+    groups: readJsonArray(root, 'groups.json'),
+    automationRules: readJsonArray(root, 'automation-rules.json'),
+    appDataRecords: readJsonArray(root, 'app-data.json'),
+    configuration: readJsonArray(root, 'configuration.json'),
+  };
+}
+// Semantic Recovery Diff over source bundle vs restored bundle: what changed,
+// what is missing, what the export never carried (UNVERIFIED). Registries
+// absent from the bundle stay absent in the manifest — fail-closed.
+export function bundleRecoveryDiff(sourceDir, restoredDir, meta = {}) {
+  const strip = b => Object.fromEntries(Object.entries(b)
+    .filter(([, v]) => v !== null && v !== undefined));
+  const source = manifestFromBundle(strip(readBundle(sourceDir)),
+    { label: 'source bundle manifest', origin: meta.origin || null });
+  const restored = manifestFromBundle(strip(readBundle(restoredDir)),
+    { label: 'restored bundle manifest', origin: meta.origin || null,
+      targetKind: meta.targetKind || 'undeclared' });
+  return { source, restored, diff: semanticRecoveryDiff(source, restored) };
 }
 export const BUNDLE_ORIGINS = ['synthetic', 'vendor-export', 'atlassian-export', 'admin-export', 'live-tenant-snapshot', 'real-export-isolated-target', 'unknown'];
 export const TARGET_KINDS = ['atlassian-tenant', 'vendor-tenant', 'isolated-empty', 'unknown'];
@@ -160,7 +198,7 @@ export function inventoryBundle(dir) {
 // backup: copy bundle to archive with manifest. restore: copy archive into
 // an EMPTY target (refuses non-empty, mirroring Atlassian's empty-target
 // rule). validate: recount + rehash every file in target vs manifest.
-export function runRestoreDrill({ bundleDir, archiveDir, targetDir }) {
+export function runRestoreDrill({ bundleDir, archiveDir, targetDir, targetKind = 'undeclared', origin = null }) {
   const started = Date.now();
   if (!existsSync(bundleDir)) throw new Error(`bundle not found: ${bundleDir}`);
   if (existsSync(targetDir) && readdirSync(targetDir).length)
@@ -183,6 +221,7 @@ export function runRestoreDrill({ bundleDir, archiveDir, targetDir }) {
   const samplesMatch = mismatches.length === 0 && missing.length === 0 &&
     after.samples.length === manifest.files.length;
   const semantic = semanticBundle(targetDir);
+  const recoveryDiff = bundleRecoveryDiff(bundleDir, targetDir, { targetKind, origin });
   // Attachment manifest: every declared attachment must exist in the restored
   // target with matching bytes+sha256. A declared-but-missing/corrupt binary
   // fails validation even when JSON counts match.
@@ -214,7 +253,9 @@ export function runRestoreDrill({ bundleDir, archiveDir, targetDir }) {
       attachmentManifestChecked: attachmentManifest.length, attachmentFailures,
       filesChecked: after.samples.length, mismatches, missing,
       attachmentsChecked: true,
-      permissionsChecked: semantic.permissionsChecked, semantic },
+      permissionsChecked: semantic.permissionsChecked, semantic,
+      semanticRecoveryDiff: diffSummary(recoveryDiff.diff) },
+    semanticRecoveryDiff: recoveryDiff.diff,
   };
 }
 
@@ -238,7 +279,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
   if (!bundleDir || !targetDir || !siteId)
     throw new Error('--bundle, --target and --site-id (tenant cloudId) are required');
   const archiveDir = arg('archive', `${targetDir}-archive`);
-  const drill = runRestoreDrill({ bundleDir, archiveDir, targetDir });
+  const drill = runRestoreDrill({ bundleDir, archiveDir, targetDir, targetKind: arg('target-kind', 'unknown'), origin: arg('bundle-origin', null) });
   const item = {
     restoreId: arg('restore-id', `drill-${Date.now()}`),
     target: arg('target-label', 'empty sandbox target (local drill harness)'),

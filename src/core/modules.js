@@ -74,7 +74,9 @@ export function buildModules(record, ctx, result) {
     drillVerification: drill ? { restoreId: drill.restoreId, completedAt: drill.completedAt,
       ageDays: Number.isFinite(parseTimestamp(drill.completedAt)) ? Math.floor((now - parseTimestamp(drill.completedAt)) / 864e5) : null,
       measuredRtoHours: drill.measuredRtoHours, measuredRpoHours: drill.measuredRpoHours,
-      validation: drill.validation } : { status: 'no signed drill evidence' },
+      validation: drill.validation,
+      semanticRecoveryDiff: drill.validation?.semanticRecoveryDiff || null }
+      : { status: 'no signed drill evidence', semanticRecoveryDiff: null },
     retentionExpiry: backup ? { backupId: backup.backupId, status: backup.status,
       createdAt: backup.createdAt, expiresAt: backup.expiresAt,
       daysLeft: Number.isFinite(parseTimestamp(backup.expiresAt)) ? Math.floor((parseTimestamp(backup.expiresAt) - now) / 864e5) : null }

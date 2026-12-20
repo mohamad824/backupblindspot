@@ -1,0 +1,122 @@
+# Semantic Recovery Diff + Recovery Evidence Certificate (20 Dec 2026)
+
+**The flagship before/after surface: a green restore is compared against
+what existed before, component by component — and what the export never
+carried stays UNVERIFIED.** Pure clean/empty Atlassian tenant restore
+remains **NOT PROVEN**; nothing here relabels an isolated target as a
+tenant.
+
+## Why this exists
+
+The Semantic Restore Validator checks referential integrity *inside* the
+restored bundle. It cannot answer "what changed versus before?" — the
+blindspots a green restore hides, all observed in the real 20 Dec 2026
+runs (docs/REAL-EXPORT-RESTORE-BLINDSPOT.md):
+
+- priority scheme mutated: Low → "Low (migrated)";
+- Done issue with Resolution Unresolved after transfer;
+- Confluence page ids remapped (checklist 851971 → 5439504);
+- permission/workflow/status registries absent from the export files;
+- configuration, user identity mapping, Marketplace app/automation/IdP
+  dependencies untested or not carried.
+
+## What it does
+
+`src/core/semantic-recovery-diff.js` (pure module, no IO) diffs a source
+manifest (before) against a restored manifest (after) per component —
+**data, configuration, permission, workflow, user, dependency** — and
+classifies each **IDENTICAL / CHANGED / MISSING / UNVERIFIED** with
+field-level semantic diffs:
+
+- `identity-remapped` — issue key / page id changed (matched via
+  `restoredFrom` or an explicit identity map; remapping is a change, not
+  identity);
+- `scheme-value-migrated` — e.g. Low → Low (migrated);
+- `created-reset` — Created timestamp reset to restore time;
+- `field-lost` — e.g. resolution present before, Unresolved/absent after;
+- `field-added`, `value-changed`, plus missing and extra items named.
+
+Fail-closed rules: a component registry absent on either side is
+**UNVERIFIED** with zero credit (an explicit empty list on both sides is
+verified-empty and may be IDENTICAL); duplicate/unkeyed items make the
+component UNVERIFIED. The **Recovery Completeness Score** is weighted
+(data 30, permission 20, configuration 15, workflow 15, user 10,
+dependency 10; identical items full credit, changed half, missing zero,
+extra items enlarge the denominator) and **can never reach 100 while any
+component is CHANGED, MISSING or UNVERIFIED** — weighted credit plus an
+explicit cap, so rounding cannot launder an incomplete diff.
+
+## Recovery Evidence Certificate
+
+`buildRecoveryCertificate` binds one diff into a hash-chained certificate
+(`backupblindspot.recovery-evidence-certificate/v1`): source/restored
+manifest hashes, diff hash, per-component classification, score, target
+kind, `prevCertificateHash`, `notProven` list, expiry. It is signed
+Ed25519 by the examiner/connector outside Forge (private keys never stored
+in Forge KVS) and verified independently — no shared code with the engine:
+
+```bash
+node connector/verify-recovery-certificate.mjs cert.json <publicKeyBase64Der> [prevHash]
+python3 connector/verify-recovery-certificate.py cert.json <publicKeyBase64Der> [prevHash]
+```
+
+Both verifiers re-derive the score from component credits, reject 100 over
+an incomplete diff, reject tampering, and enforce the honest boundary: a
+non-tenant target must carry `productionEvidence=false`, must state pure
+clean/empty Atlassian tenant restore as not proven, and can never claim
+clean-site proven. Building such a certificate with a clean-site claim is
+refused by the builder itself.
+
+## Surfaces
+
+- **UI**: "Semantic Recovery Diff — before vs after restore" panel runs the
+  recorded-real fixture and renders per-component status, field diffs,
+  score and certificate hash.
+- **Engine gate**: signed drill evidence carrying a diff summary
+  (`validation.semanticRecoveryDiff`) must be honest (score re-derivable)
+  and must not show lost records or mutated data/permission components, or
+  `drill_contents_validated` fails — still 23 rules, no new scopes.
+  Receipts bind the diff score/completeness; Rovo/MCP explanation carries
+  the diff line when present; the drill-verification module shows it.
+- **Drill harness**: `connector/restore-drill.mjs` computes the diff over
+  source bundle vs restored bundle and embeds the summary in drill
+  evidence; `connector/empty-tenant-drill.mjs` additionally embeds the
+  summary + signed certificate (hash-chained to the drill evidence digest)
+  in the receipt. Receipt verifiers validate them when present; the
+  committed 20 Dec receipt predates this and still verifies.
+- **CLI**: `node connector/semantic-recovery-diff.mjs --recorded-real`, or
+  `--source before.json --restored after.json`, or
+  `--source-bundle ./export --restored-bundle ./restored --target-kind …`.
+  `--claim-clean-site` over a non-tenant target is refused.
+
+## Recorded-real fixture (honest label)
+
+`src/core/recovery-diff-fixture.js` is a **composite fixture of documented 20 Dec 2026 blindspots — not a live run
+and not new evidence**:
+KAN-7/KAN-8 verified present after Rewind vendor restore (presence only),
+SRT2/SVS2 issues verified 7/7 after Data transfer (presence only), SVS2-4
+priority Low → Low (migrated) with Done/Resolution Unresolved (source
+resolution value was not recorded, encoded absent-before/Unresolved-after
+and flagged for adjudication), checklist page 851971 → 5439504, and
+configuration/permission/workflow/user/dependency UNVERIFIED. Result:
+data CHANGED, five components UNVERIFIED, **Recovery Completeness Score
+27/100, verdict RECOVERY NOT PROVEN** — exactly the point: the restore was
+green, recovery completeness was not.
+
+## What this does NOT prove
+
+- Pure clean/empty Atlassian tenant restore (still NOT PROVEN; operator
+  runbook in docs/EMPTY-TENANT-DRILL.md).
+- That a manifest diff equals tenant recovery: manifests only contain what
+  the export/connector carried, and absent registries stay UNVERIFIED.
+- Other-organization validation.
+
+Deployed production v3.14.0 20 Dec 2026 (minor only, no new
+scopes/modules; installations Up-to-date). Live UI panel not yet observed
+in a browser; resolver proven by tests + CLI.
+
+Tests: 159/159 (`test/semantic-recovery-diff.test.js`, 12 new: identical,
+semantic field diffs, missing/extra, unverified fail-closed, score cap +
+lying-summary rejection, recorded-real fixture, certificate Node+Python
+verification, tamper detection, relabel refusal, engine gate, drill
+harness wiring, CLI).

@@ -102,6 +102,20 @@ export function checkConsistency(root = process.cwd()) {
     if (versions.some(v => v !== pkg.version))
       problems.push(`${name} carries stale production version(s): ${[...new Set(versions)].join(',')}`);
   }
+  // Semantic Recovery Diff claims must stay explicit + honest everywhere.
+  const diffDoc = read('docs/SEMANTIC-RECOVERY-DIFF.md');
+  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
+      ['ATLASSIAN-INTEGRATION', integration], ['CONNECTORS', connectors],
+      ['SEMANTIC-RECOVERY-DIFF', diffDoc]])
+    for (const claim of ['Semantic Recovery Diff', 'Recovery Completeness Score',
+        'NOT PROVEN'])
+      if (!text.includes(claim))
+        problems.push(`${name} missing semantic-recovery-diff claim: ${claim}`);
+  if (!readme.includes('score 27/100') || !diffDoc.includes('27/100') ||
+      !/recorded-real/i.test(readme) || !/not a live run/i.test(diffDoc))
+    problems.push('recorded-real fixture label/score missing or relabelled');
+  if (!frontend.includes('Semantic Recovery Diff'))
+    problems.push('frontend lost Semantic Recovery Diff panel');
   if (!externalValidation.includes(`"version": "${pkg.version}"`))
     problems.push('EXTERNAL-VALIDATION expected check:docs version stale');
   return { ok: problems.length === 0, problems, version: pkg.version,

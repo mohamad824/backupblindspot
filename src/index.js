@@ -24,6 +24,10 @@ import { randomUUID } from 'node:crypto';
 import { consumeEvidenceNonces } from './nonce-store.js';
 import { trustKey, validateEnrollment, isTrustAdmin } from './core/trust.js';
 import { classifyProvenance } from './core/provenance.js';
+import { buildRecoveryCertificate, signRecoveryCertificate }
+  from './core/semantic-recovery-diff.js';
+import { recordedRealDiff, RECORDED_REAL_LABEL }
+  from './core/recovery-diff-fixture.js';
 import { emptyUsageDay, recordUsage, summarizeUsage } from './core/usage-metrics.js';
 
 const nowIso = () => new Date().toISOString();
@@ -149,7 +153,9 @@ async function runCheck(record, ctx) {
     if (!index.includes(date)) await kvs.set('usage-index', [...index, date].slice(-370));
   } catch {}
   return { ...result, provenance, modules: buildModules(record, ctx, result), receiptHash: receipt.hash, receiptWritten: true, receiptPersisted: true,
-    explanation: explain(result), graphContext: ctx.graph ? formatGraphContext(ctx.graph) : '', tenantId: result.tenantId,
+    explanation: explain(result) + (result.semanticRecoveryDiff
+      ? `\nSemantic Recovery Diff: score ${result.semanticRecoveryDiff.score}/100, complete=${result.semanticRecoveryDiff.complete}, unverified=[${(result.semanticRecoveryDiff.unverifiedComponents || []).join(', ')}], missing=[${(result.semanticRecoveryDiff.missingComponents || []).join(', ')}] (target ${result.semanticRecoveryDiff.targetKind}; a diff never proves a clean tenant restore by itself)`
+      : ''), graphContext: ctx.graph ? formatGraphContext(ctx.graph) : '', tenantId: result.tenantId,
     inventory: ctx.inventory, disclaimer: 'Backup success is not recovery proof. Metadata alone never yields RECOVERABLE.' };
 }
 async function liveCtx(principal, tenantId = null) {
@@ -512,5 +518,28 @@ resolver.define('attestation', async ({ payload, context }) => {
     issuedAt: nowIso() });
   return { attestation,
     note: 'Unsigned examination record. Sign outside Forge with connector/sign-attestation.mjs; verify independently with connector/verify-evidence.mjs. Not a guarantee of recovery.' };
+});
+// Semantic Recovery Diff surface: before/after classification per component
+// (data/configuration/permission/workflow/user/dependency), Recovery
+// Completeness Score, and a signed Recovery Evidence Certificate over the
+// recorded-real fixture (documented 20 Dec 2026 blindspots, composite — not
+// a live run, not new evidence, clean tenant restore NOT PROVEN). Signing
+// uses an ephemeral labelled key; private key is discarded, never stored.
+resolver.define('semanticRecoveryDiff', async ({ context }) => {
+  if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
+  const { source, restored, diff } = recordedRealDiff();
+  const { publicKey, privateKey } = generateConnectorKeyPair();
+  const certificate = signRecoveryCertificate(buildRecoveryCertificate({
+    diff, sourceManifest: source, restoredManifest: restored,
+    issuedAt: nowIso(),
+    issuer: 'ephemeral examiner key (labelled recorded-real fixture; private key discarded)',
+  }), privateKey);
+  return { label: RECORDED_REAL_LABEL, diff, certificate, publicKey,
+    note: 'Recorded-real fixture diff: green restore, score below 100 because '
+      + 'permission/workflow/configuration/user/dependency registries were '
+      + 'not carried or not proven (UNVERIFIED) and data changed '
+      + '(priority migrated, page id remapped). Pure clean/empty Atlassian '
+      + 'tenant restore remains NOT PROVEN. Verify the certificate '
+      + 'independently with connector/verify-recovery-certificate.mjs/.py.' };
 });
 export const handler = resolver.getDefinitions();

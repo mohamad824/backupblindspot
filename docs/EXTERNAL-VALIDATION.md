@@ -16,9 +16,9 @@ the claims without trusting us, and states exactly what result would count.
    npm ci && npm test && npm run check:docs
    ```
 
-   Expected: `npm test` reports 147/147 passing; `npm run check:docs`
-   prints `{"ok": true, "problems": [], "version": "3.13.0",
-   "testClaim": "147", "screenshots": 3}` (pretty-printed).
+   Expected: `npm test` reports 159/159 passing; `npm run check:docs`
+   prints `{"ok": true, "problems": [], "version": "3.14.0",
+   "testClaim": "159", "screenshots": 3}` (pretty-printed).
 
 2. Verify the committed drill evidence with two independent implementations
    — `connector/verify-evidence.mjs` (Node) and
@@ -245,7 +245,7 @@ BackupBlindspot external validation report
 Organization: <name, or "anonymous org, <industry/size>">
 Validator role: <site admin / vendor / other>
 Date (UTC): <YYYY-MM-DD>
-App version / environment: <e.g. production v3.13.0>
+App version / environment: <e.g. production v3.14.0>
 Site type: <Jira+Confluence, approx. projects/spaces counts only>
 Install result: <ok / error + message>
 Live check before evidence: Coverage <…> / Recovery <…>, provenance <…>

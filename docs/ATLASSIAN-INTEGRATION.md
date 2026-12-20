@@ -5,8 +5,8 @@ claims, how it is wired, what was actually observed live, and what is
 **not** proven. Detail and history: `docs/EVIDENCE.md`,
 `docs/CONNECTORS.md`, `docs/RESTORE-EVIDENCE.md`,
 `docs/EXTERNAL-VALIDATION.md`. App ID (manifest.yml):
-`f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.13.0 /
-development v3.8.0, policy v5, 23 rules, 13 modules, tests 147/147.
+`f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.14.0 /
+development v3.8.0, policy v5, 23 rules, 13 modules, tests 159/159.
 
 ## Surfaces declared in manifest.yml
 
@@ -74,7 +74,7 @@ connector evidence, never claimed live.
 
 ## Re-verified without a browser (19 Dec 2026 evening)
 
-- `npm test` → **147/147 pass** (engine verdicts, adversarial evidence,
+- `npm test` → **159/159 pass** (engine verdicts, adversarial evidence,
   receipt concurrency/fork/orphan, nonce anti-replay, Rovo principal,
   semantic validator, attestation key binding, drift alert kinds,
   dependency-graph scope reconciliation, live-tenant snapshot).
@@ -130,7 +130,7 @@ connector evidence, never claimed live.
   inventory; RECOVERABLE requires live inventory, signed
   coverage/dependency evidence, and the signed drill to agree.
 - **Blindspot case** (Judge Demo `restore-succeeds-dependency-missing`,
-  DEMO-SCENARIO signed demo evidence, production v3.13.0 deployed 19 Dec 2026 includes it): backup complete, all 8 surfaces covered, signed drill
+  DEMO-SCENARIO signed demo evidence, production v3.14.0 deployed 19 Dec 2026 includes it): backup complete, all 8 surfaces covered, signed drill
   restored + semantically validated inside RTO/RPO with unchanged scope
   and clean reconciliation — every ordinary restore check passes — yet
   the Marketplace app install/configuration and external IdP/SSO admin
@@ -171,3 +171,15 @@ Backup success ≠ recovery proven. Coverage COVERED never automatically
 means RECOVERABLE; only a fresh signed restore drill with validated
 contents, met RTO/RPO, ready dependencies, reconciled scope, and
 unchanged scope fingerprint yields RECOVERABLE (proof 5/5).
+
+## Semantic Recovery Diff (20 Dec 2026)
+- **Semantic Recovery Diff** (`src/core/semantic-recovery-diff.js`):
+  before/after manifest diff per component (data/configuration/permission/
+  workflow/user/dependency) — IDENTICAL/CHANGED/MISSING/UNVERIFIED,
+  semantic field diffs, weighted Recovery Completeness Score never 100
+  over changed/missing/unverified, hash-chained signed Recovery Evidence
+  Certificate with independent Node+Python verifiers. UI panel over the
+  recorded-real fixture (score 27/100, RECOVERY NOT PROVEN); engine gate
+  over diff summaries in signed drill evidence; drill harness embedding.
+  Pure clean/empty Atlassian tenant restore remains NOT PROVEN.
+  Detail: docs/SEMANTIC-RECOVERY-DIFF.md.

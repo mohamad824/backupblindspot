@@ -34,6 +34,9 @@ import { buildRealExportBundle } from './real-export-bundle.mjs';
 import { runRestoreDrill, validateBundleOrigin, inventoryBundle } from './restore-drill.mjs';
 import { buildSignedEvidence, completenessFor, generateConnectorKeyPair } from '../src/core/signed-evidence.js';
 import { payloadDigest } from '../src/core/engine.js';
+import { buildRecoveryCertificate, signRecoveryCertificate, diffSummary,
+  manifestFromBundle } from '../src/core/semantic-recovery-diff.js';
+import { readBundle } from './restore-drill.mjs';
 
 export const RECEIPT_SCHEMA = 'backupblindspot.empty-tenant-drill-receipt/v1';
 export const DRILL_SOURCE = 'real Atlassian export files restored into an isolated empty ' +
@@ -84,6 +87,20 @@ export function verifyReceipt(receipt, publicKeyB64Der) {
   const unsigned = { ...body, receiptHash };
   if (!cryptoVerify(null, Buffer.from(canonicalJson(unsigned)), key, Buffer.from(signature.value, 'base64')))
     return fail('Ed25519 signature invalid');
+  // Semantic Recovery Diff + certificate, when present, must stay honest:
+  // incomplete diff never scores 100, isolated target never production.
+  const rd = receipt.semanticRecoveryDiff;
+  if (rd !== undefined) {
+    if (!rd || rd.targetKind !== 'isolated-empty' || rd.score >= 100 && !rd.complete)
+      return fail('semantic recovery diff summary dishonest for isolated target');
+    if ((rd.unverifiedComponents || []).length && rd.complete)
+      return fail('diff claims complete over unverified components');
+  }
+  const cert = receipt.recoveryCertificate;
+  if (cert !== undefined && (!cert || cert.targetKind !== 'isolated-empty' ||
+      cert.productionEvidence !== false ||
+      !(cert.notProven || []).includes('pure clean/empty Atlassian tenant restore')))
+    return fail('recovery certificate relabels isolated target');
   const found = receipt.markers?.found || [];
   const expected = receipt.markers?.expected || [];
   if (expected.some(m => !found.includes(m))) return fail('seed markers missing from restored target');
@@ -180,7 +197,7 @@ export function runEmptyTenantDrill({ jiraCsvPaths = [], confluenceHtmlZipPaths 
   const preState = { entries: readdirSync(targetDir).length, empty: true,
     targetKind: 'isolated-empty', checkedAt };
   if (preState.entries !== 0) throw new Error('restore target is not empty before drill');
-  const drill = runRestoreDrill({ bundleDir, archiveDir, targetDir });
+  const drill = runRestoreDrill({ bundleDir, archiveDir, targetDir, targetKind: 'isolated-empty', origin: 'real-export-isolated-target' });
   // Marker verification against the RESTORED target files, not the source.
   const restoredText = ['issues.json', 'pages.json']
     .map(f => readFileSync(join(targetDir, f), 'utf8')).join('\n');
@@ -212,6 +229,21 @@ export function runEmptyTenantDrill({ jiraCsvPaths = [], confluenceHtmlZipPaths 
       'real Atlassian export files (Jira CSV + Confluence exports)', checkedAt, operator),
     privateKey: keys.privateKey,
   });
+  // Recovery Evidence Certificate over the before/after diff, hash-chained
+  // to the drill evidence digest and signed with the same connector key.
+  // Target stays isolated-empty: productionEvidence false, clean tenant
+  // restore listed not proven — the certificate cannot upgrade the target.
+  const stripNull = b => Object.fromEntries(Object.entries(b)
+    .filter(([, v]) => v !== null && v !== undefined));
+  const recoveryCertificate = signRecoveryCertificate(buildRecoveryCertificate({
+    diff: drill.semanticRecoveryDiff,
+    sourceManifest: manifestFromBundle(stripNull(readBundle(bundleDir)),
+      { label: 'source export bundle manifest', origin: 'real-export-isolated-target' }),
+    restoredManifest: manifestFromBundle(stripNull(readBundle(targetDir)),
+      { label: 'restored isolated-empty target manifest',
+        origin: 'real-export-isolated-target', targetKind: 'isolated-empty' }),
+    prevCertificateHash: evidence.digest, issuedAt: checkedAt,
+    issuer: operator }), keys.privateKey);
   const receiptBody = {
     schema: RECEIPT_SCHEMA,
     checkedAt,
@@ -242,6 +274,8 @@ export function runEmptyTenantDrill({ jiraCsvPaths = [], confluenceHtmlZipPaths 
     blindspots: converted.blindspots,
     tamperTests,
     drillEvidenceDigest: evidence.digest,
+    semanticRecoveryDiff: diffSummary(drill.semanticRecoveryDiff),
+    recoveryCertificate,
     verdict: 'RESTORED-TO-ISOLATED-EMPTY / RECOVERY NOT PROVEN',
     notProven: [
       'pure clean/empty Atlassian tenant restore',
@@ -251,7 +285,7 @@ export function runEmptyTenantDrill({ jiraCsvPaths = [], confluenceHtmlZipPaths 
     ],
   };
   const receipt = signReceipt(receiptBody, keys.privateKey, keys.publicKey);
-  return { converted, drill, evidence, receipt, publicKey: keys.publicKey,
+  return { converted, drill, evidence, receipt, recoveryCertificate, publicKey: keys.publicKey,
     targetDir, bundleDir, payloadDigest: payloadDigest(evidence.payload) };
 }
 

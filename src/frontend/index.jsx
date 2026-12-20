@@ -32,6 +32,7 @@ const App = () => {
   const [attestation, setAttestation] = useState(null);
   const [drift, setDrift] = useState(null);
   const [usage, setUsage] = useState(null);
+  const [recoveryDiff, setRecoveryDiff] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { view.getContext().then(c => setModuleKey(c.moduleKey || '')); }, []);
   const run = async (key, payload) => { setBusy(true);
@@ -125,6 +126,45 @@ const App = () => {
           {attestation?.attestation && <Text>Attestation {attestation.attestation.coverage} / {attestation.attestation.recovery},
             issued {attestation.attestation.issuedAt}, expires {attestation.attestation.expiresAt},
             hash {String(attestation.attestation.attestationHash).slice(0, 16)}… — {attestation.note}</Text>}
+          <Heading size="medium">Semantic Recovery Diff — before vs after restore</Heading>
+          <Text>A green restore can still mutate what it returns: priority
+            Low → “Low (migrated)”, Done with Resolution Unresolved, page ids
+            remapped, and permission/workflow/configuration/user/dependency
+            registries the export never carried. The diff classifies every
+            component IDENTICAL / CHANGED / MISSING / UNVERIFIED, scores
+            Recovery Completeness (never 100 while anything is unverified,
+            missing or changed), and binds it into a signed Recovery
+            Evidence Certificate verifiable independently
+            (connector/verify-recovery-certificate.mjs/.py). Shown here over
+            the recorded-real fixture: documented 20 Dec 2026 blindspots
+            (KAN-7/KAN-8 vendor restore, Data-transfer mutations), composite
+            — not a live run, not new evidence. Pure clean/empty Atlassian
+            tenant restore remains NOT PROVEN.</Text>
+          <Button isDisabled={busy} onClick={async () => setRecoveryDiff(await invoke('semanticRecoveryDiff', {}))}>
+            Run Semantic Recovery Diff (recorded-real fixture)
+          </Button>
+          {recoveryDiff?.diff && (
+            <Stack space="space.100">
+              <SectionMessage appearance="warning"
+                title={`Recovery Completeness Score ${recoveryDiff.diff.score}/100 — ${recoveryDiff.diff.verdict}`}>
+                <Text>{recoveryDiff.label}. {recoveryDiff.note}</Text>
+              </SectionMessage>
+              {recoveryDiff.diff.components.map(c => (
+                <Text key={c.component}>{c.status === 'IDENTICAL' ? '✓' : '✗'} {c.component}
+                  {' '}[{c.status}, weight {c.weight}, credit {c.credit}] {c.reason}
+                  {c.changed?.length ? ` Changed: ${c.changed.map(x =>
+                    `${x.id}${x.restoredId !== x.id ? ` → ${x.restoredId}` : ''} (${x.diffs.map(d =>
+                      `${d.field}: ${d.before ?? '∅'} → ${d.after ?? '∅'} [${d.kind}]`).join('; ')})`).join(' | ')}` : ''}
+                  {c.missing?.length ? ` Missing: ${c.missing.join(', ')}` : ''}
+                  {c.extra?.length ? ` Extra: ${c.extra.join(', ')}` : ''}</Text>
+              ))}
+              <Text>Recovery Evidence Certificate {String(recoveryDiff.certificate.certificateHash).slice(0, 16)}…
+                {' '}target {recoveryDiff.certificate.targetKind}, productionEvidence=
+                {String(recoveryDiff.certificate.productionEvidence)}, not proven:
+                {' '}{recoveryDiff.certificate.notProven.join('; ')}. Signed with an
+                ephemeral labelled examiner key (private key discarded).</Text>
+            </Stack>
+          )}
           {chain && (chain.count !== undefined || chain.error) &&
             <Text>Receipt chain {chain.ok ? 'VERIFIED (integrity only — not source truth)' : 'NOT VERIFIED'}: {chain.count ?? 0} receipt(s){chain.error ? ` — ${chain.error}` : ''}{chain.seededDemoReceipt ? ' (first labelled DEMO-SCENARIO receipt written and read back)' : ''}</Text>}
         </Stack>
@@ -220,6 +260,9 @@ const App = () => {
             <Text>Semantic restore validation: {result.modules.drillVerification.validation?.semantic
               ? `${result.modules.drillVerification.validation.semantic.ok ? 'PASS' : 'FAIL'} — ${result.modules.drillVerification.validation.semantic.checks.filter(c => c.pass).length}/${result.modules.drillVerification.validation.semantic.checks.length} referential checks, ${result.modules.drillVerification.validation.semantic.violationCount} violations`
               : 'not proven (no semantic detail in drill evidence)'}</Text>
+            <Text>Semantic Recovery Diff: {result.modules.drillVerification.semanticRecoveryDiff
+              ? `score ${result.modules.drillVerification.semanticRecoveryDiff.score}/100, complete=${result.modules.drillVerification.semanticRecoveryDiff.complete}, unverified=[${(result.modules.drillVerification.semanticRecoveryDiff.unverifiedComponents || []).join(', ')}] (before/after diff in signed drill evidence; never 100 over unverified/missing/changed)`
+              : 'not carried by drill evidence (before/after diff unproven)'}</Text>
             <Text>Retention/expiry: {JSON.stringify(result.modules.retentionExpiry)}</Text>
             <Text>Remediation planner: {result.modules.remediationPlanner.map(r => `#${r.priority} ${r.action} (${r.owner})`).join(' | ') || 'none'}</Text>
             <Text>Audit trust: {(result.audits || []).map(a => `${a.connectorId} (${a.trustLevel})`).join(', ') || 'no signed evidence accepted'}</Text>

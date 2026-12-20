@@ -91,7 +91,9 @@ undeclared target fails closed to `false`, and labelling an isolated
 target a proven clean-site restore is refused by the harness itself.
 Semantic validator now resolves Confluence page/space attachments
 (issue/page/space parent), parentless attachments still fail closed.
-Repo-only until the next operator deploy; production stays v3.13.0.
+Shipped to production with the Semantic Recovery Diff deploy (production
+v3.14.0, installations Up-to-date); the committed receipt predates the
+diff/certificate fields and still verifies.
 Tests: 147/147 (`test/empty-tenant-drill.test.js`, 7 new).
 
 ## What this does NOT prove

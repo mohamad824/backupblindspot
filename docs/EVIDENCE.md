@@ -484,3 +484,28 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 - Pure clean/empty Atlassian tenant restore: still NOT PROVEN (isolated
   directory is not a tenant). Exact operator runbook + Devpost wording:
   docs/EMPTY-TENANT-DRILL.md. Tests 147/147; production v3.13.0 unchanged.
+
+## Semantic Recovery Diff + Recovery Evidence Certificate (20 Dec 2026, 159/159)
+- New flagship before/after surface (`src/core/semantic-recovery-diff.js`):
+  source vs restored manifest per component (data/configuration/permission/
+  workflow/user/dependency) classified IDENTICAL/CHANGED/MISSING/
+  UNVERIFIED with semantic field diffs (identity-remapped,
+  scheme-value-migrated Low → "Low (migrated)", created-reset, field-lost
+  resolution). Absent registry = UNVERIFIED zero credit fail-closed.
+  Weighted Recovery Completeness Score never 100 over changed/missing/
+  unverified. Hash-chained Ed25519 Recovery Evidence Certificate with
+  independent Node+Python verifiers (score re-derived, tamper detected,
+  isolated-empty relabel to clean-site refused at build and verify).
+- Integration: UI panel + resolver, engine gate over diff summaries in
+  signed drill evidence (lost/mutated data/permission fails
+  drill_contents_validated; 23 rules unchanged, no new scopes), receipt
+  binding, Rovo/MCP explanation, drill harness + empty-target receipt
+  embedding, CLI `connector/semantic-recovery-diff.mjs --recorded-real`.
+- Recorded-real fixture (documented blindspots only, composite, not a live
+  run, not new evidence): score 27/100, RECOVERY NOT PROVEN. Pure
+  clean/empty Atlassian tenant restore: still NOT PROVEN. Detail:
+  docs/SEMANTIC-RECOVERY-DIFF.md. Tests 159/159 (12 new). Deployed
+  production v3.14.0 20 Dec 2026, forge lint clean, installations
+  Up-to-date (freshmandate + one-atlas-h3p9x); live UI diff panel not yet
+  observed in browser — resolver proven by test suite + CLI, not claimed
+  as observed live.
