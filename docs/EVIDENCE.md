@@ -555,3 +555,21 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   tenant_info endpoint shape verified live 20 Dec 2026 against
   one-atlas-h3p9x.atlassian.net (HTTP 200, cloudId present; read-only,
   no empty claim about that non-empty site).
+
+## Brand-new site created + clean-site install (20 Dec 2026)
+
+- New Atlassian site created by owner flow: https://mzul7734.atlassian.net
+  (cloudId 9c7b759c-f6e8-4e4b-95c9-f3364fb81f3d via tenant_info HTTP 200),
+  Jira Free + Confluence Free, 1 user, no payment method. Initial Jira
+  Standard trial was immediately downgraded to Free.
+- BackupBlindspot production installed to the brand-new site via Forge CLI:
+  Jira install complete, Confluence install complete (existing scopes only,
+  manifest/installation link unchanged). Fresh clean-site installation is
+  now proven for BackupBlindspot.
+- Honest limit: Atlassian onboarding seeded the site (sample KAN project
+  KAN-1/KAN-2, one unpublished Confluence draft), so the site is brand-new
+  but NOT empty; the empty-pre-state gate would REJECT it. Pure empty-tenant
+  restore remains NOT PROVEN. Next: Data transfer copy (SRT2/SVS2) into this
+  brand-new site via admin browser proves clean-site copy; a truly empty
+  target needs a site created without sample data or owner acceptance of
+  the weaker "sample removed" label.
