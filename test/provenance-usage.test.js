@@ -28,5 +28,10 @@ test('vendor harness cannot relabel synthetic bundle as vendor restore', () => {
     exportMeta: { source: 'synthetic export generator' } }), /cannot be relabelled/);
   assert.throws(() => validateBundleOrigin({ origin: 'vendor-export' }), /requires --operator/);
   assert.equal(validateBundleOrigin({ origin: 'synthetic', source: 'synthetic drill (not Atlassian/vendor restore)' }).productionEvidence, false);
-  assert.equal(validateBundleOrigin({ origin: 'vendor-export', operator: 'Admin', organization: 'Org' }).productionEvidence, true);
+  assert.equal(validateBundleOrigin({ origin: 'vendor-export', operator: 'Admin', organization: 'Org', targetKind: 'vendor-tenant' }).productionEvidence, true);
+  // Fail closed: real origin without a declared tenant target, or restored
+  // into an isolated empty directory, is never production evidence.
+  assert.equal(validateBundleOrigin({ origin: 'vendor-export', operator: 'Admin', organization: 'Org' }).productionEvidence, false);
+  assert.throws(() => validateBundleOrigin({ origin: 'atlassian-export', operator: 'Admin', organization: 'Org', targetKind: 'isolated-empty' }), /not a tenant restore/);
+  assert.equal(validateBundleOrigin({ origin: 'real-export-isolated-target', operator: 'Admin', targetKind: 'isolated-empty' }).productionEvidence, false);
 });

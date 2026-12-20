@@ -5,10 +5,14 @@ PROVEN** (freshmandate.atlassian.net → one-atlas-h3p9x.atlassian.net, 7 Jira
 issues, 2 Confluence spaces, see run below). **Real vendor restore PROVEN
 20 Dec 2026 via Rewind (KAN-7 + KAN-8 restored and verified, see vendor
 section below). Pure clean-site restore remains NOT PROVEN**: the
-Data-transfer target already contained other projects/spaces, and the
-CSV/HTML export files were not that restore mechanism (Atlassian Data
-transfer copy plans were). This document does not relabel synthetic or
-snapshot evidence as a vendor restore.
+Data-transfer target already contained other projects/spaces. The
+export-file chain has since been executed into a verified-empty
+**isolated** target (20 Dec 2026, docs/EMPTY-TENANT-DRILL.md): real
+export files → empty target → counts/hash/markers reconciled, semantic
+fail-closed on missing registries, verdict RECOVERY NOT PROVEN. An
+isolated directory is not an Atlassian tenant, so the pure clean-site
+claim stays NOT PROVEN. This document does not relabel synthetic,
+snapshot, or isolated-target evidence as a vendor/tenant restore.
 
 ## The differentiation being tested
 
@@ -25,7 +29,7 @@ bundle can be `COVERED / BLOCKED`, never automatically `RECOVERABLE`.
 | Proof | Current status | Evidence / exact gap |
 |---|---|---|
 | Real Atlassian export | **PROVEN 20 Dec 2026** | Real exports from freshmandate.atlassian.net: Jira SRT2 CSV (all fields), Confluence SRT2 HTML zip (export 100%), Jira SVS2 CSV, Confluence SVS2 zip. Seed data below. |
-| Clean-site restore | **Data-transfer restore PROVEN; pure clean-site NOT PROVEN** | 4 Atlassian Data transfer plans Complete into one-atlas-h3p9x.atlassian.net (Jira SRT2 3 items, Jira SVS2 4 items, Confluence SRT2 1 space/6 pages, Confluence SVS2 1 space/6 pages). Target was not empty (existing Platform Development, Human Resources, Legal Team and Confluence templates), and restore used copy plans, not importing the export files — so the file-to-restore chain and pure clean-site claim are not proven. |
+| Clean-site restore | **Data-transfer restore PROVEN; pure clean-site NOT PROVEN** | 4 Atlassian Data transfer plans Complete into one-atlas-h3p9x.atlassian.net (Jira SRT2 3 items, Jira SVS2 4 items, Confluence SRT2 1 space/6 pages, Confluence SVS2 1 space/6 pages). Target was not empty (existing Platform Development, Human Resources, Legal Team and Confluence templates), and restore used copy plans, not importing the export files — so the pure clean-site claim is not proven. File-to-empty-target chain since proven into an isolated directory (not a tenant): docs/EMPTY-TENANT-DRILL.md, evidence docs/empty-tenant-drill/. |
 | Blindspot detection | **Proven in real run + labelled signed demo** | Real run blindspots listed below (priority scheme mutated, Done with Resolution Unresolved, Confluence page IDs changed, index lag, untested permission/automation/app scope). Signed demo `restore-succeeds-dependency-missing` → `COVERED / BLOCKED` 19/23 vs ready control `RECOVERABLE` 23/23. Live inventory (25 projects, 12 spaces) remains `UNVERIFIED / UNVERIFIED` without signed evidence. |
 | Independent verification | **Proven** | Target-side JQL `project IN (SRT2,SVS2)` = 7 of 7, issue/space browsing, evidence manifest page on target. Node/Python verifiers: synthetic drill v2 both `ok:true`; live-tenant snapshot both `ok:false` fail-closed. |
 | Reproducible evidence | **Committed + target manifest** | This run record, target manifest page (below), export artifacts and plan IDs; `docs/drill-evidence-v2/`, `docs/live-tenant-snapshot/`, `docs/RESTORE-EVIDENCE.md`, `docs/EXTERNAL-VALIDATION.md`, connector harness and both verifiers. |

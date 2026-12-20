@@ -470,3 +470,17 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   Confluence restore, pure clean-site, Marketplace app/automation/
   permission/IdP dependencies, other-organization validation: still
   NOT PROVEN. Detail: docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
+
+## Empty-target drill over real export files (20 Dec 2026, 147/147)
+- Real artifacts converted + restored into verified-empty isolated target:
+  2 projects, 2 spaces, 7 issues, 12 pages, 1 attachment, 12/12 seed
+  markers, counts/rehash/manifest matched. Semantic referential pass
+  (7/12/1/24); permission/workflow/status registries absent from export
+  files → unchecked → semantic ok:false fail-closed, verdict
+  RESTORED-TO-ISOLATED-EMPTY / RECOVERY NOT PROVEN, productionEvidence
+  false. Evidence: docs/empty-tenant-drill/ (signed receipt + drill
+  evidence, ephemeral key); Python receipt verifier ok:true, both
+  evidence verifiers ok:false; 5/5 tamper self-tests detected.
+- Pure clean/empty Atlassian tenant restore: still NOT PROVEN (isolated
+  directory is not a tenant). Exact operator runbook + Devpost wording:
+  docs/EMPTY-TENANT-DRILL.md. Tests 147/147; production v3.13.0 unchanged.

@@ -1,0 +1,161 @@
+{
+  "connectorId": "empty-tenant-drill-harness",
+  "kind": "drill",
+  "source": "real Atlassian export files restored into an isolated empty target (NOT an Atlassian tenant, NOT a vendor restore, NOT Atlassian Backup and Restore)",
+  "checkedAt": "2026-12-20T04:03:04.173Z",
+  "recordId": "BB-EMPTY-TENANT-DRILL",
+  "nonce": "1797739384332-lsstmyjoy1",
+  "expiresAt": "2026-12-27T04:03:04.173Z",
+  "digest": "ee105dfdcc2abe740bca015088243bf565d72bd2ed67d27e2d16b0559a499813",
+  "payload": {
+    "siteId": "isolated-empty-target",
+    "items": [
+      {
+        "restoreId": "empty-tenant-drill-1797739384173",
+        "target": "isolated empty directory (verified empty pre-restore; NOT an Atlassian tenant)",
+        "completedAt": "2026-12-20T04:03:04.285Z",
+        "measuredRtoHours": 0.0001,
+        "measuredRpoHours": 0,
+        "scopeFingerprint": null,
+        "validation": {
+          "countsMatch": true,
+          "samplesMatch": true,
+          "attachmentsMatch": true,
+          "attachmentManifestChecked": 1,
+          "attachmentFailures": [],
+          "filesChecked": 7,
+          "mismatches": [],
+          "missing": [],
+          "attachmentsChecked": true,
+          "permissionsChecked": false,
+          "semantic": {
+            "ok": false,
+            "checks": [
+              {
+                "id": "issue_project_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 7,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "page_space_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 12,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "attachment_issue_refs",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 1,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "project_permission_refs",
+                "checked": false,
+                "pass": false,
+                "checkedCount": 2,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "project_workflow_refs",
+                "checked": false,
+                "pass": false,
+                "checkedCount": 2,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "issue_status_refs",
+                "checked": false,
+                "pass": false,
+                "checkedCount": 7,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "metadata_completeness",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 24,
+                "violations": [],
+                "violationCount": 0
+              },
+              {
+                "id": "duplicate_keys",
+                "checked": true,
+                "pass": true,
+                "checkedCount": 24,
+                "violations": [],
+                "violationCount": 0
+              }
+            ],
+            "orphans": [],
+            "violationCount": 0,
+            "attachmentsChecked": true,
+            "permissionsChecked": false,
+            "counts": {
+              "projects": 2,
+              "spaces": 2,
+              "issues": 7,
+              "pages": 12,
+              "attachments": 1
+            }
+          }
+        },
+        "countsBefore": {
+          "files": 7,
+          "projects": 2,
+          "spaces": 2,
+          "issues": 7,
+          "pages": 12,
+          "attachments": 1,
+          "users": 0,
+          "groups": 0,
+          "automationRules": 0,
+          "appDataRecords": 0
+        },
+        "countsAfter": {
+          "files": 7,
+          "projects": 2,
+          "spaces": 2,
+          "issues": 7,
+          "pages": 12,
+          "attachments": 1,
+          "users": 0,
+          "groups": 0,
+          "automationRules": 0,
+          "appDataRecords": 0
+        },
+        "bundleProvenance": {
+          "origin": "real-export-isolated-target",
+          "operator": "BackupBlindspot drill harness (agent-run, local isolated target)",
+          "organization": "freshmandate.atlassian.net (source tenant of the export files)",
+          "targetKind": "isolated-empty",
+          "productionEvidence": false,
+          "bundleFiles": 7,
+          "manifestSha256": "f5a41d1b44f0a898511646ac9e057c4ad981255a2cc70205a19a3e71713baf31"
+        }
+      }
+    ],
+    "completeness": {
+      "complete": true,
+      "method": "real export conversion + empty-target restore + recount/rehash/marker/semantic validation",
+      "inventoryScope": "real Atlassian export files (Jira CSV + Confluence exports)",
+      "itemCount": 1,
+      "attestedAt": "2026-12-20T04:03:04.173Z",
+      "attestor": "BackupBlindspot drill harness (agent-run, local isolated target)"
+    }
+  },
+  "signature": {
+    "alg": "ed25519",
+    "keyId": null,
+    "value": "2HCwBEj7rVU8hF5TL15fwNxDmBwqAXGJRAdBngZKv0IhEH23rjqCA9r9kjM8UtV8vVzyqgjEAgqfa6ZSA/EKBA=="
+  }
+}

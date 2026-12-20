@@ -6,7 +6,7 @@ claims, how it is wired, what was actually observed live, and what is
 `docs/CONNECTORS.md`, `docs/RESTORE-EVIDENCE.md`,
 `docs/EXTERNAL-VALIDATION.md`. App ID (manifest.yml):
 `f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.13.0 /
-development v3.8.0, policy v5, 23 rules, 13 modules, tests 140/140.
+development v3.8.0, policy v5, 23 rules, 13 modules, tests 147/147.
 
 ## Surfaces declared in manifest.yml
 
@@ -74,7 +74,7 @@ connector evidence, never claimed live.
 
 ## Re-verified without a browser (19 Dec 2026 evening)
 
-- `npm test` → **140/140 pass** (engine verdicts, adversarial evidence,
+- `npm test` → **147/147 pass** (engine verdicts, adversarial evidence,
   receipt concurrency/fork/orphan, nonce anti-replay, Rovo principal,
   semantic validator, attestation key binding, drift alert kinds,
   dependency-graph scope reconciliation, live-tenant snapshot).

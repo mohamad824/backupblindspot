@@ -104,14 +104,29 @@ export function semanticBundle(dir) {
     statuses: readJsonArray(root, 'statuses.json'),
   });
 }
-export const BUNDLE_ORIGINS = ['synthetic', 'vendor-export', 'atlassian-export', 'admin-export', 'live-tenant-snapshot', 'unknown'];
-export function validateBundleOrigin({ origin = 'unknown', source = '', operator, organization, exportMeta }) {
+export const BUNDLE_ORIGINS = ['synthetic', 'vendor-export', 'atlassian-export', 'admin-export', 'live-tenant-snapshot', 'real-export-isolated-target', 'unknown'];
+export const TARGET_KINDS = ['atlassian-tenant', 'vendor-tenant', 'isolated-empty', 'unknown'];
+export function validateBundleOrigin({ origin = 'unknown', source = '', operator, organization, exportMeta, targetKind = 'unknown' }) {
   if (!BUNDLE_ORIGINS.includes(origin)) throw new Error(`--bundle-origin must be one of ${BUNDLE_ORIGINS.join(', ')}`);
+  if (!TARGET_KINDS.includes(targetKind)) throw new Error(`--target-kind must be one of ${TARGET_KINDS.join(', ')}`);
   const syntheticMeta = /synthetic/i.test(exportMeta?.source || '');
   if (syntheticMeta && origin !== 'synthetic')
     throw new Error('export.json declares synthetic data: bundle origin cannot be relabelled as vendor/Atlassian');
   if (['vendor-export', 'atlassian-export'].includes(origin) && (!operator || !organization))
     throw new Error('vendor/Atlassian origin requires --operator and --organization attestation');
+  // Real export FILES restored into an isolated empty directory prove the
+  // file-to-empty-target chain, never a clean Atlassian tenant restore.
+  // That combination gets its own origin and can never be production
+  // evidence, however the source label is worded.
+  if (origin === 'real-export-isolated-target') {
+    if (targetKind !== 'isolated-empty')
+      throw new Error('real-export-isolated-target origin requires --target-kind isolated-empty');
+    if (!operator) throw new Error('real-export-isolated-target origin requires --operator attestation');
+    if (/clean[- ]site restore (proven|complete)|empty (atlassian )?tenant restore (proven|complete)/i.test(source))
+      throw new Error('isolated empty target cannot be labelled a proven clean-site/empty-tenant restore');
+  }
+  if (targetKind === 'isolated-empty' && ['vendor-export', 'atlassian-export', 'admin-export'].includes(origin))
+    throw new Error('isolated empty target is not a tenant restore: use --bundle-origin real-export-isolated-target (productionEvidence stays false)');
   if (origin === 'synthetic' && /vendor restore|atlassian restore/i.test(source) && !/not .*vendor|not atlassian/i.test(source))
     throw new Error('synthetic bundle cannot be labelled a vendor/Atlassian restore');
   // A live-tenant inventory snapshot proves scope restore, never data
@@ -121,7 +136,11 @@ export function validateBundleOrigin({ origin = 'unknown', source = '', operator
       !/not .*vendor|not atlassian/i.test(source))
     throw new Error('live-tenant snapshot cannot be labelled a vendor/Atlassian restore');
   return { origin, operator: operator || null, organization: organization || null,
-    productionEvidence: ['vendor-export', 'atlassian-export', 'admin-export'].includes(origin) };
+    targetKind,
+    // Production evidence requires BOTH a real export origin AND a real
+    // tenant target. An isolated/unknown target fails closed to false.
+    productionEvidence: ['vendor-export', 'atlassian-export', 'admin-export'].includes(origin) &&
+      ['atlassian-tenant', 'vendor-tenant'].includes(targetKind) };
 }
 export function inventoryBundle(dir) {
   const files = walk(dir);
@@ -233,7 +252,8 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.
     countsBefore: drill.countsBefore, countsAfter: drill.countsAfter,
   };
   const origin = validateBundleOrigin({ origin: arg('bundle-origin', /synthetic/i.test(drill.exportMeta?.source || '') ? 'synthetic' : 'unknown'),
-    source: arg('source', ''), operator: arg('operator'), organization: arg('organization'), exportMeta: drill.exportMeta });
+    source: arg('source', ''), operator: arg('operator'), organization: arg('organization'),
+    exportMeta: drill.exportMeta, targetKind: arg('target-kind', 'unknown') });
   item.bundleProvenance = { ...origin, bundleFiles: drill.countsBefore.files,
     manifestSha256: createHash('sha256').update(JSON.stringify(drill.countsBefore)).digest('hex') };
   const checkedAt = new Date().toISOString();

@@ -53,11 +53,25 @@ export function validateSemanticRestore(bundle = {}) {
         ? `orphan page ${keyOf(p)} -> missing space ${p.spaceKey ?? p.space}`
         : `page ${keyOf(p)} missing required spaceKey reference`),
     PG.length);
+  // Attachments attach to an issue (Jira), a page, or a space (Confluence
+  // space logo/description attachment in a real space export, 20 Dec 2026).
+  // Exactly the declared parent must exist in the restored bundle; an
+  // attachment with no parent reference at all still fails closed.
+  const pageKeys = new Set(PG.map(keyOf).filter(Boolean).map(String));
+  const attachmentParentOk = a =>
+    (a.issueKey && issueKeys.has(a.issueKey)) ||
+    (a.pageId && pageKeys.has(String(a.pageId))) ||
+    (a.spaceKey && spaceKeys.has(a.spaceKey));
   add('attachment_issue_refs', collectionsOk,
-    A.filter(a => !a.issueKey || !issueKeys.has(a.issueKey))
-      .map(a => a.issueKey
-        ? `orphan attachment ${keyOf(a) || a.path || '?'} -> missing issue ${a.issueKey}`
-        : `attachment ${keyOf(a) || a.path || '?'} missing required issueKey reference`),
+    A.filter(a => !attachmentParentOk(a))
+      .map(a => {
+        const ref = a.issueKey ? `issue ${a.issueKey}`
+          : a.pageId ? `page ${a.pageId}`
+          : a.spaceKey ? `space ${a.spaceKey}` : null;
+        return ref
+          ? `orphan attachment ${keyOf(a) || a.path || '?'} -> missing ${ref}`
+          : `attachment ${keyOf(a) || a.path || '?'} missing required issueKey/pageId/spaceKey reference`;
+      }),
     A.length);
   // Registry-dependent checks: absent registry = not checked, never pass.
   add('project_permission_refs', schemes !== null,

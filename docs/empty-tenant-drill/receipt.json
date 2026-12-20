@@ -1,0 +1,270 @@
+{
+  "schema": "backupblindspot.empty-tenant-drill-receipt/v1",
+  "checkedAt": "2026-12-20T04:03:04.173Z",
+  "expiresAt": "2027-03-20T04:03:04.173Z",
+  "operator": "BackupBlindspot drill harness (agent-run, local isolated target)",
+  "organization": "freshmandate.atlassian.net (source tenant of the export files)",
+  "targetKind": "isolated-empty",
+  "targetIsAtlassianTenant": false,
+  "productionEvidence": false,
+  "preState": {
+    "entries": 0,
+    "empty": true,
+    "targetKind": "isolated-empty",
+    "checkedAt": "2026-12-20T04:03:04.173Z"
+  },
+  "sourceArtifacts": [
+    {
+      "name": "browser-download-20261219T215423.797325990Z-0-Jira.csv",
+      "kind": "jira-csv-all-fields",
+      "bytes": 2139,
+      "sha256": "3e479e93a6564f32618d66241e55b2623ca616848bb69392a2e094bedc63d563"
+    },
+    {
+      "name": "browser-download-20261219T220829.710224496Z-2-Jira.csv",
+      "kind": "jira-csv-all-fields",
+      "bytes": 4265,
+      "sha256": "fecf159e26e7d8d6fdf501c27b3d2077559f828fe9a7a4d466cfd0451472bbcd"
+    },
+    {
+      "name": "browser-download-20261219T215504.337703954Z-1-Confluence-space-export-215457.html.zip",
+      "kind": "confluence-html-zip",
+      "bytes": 42155,
+      "sha256": "b4fc15fe37e94ef8ef39426ca5c0403680abc737c5471ce9fd4c5feead918d4b"
+    },
+    {
+      "name": "browser-download-20261219T221314.970866636Z-3-Confluence-export-freshmandate.atlassian.net-SVS2.zip",
+      "kind": "confluence-space-export-zip",
+      "bytes": 33825,
+      "sha256": "bfd86d00b75bb425f596d02e2fbb06e50869271da6ef7a78dbfcbdb89bda1d11"
+    }
+  ],
+  "sourceInventories": [
+    {
+      "artifact": "browser-download-20261219T215423.797325990Z-0-Jira.csv",
+      "observedStatuses": [
+        "To Do"
+      ]
+    },
+    {
+      "artifact": "browser-download-20261219T220829.710224496Z-2-Jira.csv",
+      "observedStatuses": [
+        "Done",
+        "In Progress",
+        "To Do"
+      ]
+    },
+    {
+      "artifact": "browser-download-20261219T221314.970866636Z-3-Confluence-export-freshmandate.atlassian.net-SVS2.zip",
+      "draftPages": 2,
+      "userMappingRows": 16,
+      "spacePermissionRows": 121,
+      "contentPermissionRows": 6,
+      "inlineTaskRows": 2,
+      "exportCounts": {
+        "Comment": 0,
+        "AO_950DC3_TC_JIRA_REMI_EVENTS": 0,
+        "Task": 2,
+        "AO_950DC3_TC_EVENTS": 0,
+        "PageTemplate": 0,
+        "AO_950DC3_TC_REMINDER_USERS": 0,
+        "TemplateAttachment": 0,
+        "Label": 1,
+        "BlogPost draft": 0,
+        "Attachment": 1,
+        "Page": 6,
+        "AO_187CCC_SIDEBAR_LINK": 0,
+        "BlogPost": 0,
+        "AO_950DC3_TC_EVENTS_EXCL": 0,
+        "AO_950DC3_TC_DISABLE_EV_TYPES": 0,
+        "AO_950DC3_TC_SUBCALS_IN_SPACE": 0,
+        "AO_950DC3_TC_SUBCALS_PRIV_USR": 0,
+        "AO_950DC3_TC_EVENTS_INVITEES": 0,
+        "Page draft": 2,
+        "AO_950DC3_TC_SUBCALS": 0,
+        "AO_950DC3_TC_SUBCALS_PROPS": 0,
+        "AO_950DC3_TC_REMINDER_SETTINGS": 0,
+        "AO_950DC3_TC_SUBCALS_PRIV_GRP": 0,
+        "AO_950DC3_TC_CUSTOM_EV_TYPES": 0
+      },
+      "tables": 51
+    }
+  ],
+  "countsBefore": {
+    "files": 7,
+    "projects": 2,
+    "spaces": 2,
+    "issues": 7,
+    "pages": 12,
+    "attachments": 1,
+    "users": 0,
+    "groups": 0,
+    "automationRules": 0,
+    "appDataRecords": 0
+  },
+  "countsAfter": {
+    "files": 7,
+    "projects": 2,
+    "spaces": 2,
+    "issues": 7,
+    "pages": 12,
+    "attachments": 1,
+    "users": 0,
+    "groups": 0,
+    "automationRules": 0,
+    "appDataRecords": 0
+  },
+  "validation": {
+    "countsMatch": true,
+    "samplesMatch": true,
+    "attachmentsMatch": true,
+    "attachmentManifestChecked": 1,
+    "filesChecked": 7
+  },
+  "semantic": {
+    "ok": false,
+    "counts": {
+      "projects": 2,
+      "spaces": 2,
+      "issues": 7,
+      "pages": 12,
+      "attachments": 1
+    },
+    "checks": [
+      {
+        "id": "issue_project_refs",
+        "checked": true,
+        "pass": true,
+        "checkedCount": 7,
+        "violationCount": 0
+      },
+      {
+        "id": "page_space_refs",
+        "checked": true,
+        "pass": true,
+        "checkedCount": 12,
+        "violationCount": 0
+      },
+      {
+        "id": "attachment_issue_refs",
+        "checked": true,
+        "pass": true,
+        "checkedCount": 1,
+        "violationCount": 0
+      },
+      {
+        "id": "project_permission_refs",
+        "checked": false,
+        "pass": false,
+        "checkedCount": 2,
+        "violationCount": 0
+      },
+      {
+        "id": "project_workflow_refs",
+        "checked": false,
+        "pass": false,
+        "checkedCount": 2,
+        "violationCount": 0
+      },
+      {
+        "id": "issue_status_refs",
+        "checked": false,
+        "pass": false,
+        "checkedCount": 7,
+        "violationCount": 0
+      },
+      {
+        "id": "metadata_completeness",
+        "checked": true,
+        "pass": true,
+        "checkedCount": 24,
+        "violationCount": 0
+      },
+      {
+        "id": "duplicate_keys",
+        "checked": true,
+        "pass": true,
+        "checkedCount": 24,
+        "violationCount": 0
+      }
+    ]
+  },
+  "markers": {
+    "expected": [
+      "ALPHA-0445",
+      "BRAVO-0445",
+      "CHARLIE-0445",
+      "DELTA-0445",
+      "ECHO-0445",
+      "FOXTROT-0502",
+      "GOLF-0502",
+      "HOTEL-0502",
+      "INDIA-0502",
+      "JULIET-0502",
+      "KILO-0502",
+      "LIMA-0502"
+    ],
+    "found": [
+      "ALPHA-0445",
+      "BRAVO-0445",
+      "CHARLIE-0445",
+      "DELTA-0445",
+      "ECHO-0445",
+      "FOXTROT-0502",
+      "GOLF-0502",
+      "HOTEL-0502",
+      "INDIA-0502",
+      "JULIET-0502",
+      "KILO-0502",
+      "LIMA-0502"
+    ],
+    "missing": []
+  },
+  "blindspots": [
+    "permission-scheme registry absent from export files: project permission recovery UNVERIFIED",
+    "workflow registry absent from export files: workflow/status-transition recovery UNVERIFIED",
+    "status registry absent (only observed issue status values): status scheme recovery UNVERIFIED",
+    "automation rules/webhooks absent from export files: automation recovery UNVERIFIED",
+    "Marketplace app data/configuration absent (Atlassian backups exclude it): app recovery UNVERIFIED",
+    "user identity mapping not restored (account ids redacted in conversion): identity/SSO admin recovery UNVERIFIED",
+    "groups/roles not restored as bundle records (permission rows exist only inside the Confluence space-export tables)",
+    "API credentials/webhook secrets are never in export files: credential recovery UNVERIFIED",
+    "Jira attachments, subtasks, issue links, worklogs and approvals: none present in the CSV exports, recovery UNVERIFIED"
+  ],
+  "tamperTests": [
+    {
+      "id": "byte-flip-in-restored-issues",
+      "detected": true
+    },
+    {
+      "id": "deleted-issue-record",
+      "detected": true
+    },
+    {
+      "id": "corrupted-attachment-binary",
+      "detected": true
+    },
+    {
+      "id": "erased-seed-marker",
+      "detected": true
+    },
+    {
+      "id": "relabel-isolated-as-clean-site",
+      "detected": true
+    }
+  ],
+  "drillEvidenceDigest": "ee105dfdcc2abe740bca015088243bf565d72bd2ed67d27e2d16b0559a499813",
+  "verdict": "RESTORED-TO-ISOLATED-EMPTY / RECOVERY NOT PROVEN",
+  "notProven": [
+    "pure clean/empty Atlassian tenant restore",
+    "Atlassian Backup and Restore execution",
+    "Confluence vendor restore",
+    "other-organization validation"
+  ],
+  "receiptHash": "4614738d87cdef5dce7399c9c59dd2fad58153826bdceb4202f5f3f95136a707",
+  "signature": {
+    "alg": "ed25519",
+    "value": "xU7T0kVJIT9aJ3E0z58SEMJyu9nLA+BKDr5R+kruU93AdzzyOTMvOGPVw1jSCX55Sa4KHNRS47+eWsdrWMkeCQ==",
+    "keyFingerprint": "589f42b726d84432ef2d6af65742a63f9701e1e42a33b834f4cfbd9701db8ae7"
+  }
+}

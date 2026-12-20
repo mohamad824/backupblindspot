@@ -175,3 +175,26 @@ PROVEN" access notes above. Blindspot scope unchanged: full-tenant,
 Confluence, pure clean-site, and app/automation/permission/IdP recovery
 remain NOT PROVEN; operator runbook above still applies for those.
 Production v3.13.0; tests 140/140.
+
+## Update 20 Dec 2026 — empty-target drill over real export files
+The real export files from the 20 Dec run (Jira SRT2/SVS2 CSV all-fields,
+Confluence SRT2 HTML zip, Confluence SVS2 space-export zip) were converted
+to `backupblindspot-export/v1` (`connector/real-export-bundle.mjs`, user
+account ids redacted) and restored into a verified-empty isolated target
+(`connector/empty-tenant-drill.mjs`): 2 projects, 2 spaces, 7 issues,
+12 pages, 1 attachment; counts/rehash/attachment manifest matched; 12/12
+seed markers present in the restored target; semantic referential checks
+pass (7/12/1, metadata/duplicates 24) while permission/workflow/status
+registry checks are unchecked (registries absent from export files), so
+semantic `ok:false` fail-closed. Signed receipt + drill evidence in
+`docs/empty-tenant-drill/` (ephemeral key, private key discarded):
+independent Python receipt verifier `ok:true`; both evidence verifiers
+`ok:false, semantic restore validation not ok`; 5/5 tamper self-tests
+detected; verdict RESTORED-TO-ISOLATED-EMPTY / RECOVERY NOT PROVEN,
+`productionEvidence:false`. This closes the export-file-to-empty-target
+chain; it does NOT prove a pure clean/empty Atlassian tenant restore,
+Atlassian Backup and Restore, or Confluence vendor restore — exact
+remaining operator steps in docs/EMPTY-TENANT-DRILL.md. Origin hardening:
+`productionEvidence` now requires a declared tenant target kind; isolated
+targets can never be labelled clean-site proven. Tests 147/147;
+production remains v3.13.0 (repo-only until next operator deploy).

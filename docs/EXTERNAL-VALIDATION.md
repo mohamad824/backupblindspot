@@ -16,9 +16,9 @@ the claims without trusting us, and states exactly what result would count.
    npm ci && npm test && npm run check:docs
    ```
 
-   Expected: `npm test` reports 140/140 passing; `npm run check:docs`
+   Expected: `npm test` reports 147/147 passing; `npm run check:docs`
    prints `{"ok": true, "problems": [], "version": "3.13.0",
-   "testClaim": "140", "screenshots": 3}` (pretty-printed).
+   "testClaim": "147", "screenshots": 3}` (pretty-printed).
 
 2. Verify the committed drill evidence with two independent implementations
    — `connector/verify-evidence.mjs` (Node) and
@@ -110,6 +110,24 @@ audit trail; never cite it as passing evidence). The snapshot's signature
 is authentic but its semantic validation fails closed (project/space keys
 and registries were not captured and are never invented), so recovery is
 not proven by it.
+
+Empty-target drill over the real export files (20 Dec 2026,
+`docs/empty-tenant-drill/`, detail in `docs/EMPTY-TENANT-DRILL.md`): the
+signed receipt verifies `ok:true` in the independent Python receipt
+verifier, while the drill evidence must **fail** in both evidence
+verifiers — the export files carry no permission/workflow/status
+registries, so semantic validation fails closed and the isolated target
+is not an Atlassian tenant (`productionEvidence:false`):
+
+```sh
+PUBE=$(cat docs/empty-tenant-drill/connector-public-key.txt)
+python3 connector/verify-empty-tenant.py docs/empty-tenant-drill/receipt.json "$PUBE"
+echo "exit=$?"   # 0, ok:true, verdict RESTORED-TO-ISOLATED-EMPTY / RECOVERY NOT PROVEN
+node connector/verify-evidence.mjs docs/empty-tenant-drill/drill-evidence.json "$PUBE"
+echo "exit=$?"   # 1, ok:false semantic restore validation not ok
+python3 connector/verify-evidence.py docs/empty-tenant-drill/drill-evidence.json "$PUBE"
+echo "exit=$?"   # 1, ok:false semantic restore validation not ok
+```
 
 Freshness note: evidence is only fresh for 7 days. After
 `2026-12-26T08:31:17.929Z` the v2 commands above are expected to return
