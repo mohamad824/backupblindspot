@@ -683,3 +683,41 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   "NOT observed" entries above are dated history, superseded by this
   observation. Pure empty-tenant restore and other-organization
   validation remain NOT PROVEN.
+
+## Alert-delivery mock proof (21 Dec 2026, local only)
+- `monitorRecords` extracted verbatim from `src/index.js` to
+  `src/monitor-records.js` as `createMonitorRecords(deps)` (injected
+  KVS/API/route/loadChain/ctx/runCheck; production wiring passes the
+  real Forge objects, manifest untouched, behaviour unchanged).
+- `test/monitor-records.test.js` (6 tests, mock KVS + mock Jira, real
+  `detectDrift`/`alertDedupeKeys`, scheduled mode): downgrade creates
+  one Jira issue asApp (never asUser) with per-kind dedupe keys stored;
+  identical rerun deduplicated; new scope-drift kind alerts alone;
+  HTTP 403 and thrown errors write NO dedupe keys, so the next run
+  retries and creates; no alert project records pending once;
+  demo/other-tenant records skipped, one failing record isolated.
+- Scope, honestly: this proves the alert-delivery CODE PATH against
+  mocks. **Live alert delivery is still NOT claimed** — the only
+  observed scheduled run (2026-12-20T20:38:33Z) monitored 0 records.
+  Closing it needs a production record with `alertProjectKey` set and
+  a drift, then the created alert issue / alerts > 0 log line.
+- Tests 206/206.
+
+## Semantic manifest capture connector (21 Dec 2026, mock only)
+- `connector/capture-semantic-manifests.mjs`: source + target semantic
+  manifests captured from both Atlassian sites via official REST APIs
+  (operator API token env only, `BB_SOURCE_*`/`BB_TARGET_*` with
+  `ATLASSIAN_*` fallback), all six components
+  (data/configuration/permission/workflow/user/dependency), diffed with
+  the Semantic Recovery Diff. Fail-closed: unproven site/credential
+  identity emits no manifest; a component not readable exhaustively is
+  `present: false` with the failure named (UNVERIFIED, zero credit);
+  dependency UNVERIFIED without an operator complete inventory (ceiling
+  90/100); self-diff refused; content/account ids SHA-256 hashed, token
+  and email never in artifacts.
+- Proven against mock sites only (`test/capture-semantic-manifests.test.js`,
+  12 tests). **No live capture claimed**: without operator tokens the CLI
+  refuses and writes nothing. Capture is not a backup/restore and not
+  recovery proof; pure clean/empty Atlassian tenant restore remains
+  NOT PROVEN. Detail: docs/SEMANTIC-MANIFEST-CAPTURE.md.
+- Tests 218/218.

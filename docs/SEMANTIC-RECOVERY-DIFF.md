@@ -88,6 +88,15 @@ refused by the builder itself.
   `--source before.json --restored after.json`, or
   `--source-bundle ./export --restored-bundle ./restored --target-kind …`.
   `--claim-clean-site` over a non-tenant target is refused.
+- **Manifest capture**: `connector/capture-semantic-manifests.mjs` captures
+  source and target manifests directly from both Atlassian sites (official
+  REST APIs, operator API token via env only) for all six components, then
+  diffs the pair. Fail-closed per component (unreadable registry =
+  `present: false`, UNVERIFIED, partial items discarded); dependency stays
+  UNVERIFIED without an operator-supplied complete inventory (ceiling
+  90/100); self-diff refused; content/account ids hashed. Mock-proven only
+  — no live capture claimed without operator tokens. Detail:
+  docs/SEMANTIC-MANIFEST-CAPTURE.md.
 
 ## Recorded-real fixture (honest label)
 
@@ -130,13 +139,15 @@ diff, no new scopes. Deployed 20 Dec 2026
   runbook in docs/EMPTY-TENANT-DRILL.md).
 - That a manifest diff equals tenant recovery: manifests only contain what
   the export/connector carried, and absent registries stay UNVERIFIED.
+- Live source/target manifest capture: the capture connector is
+  mock-proven only until an operator run with real API tokens is recorded.
 - Other-organization validation.
 
 Deployed production v3.16.0 20 Dec 2026 (minor only, no new
 scopes/modules; installations Up-to-date). Live UI panel not yet observed
 in a browser; resolver proven by tests + CLI.
 
-Tests: 200/200 (`test/semantic-recovery-diff.test.js`, 12: identical,
+Tests: 218/218 (`test/semantic-recovery-diff.test.js`, 12: identical,
 semantic field diffs, missing/extra, unverified fail-closed, score cap +
 lying-summary rejection, recorded-real fixture, certificate Node+Python
 verification, tamper detection, relabel refusal, engine gate, drill

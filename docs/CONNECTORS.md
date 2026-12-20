@@ -93,7 +93,7 @@ export.json. Second independent verifier: connector/verify-evidence.py
 - Still NOT proven: real vendor/Atlassian restore, other-organization
   validation. Not submitted.
 
-## Provenance labels + usage metrics + live-tenant snapshot (19 Dec 2026, v3.13.0, 200/200 tests)
+## Provenance labels + usage metrics + live-tenant snapshot (19 Dec 2026, v3.13.0, 218/218 tests)
 - Every check result carries a provenance label in the UI banner and in
   Rovo/MCP output: DEMO-SCENARIO (synthetic judge data, NOT production
   evidence), SIGNED DEMO (labelled demo connector, live inventory), or
@@ -160,3 +160,31 @@ recovery remains NOT PROVEN (docs/REAL-EXPORT-RESTORE-BLINDSPOT.md).
   Isolated-empty targets stay `productionEvidence = false`; pure
   clean/empty Atlassian tenant restore remains NOT PROVEN.
   Detail: docs/SEMANTIC-RECOVERY-DIFF.md.
+
+## Semantic manifest capture — source/target (21 Dec 2026, mock-proven)
+- `connector/capture-semantic-manifests.mjs` captures source and target
+  semantic manifests directly from both Atlassian sites (official REST
+  APIs, operator API token via env only: `BB_SOURCE_EMAIL`/`BB_SOURCE_TOKEN`,
+  `BB_TARGET_EMAIL`/`BB_TARGET_TOKEN`, fallback `ATLASSIAN_EMAIL`/
+  `ATLASSIAN_API_TOKEN`) for all six diff components
+  (data/configuration/permission/workflow/user/dependency), then runs the
+  Semantic Recovery Diff over the pair. Manifests are directly consumable
+  by `connector/semantic-recovery-diff.mjs --source/--restored`.
+- Fail-closed: site cloudId + `/myself` identity unproven emits no
+  manifest; any component not readable exhaustively (HTTP error, shape,
+  pagination short of the reported total, duplicate semantic id) is
+  `present: false` with the failure named and partial items discarded, so
+  the diff marks it UNVERIFIED with zero credit. Dependency is
+  `present: false` by construction unless the operator supplies a complete
+  inventory file per side (Marketplace apps, automation rules and IdP
+  cannot be listed through an API token; webhooks/application roles are
+  recorded as observed-only), capping the score at 90/100 without it.
+  Same-site / same-cloudId self-diff is refused. Content, display names,
+  emails, webhook URLs and account ids are SHA-256 hashed; token and
+  operator email never enter artifacts.
+- **Mock-proven only** (12 tests, mock sites): no live capture is claimed
+  without operator tokens — the CLI refuses and writes nothing — and
+  capture is not a backup, not a restore, and not recovery proof
+  (`productionEvidence = false`, `restoreProven = false`). Pure
+  clean/empty Atlassian tenant restore remains NOT PROVEN.
+  Detail: docs/SEMANTIC-MANIFEST-CAPTURE.md.
