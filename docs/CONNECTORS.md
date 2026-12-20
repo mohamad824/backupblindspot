@@ -106,7 +106,7 @@ export.json. Second independent verifier: connector/verify-evidence.py
 - Bundle-origin guard: a synthetic bundle relabelled as vendor/Atlassian
   is rejected; vendor/Atlassian origin requires operator+organization
   attestation. Real vendor/Atlassian restore remains NOT proven.
-- Operator bundle shapes (v3.15.0): one-top-folder zip wrapping and
+- Operator bundle shapes (v3.16.0): one-top-folder zip wrapping and
   REST-style wrapped arrays are resolved/unwrapped; unreadable data files
   fail explicitly instead of counting as absent; zip-slip backslash/drive
   entries rejected. Python verifier canonical floats match JS exactly

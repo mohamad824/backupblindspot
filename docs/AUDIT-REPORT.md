@@ -7,7 +7,7 @@ CodeQL, OWASP ZAP baseline on push/PR.
 Current state 20 Dec 2026: policy v5, 23 rules, 13 modules, **200/200 tests**
 pass locally (Semantic Recovery Diff + Recovery Evidence Certificate added
 20 Dec 2026; recorded-real fixture score 25/100 RECOVERY NOT PROVEN, pure
-clean/empty Atlassian tenant restore NOT PROVEN). Production v3.15.0 /
+clean/empty Atlassian tenant restore NOT PROVEN). Production v3.16.0 /
 development v3.8.0 (minor only, no new scopes/modules; installation link
 unaffected, re-click before submit).
 

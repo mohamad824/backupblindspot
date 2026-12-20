@@ -104,7 +104,7 @@ fail-closed behaviour).
    ```
 
    Expected: `npm test` reports 200/200 passing; `npm run check:docs`
-   prints `{"ok": true, "problems": [], "version": "3.15.0",
+   prints `{"ok": true, "problems": [], "version": "3.16.0",
    "testClaim": "200", "screenshots": 3}` (pretty-printed).
 
 2. Verify the committed drill evidence with two independent implementations
@@ -279,7 +279,7 @@ execution. Per Atlassian's scheduled-trigger docs a trigger starts
 shortly after deployment (~5 minutes) and then runs on its interval, so
 an artefact may already exist in the installed site's logs/KVS; until it
 is read, it is unobserved and unclaimed. The 20 Dec audit also fixed, in
-the repo only (not yet deployed; production v3.15.0 unchanged): the
+the repo (deployed 20 Dec 2026 21:53 WIB as production v3.16.0): the
 handler emitted no `console.log` (return values are ignored by the
 platform), `alertProjectKey` could not be set by any resolver (scheduled
 alerts could only pend in KVS), one failing record aborted the whole
@@ -351,7 +351,7 @@ BackupBlindspot external validation report
 Organization: <name, or "anonymous org, <industry/size>">
 Validator role: <site admin / vendor / other>
 Date (UTC): <YYYY-MM-DD>
-App version / environment: <e.g. production v3.15.0>
+App version / environment: <e.g. production v3.16.0>
 Site type: <Jira+Confluence, approx. projects/spaces counts only>
 Install result: <ok / error + message>
 Live check before evidence: Coverage <…> / Recovery <…>, provenance <…>

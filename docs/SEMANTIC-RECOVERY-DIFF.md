@@ -122,7 +122,7 @@ be proven retroactively; an identity remap cannot be upgraded by
 evidence alone. CLI: `connector/recovery-remediation.mjs
 --recorded-real [--assume …] [--text]`; UI/resolver plan beside the
 diff, no new scopes. Deployed 20 Dec 2026
-(deployed production v3.15.0).
+(deployed production v3.16.0).
 
 ## What this does NOT prove
 
@@ -132,7 +132,7 @@ diff, no new scopes. Deployed 20 Dec 2026
   the export/connector carried, and absent registries stay UNVERIFIED.
 - Other-organization validation.
 
-Deployed production v3.15.0 20 Dec 2026 (minor only, no new
+Deployed production v3.16.0 20 Dec 2026 (minor only, no new
 scopes/modules; installations Up-to-date). Live UI panel not yet observed
 in a browser; resolver proven by tests + CLI.
 

@@ -8,7 +8,7 @@ Atlassian restore that did not happen.
 
 | Path | Access available | Consequence |
 |---|---|---|
-| Forge app (production v3.15.0) | Live Jira/Confluence inventory APIs only (25 projects, 12 spaces proven in UI). Forge has **no Backup Management API** and cannot list installed Marketplace apps. | Backup/app-data/drill status can only arrive as signed connector evidence. |
+| Forge app (production v3.16.0) | Live Jira/Confluence inventory APIs only (25 projects, 12 spaces proven in UI). Forge has **no Backup Management API** and cannot list installed Marketplace apps. | Backup/app-data/drill status can only arrive as signed connector evidence. |
 | Atlassian Backup and Restore | Org-admin console feature (admin.atlassian.com → Data management → Backup and restore); **no operator API credentials** in this environment, no paid add-on entitlement proven. | A real Atlassian restore execution cannot be run or claimed from here. |
 | Vendor backup (Rewind/Revyz/HYCU/…) | **No vendor account, credentials, or export** exists. | A real vendor restore cannot be run or claimed. |
 | Operator API token (Jira/Confluence REST) | Not present in this environment (`ATLASSIAN_BASE_URL/EMAIL/API_TOKEN` unset); none was created. | Live-tenant snapshot harness runs its credentialled path only when an operator supplies them. |
@@ -58,7 +58,7 @@ and https://support.atlassian.com/organization-administration/docs/restore-produ
    `ok:false, semantic restore validation not ok`. Kept for audit trail,
    superseded by v2; it must not be cited as passing evidence.
 
-## Harness upgrades (19 Dec 2026; production v3.15.0)
+## Harness upgrades (19 Dec 2026; production v3.16.0)
 
 `connector/live-tenant-snapshot.mjs` now also captures, when operator
 credentials are supplied, the permission-scheme / workflow / status
@@ -175,7 +175,7 @@ reset). This supersedes the "no vendor account / vendor restore NOT
 PROVEN" access notes above. Blindspot scope unchanged: full-tenant,
 Confluence, pure clean-site, and app/automation/permission/IdP recovery
 remain NOT PROVEN; operator runbook above still applies for those.
-Production v3.15.0; tests 140/140.
+Production v3.16.0; tests 140/140.
 
 ## Update 20 Dec 2026 — empty-target drill over real export files
 The real export files from the 20 Dec run (Jira SRT2/SVS2 CSV all-fields,

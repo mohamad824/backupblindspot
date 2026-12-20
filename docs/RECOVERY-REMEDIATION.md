@@ -115,7 +115,7 @@ registries present) require fixing item identity first.
 - Pure clean/empty Atlassian tenant restore (still NOT PROVEN).
 - Other-organization validation.
 
-Status: deployed production v3.15.0, 20 Dec 2026; live UI rendering of the remediation section not yet
+Status: deployed production v3.16.0, 20 Dec 2026; live UI rendering of the remediation section not yet
 observed in a browser — resolver/CLI proven by tests. Tests:
 `test/recovery-remediation.test.js`, 11 new (fixture roadmap/ladder,
 exact evidence, field actions, what-if subsets, projection-cannot-prove,

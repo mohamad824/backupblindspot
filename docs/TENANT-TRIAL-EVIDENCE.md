@@ -4,7 +4,7 @@ One consolidated, judge-verifiable record of everything BackupBlindspot has
 actually executed against real Atlassian tenants, real export files, a real
 vendor restore, and a brand-new trial site — **including every failure**.
 Detail documents are linked per section; this page is the index and the
-honest boundary. Deployed production v3.15.0, tests 196/196 (re-run 20 Dec 2026,
+honest boundary. Deployed production v3.16.0, tests 196/196 (re-run 20 Dec 2026,
 see "Fresh re-verification" below).
 
 **The boundary in one paragraph:** real Atlassian export, real Data-transfer

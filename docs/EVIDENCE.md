@@ -653,3 +653,18 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   3 changed / 0 missing), five components UNVERIFIED, RECOVERY NOT
   PROVEN. Pure empty-tenant restore, first scheduled execution, and
   other-organization validation remain NOT PROVEN.
+
+## Scheduled-trigger deploy + log check (20 Dec 2026 21:53 WIB)
+- Forge login was available in this environment (`forge whoami` OK).
+  `forge logs -e production -f drift-monitor-fn --since 7d` and all-function
+  production logs `--since 2d` returned **no log lines** before deploy.
+- Tests 200/200, then `forge deploy -e production`: lint clean, deployed
+  **production v3.16.0** (observability fixes + corrected KAN-7→KAN-8 UI
+  wording now live; minor only, no new scopes/modules, installation link
+  untouched). All 5 installations (3 production, 2 development) show
+  Up-to-date.
+- `forge logs -e production -f drift-monitor-fn --since 1d` after deploy
+  still returned no lines. **First scheduled execution remains NOT
+  observed / NOT claimed**; the daily trigger's next run should emit one
+  structured `BackupBlindspot scheduled-drift-monitor {...}` log line,
+  which is the artefact to read next.
