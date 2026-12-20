@@ -64,9 +64,12 @@ docs/EVIDENCE.md (MCP sync entry).
   Data-transfer restore (7 issues, 2 spaces, blindspots recorded); vendor
   restore via Rewind — deleted KAN-7 restored as KAN-8, key not preserved,
   Created reset (one issue, not a tenant); clean-site **install** on
-  brand-new mzul7734.atlassian.net (site seeded KAN-1/KAN-2, not empty).
+  brand-new mzul7734.atlassian.net (site seeded KAN-1/KAN-2, not empty);
+  first scheduled Drift Monitor execution observed in production Forge
+  logs 2026-12-20T20:38:33Z (03:38 WIB 21 Dec; monitored 0, alerts 0,
+  errors 0 — trigger execution proven, no monitored record in that run).
 - **NOT PROVEN, never claimed:** pure empty-tenant Atlassian restore,
-  first scheduled-trigger execution, other-organization validation,
+  other-organization validation,
   sustained use. Recorded-real fixture: **25/100, RECOVERY NOT PROVEN**.
 - Production v3.16.0; Tests: 200/200; `npm run check:docs` guards these
   claims in CI. Full record: docs/EVIDENCE.md,
@@ -145,11 +148,12 @@ not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
   pending alerts are recorded deduplicated in KVS). Runs on demand AND daily
   via Forge scheduledTrigger (deployed development v3.3.0 / production
   v3.4.0, minor version only — no new scopes, installation link unaffected;
-  still re-click before submit). **First scheduled execution not yet
-  observed as of 20 Dec 2026** — trigger deployment is not observation of
-  an execution, and none is claimed until a timestamped artefact (Forge
-  log invocation, scheduled-provenance receipt/usage day, or the alert
-  issue it created) is seen; see docs/EXTERNAL-VALIDATION.md. Audit
+  still re-click before submit). **First scheduled execution observed
+  2026-12-20T20:38:33Z** in production Forge logs
+  (`BackupBlindspot scheduled-drift-monitor {"monitored":0,"alerts":0,
+  "errors":0,"records":[]}`) — trigger execution proven; that run had no
+  monitored production record, so alert delivery is not claimed from it.
+  Earlier history (superseded): Audit
   20 Dec 2026: `forge logs -e production -f drift-monitor-fn` could not
   be read from this environment (`NOT_LOGGED_IN`, no Forge credentials
   kept here), and Forge has no CLI invoke for scheduled triggers (manual
@@ -160,8 +164,9 @@ not source truth). Judge Demo Mode is labelled DEMO-SCENARIO.
   `timeoutSeconds: 300`); those fixes were deployed 20 Dec 2026
   21:53 WIB as production v3.16.0 (Forge login available, lint clean,
   installations Up-to-date). `forge logs -e production -f
-  drift-monitor-fn` before and after that deploy returned no log lines,
-  so the first scheduled execution is still **not observed**.
+  drift-monitor-fn` before and after that deploy returned no log lines;
+  the first scheduled execution was then observed 2026-12-20T20:38:33Z
+  (monitored 0, alerts 0, errors 0).
 
 ## Signed recovery dependency graph + reconciliation (policy v5, 19 Dec 2026)
 Recovery dependencies are proven only by signed graph evidence

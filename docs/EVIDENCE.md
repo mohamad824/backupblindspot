@@ -651,8 +651,9 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   live-tenant-snapshot `ok:false` semantic fail-closed in both.
   Recorded-real diff CLI: score 25, data CHANGED (6 identical /
   3 changed / 0 missing), five components UNVERIFIED, RECOVERY NOT
-  PROVEN. Pure empty-tenant restore, first scheduled execution, and
-  other-organization validation remain NOT PROVEN.
+  PROVEN. Pure empty-tenant restore and other-organization validation remain
+  NOT PROVEN. (First scheduled execution was observed later — see
+  the 21 Dec 2026 section below.)
 
 ## Scheduled-trigger deploy + log check (20 Dec 2026 21:53 WIB)
 - Forge login was available in this environment (`forge whoami` OK).
@@ -668,3 +669,17 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   observed / NOT claimed**; the daily trigger's next run should emit one
   structured `BackupBlindspot scheduled-drift-monitor {...}` log line,
   which is the artefact to read next.
+
+## First scheduled execution observed (21 Dec 2026, log 2026-12-20T20:38:33Z)
+- `forge logs -e production -f drift-monitor-fn --since 2d` returned:
+  `INFO 2026-12-20T20:38:33.846Z ... BackupBlindspot
+  scheduled-drift-monitor {"monitored":0,"alerts":0,"errors":0,
+  "records":[]}` (03:38 WIB 21 Dec 2026).
+- This is the timestamped artefact required above: the daily Forge
+  `scheduledTrigger` executed in production v3.16.0. **Scheduled
+  execution is now PROVEN.** Scoped honestly: monitored 0 means no
+  production record was monitored in that run, so no alert delivery,
+  receipt, or drift detection is claimed from this line. Earlier
+  "NOT observed" entries above are dated history, superseded by this
+  observation. Pure empty-tenant restore and other-organization
+  validation remain NOT PROVEN.

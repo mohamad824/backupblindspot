@@ -122,16 +122,18 @@ connector evidence, never claimed live.
   alerts with severity (verdict-downgrade / evidence-expired critical,
   new-critical-failure / scope-drift high, evidence-expiring ≤7d
   warning), per-kind dedupe, on demand and daily via
-  `scheduledTrigger`. **First scheduled execution not yet observed**
-  (re-checked 20 Dec 2026: `forge logs -e production -f drift-monitor-fn`
-  returned `NOT_LOGGED_IN` from this environment — no Forge credentials
-  are kept here; Forge has no CLI invoke for scheduled triggers) —
-  trigger deployment is not observation of an execution. Repo-only
+  `scheduledTrigger`. **First scheduled execution observed
+  2026-12-20T20:38:33Z** in production Forge logs
+  (`scheduled-drift-monitor {"monitored":0,"alerts":0,"errors":0}` —
+  execution proven, no monitored record/alert claimed from that run).
+  Earlier history (superseded): re-checked 20 Dec 2026, `forge logs`
+  returned `NOT_LOGGED_IN` from that environment. Repo-only
   observability fixes from that audit (structured per-run `console.log`,
   settable `alertProjectKey`, per-record error isolation,
   `timeoutSeconds: 300`) were deployed 20 Dec 2026 21:53 WIB as
   production v3.16.0; `forge logs` returned no drift-monitor lines
-  before/after, so execution remains unobserved.
+  before/after that deploy, and the first scheduled execution was
+  observed later at 2026-12-20T20:38:33Z (monitored 0).
 - **Signed dependency graph + reconciliation**: typed nodes, requires
   edges, blocked/unverified propagation, cycle detection, topological
   recovery order, declared scope reconciled exactly against live

@@ -268,9 +268,12 @@ new-critical-failure (high), scope-drift (high), evidence-expiring ≤7d
 `index.scheduledDriftMonitor`; deployed production v3.4.0, minor version,
 no new scopes).
 
-**First scheduled execution: NOT yet observed as of 20 Dec 2026, and not
-claimed.** Deployment of the trigger is not observation of an execution.
-Re-check 20 Dec 2026: `forge logs -e production -f drift-monitor-fn
+**First scheduled execution: OBSERVED 2026-12-20T20:38:33Z** in
+production Forge logs: `BackupBlindspot scheduled-drift-monitor
+{"monitored":0,"alerts":0,"errors":0,"records":[]}`. That proves the
+scheduled trigger executed; with monitored 0 it does not prove alert
+delivery. Earlier history (superseded): deployment alone was not
+observation. Re-check 20 Dec 2026: `forge logs -e production -f drift-monitor-fn
 --since 3d` returned `NOT_LOGGED_IN` (no Forge credentials are kept in
 this environment), and the Forge CLI has no invoke command for scheduled
 triggers — manual invocation would need a temporary webtrigger module,
