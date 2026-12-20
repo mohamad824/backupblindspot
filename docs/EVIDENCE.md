@@ -573,3 +573,21 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   brand-new site via admin browser proves clean-site copy; a truly empty
   target needs a site created without sample data or owner acceptance of
   the weaker "sample removed" label.
+
+## Bukti tenant trial terkonsolidasi (20 Dec 2026)
+- Baru: `docs/TENANT-TRIAL-EVIDENCE.md` — satu catatan lengkap yang bisa
+  diverifikasi juri: tenant trial brand-new mzul7734.atlassian.net
+  (cloudId 9c7b759c-f6e8-4e4b-95c9-f3364fb81f3d, Jira/Confluence Free,
+  instalasi BackupBlindspot terbukti, tetapi site ter-seed KAN-1/KAN-2 +
+  draft Confluence sehingga TIDAK kosong dan gate empty-pre-state akan
+  REJECT; restore ke site itu belum dieksekusi), data Jira/Confluence
+  SRT2/SVS2 + KAN-7/KAN-8, matriks export/restore (ekspor nyata, Data
+  transfer 4 plan, vendor Rewind, isolated-empty), semantic validator +
+  Semantic Recovery Diff 27/100, dependency verifier (signed graph,
+  per-class attestation, candidate inference, COVERED / BLOCKED 19/23),
+  serta hasil gagal + berhasil berdampingan. Re-verifikasi segar untuk
+  catatan itu: tes 196/196, check:docs ok, verifier Node+Python atas
+  bukti terkomit (v2 ok:true; v1/snapshot/empty-tenant ok:false
+  fail-closed), receipt Python ok:true RECOVERY NOT PROVEN, tenant_info
+  mzul7734 HTTP 200 cloudId cocok. Pure empty-tenant restore tetap
+  NOT PROVEN.

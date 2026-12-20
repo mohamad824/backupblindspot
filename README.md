@@ -333,7 +333,7 @@ hashes): COVERED/PARTIAL, COVERED/RECOVERABLE, and PARTIAL/UNVERIFIED.
 ## Run
 `npm ci && npm test` — see docs/ATLASSIAN-INTEGRATION.md (proof matrix:
 live inventory 25 projects / 12 spaces, Rovo, MCP tools/list 4 tools,
-Teamwork Graph, receipt, semantic/attestation/drift, vendor restore proven via Rewind KAN-7/KAN-8, clean-site not proven), docs/EVIDENCE.md, docs/CONNECTORS.md, docs/AUDIT-REPORT.md.
+Teamwork Graph, receipt, semantic/attestation/drift, vendor restore proven via Rewind KAN-7/KAN-8, clean-site not proven), docs/TENANT-TRIAL-EVIDENCE.md (complete tenant-trial record: brand-new mzul7734.atlassian.net install proven but seeded/not empty, Jira/Confluence seed data, export/restore runs, semantic validator, dependency verifier, failed + passed results side by side, pure empty-tenant restore NOT PROVEN), docs/EVIDENCE.md, docs/CONNECTORS.md, docs/AUDIT-REPORT.md.
 Forge: `forge deploy`, `forge install`.
 
 ## Demo utama (8 langkah, DEMO-SCENARIO terpisah dari live)

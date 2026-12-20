@@ -153,6 +153,22 @@ export function checkConsistency(root = process.cwd()) {
         problems.push(`${name} missing automated-capture claim: ${claim}`);
   if (!/never defaulted|assesses UNVERIFIED/.test(readme + emptyDoc))
     problems.push('automated capture lost owner-declaration UNVERIFIED boundary');
+  // Consolidated tenant-trial record must stay linked and keep its honest
+  // boundary: brand-new mzul7734 install proven but seeded/not empty,
+  // pure empty-tenant restore NOT PROVEN, failures published beside passes.
+  const tenantTrial = read('docs/TENANT-TRIAL-EVIDENCE.md');
+  if (!readme.includes('docs/TENANT-TRIAL-EVIDENCE.md'))
+    problems.push('README does not link docs/TENANT-TRIAL-EVIDENCE.md');
+  for (const claim of ['mzul7734.atlassian.net',
+      '9c7b759c-f6e8-4e4b-95c9-f3364fb81f3d', 'KAN-1', 'KAN-7 + KAN-8',
+      'SRT2', 'SVS2', 'Semantic Restore Validator', '27/100',
+      'COVERED / BLOCKED', 'Failed and passed results',
+      'Pure clean/empty Atlassian tenant restore',
+      'NOT PROVEN', `production v${pkg.version}`])
+    if (!tenantTrial.includes(claim))
+      problems.push(`TENANT-TRIAL-EVIDENCE missing claim: ${claim}`);
+  if (!/brand-new but not empty|brand-new site \+ clean-site install proven; empty-tenant/.test(tenantTrial))
+    problems.push('TENANT-TRIAL-EVIDENCE lost brand-new-but-not-empty boundary');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }
