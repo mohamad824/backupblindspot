@@ -167,3 +167,11 @@ account/export or org-admin entitlement found; real vendor/Atlassian
 export, clean-site restore, and vendor restore remain NOT PROVEN. Do not
 upgrade any claim until the operator evidence package in
 docs/REAL-EXPORT-RESTORE-BLINDSPOT.md exists.
+
+## Update 20 Dec 2026 — vendor restore proven (Rewind, KAN-7 + KAN-8)
+Real vendor restore executed via Rewind; KAN-7 and KAN-8 restored and
+verified. This supersedes the "no vendor account / vendor restore NOT
+PROVEN" access notes above. Blindspot scope unchanged: full-tenant,
+Confluence, pure clean-site, and app/automation/permission/IdP recovery
+remain NOT PROVEN; operator runbook above still applies for those.
+Production v3.13.0; tests 140/140.

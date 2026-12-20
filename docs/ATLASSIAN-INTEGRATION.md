@@ -144,11 +144,15 @@ connector evidence, never claimed live.
   catches the case when dependency evidence is supplied; it is NOT a
   vendor/Atlassian restore (below).
 
-## Honestly NOT proven (not claimed anywhere)
+## Vendor restore proven (scoped) + honestly NOT proven
 
-- **Real vendor/Atlassian restore**: no vendor account/credentials/export
-  and no Atlassian Backup and Restore entitlement/operator credentials
-  exist in this environment; Forge has no Backup Management API. The
+- **Real vendor/Atlassian restore — vendor PROVEN 20 Dec 2026 via Rewind**: Jira KAN-7 and
+  KAN-8 restored through the vendor and verified present. Blindspot
+  scope: two-issue vendor restore does not prove full-tenant recovery,
+  Confluence restore, pure clean-site restore, or app/automation/
+  permission/IdP dependencies (docs/REAL-EXPORT-RESTORE-BLINDSPOT.md).
+  Atlassian Backup and Restore execution itself remains not run; Forge
+  has no Backup Management API. The
   drill evidence that exists is a labelled **synthetic** export drill
   (v2, `ok:true`) and a **live-tenant inventory snapshot** drill
   (25/12 counts, semantic fail-closed, `productionEvidence=false`).

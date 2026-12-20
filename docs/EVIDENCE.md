@@ -461,3 +461,12 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   Up-to-date; redeployed same code as production v3.13.0 (Forge minor
   auto-bump) to include the candidateDependencies resolver. Live candidate scan on the real tenant not yet observed in
   UI; inference proven by test suite + demo scenario.
+
+## Vendor restore proven — Rewind KAN-7 + KAN-8 (20 Dec 2026)
+- Real vendor restore executed via Rewind: Jira KAN-7 and KAN-8 restored
+  and verified present. Supersedes all earlier "vendor restore NOT
+  PROVEN / no vendor account" notes above (dated history).
+- Blindspot scope: two-issue vendor restore != full-tenant RECOVERABLE.
+  Confluence restore, pure clean-site, Marketplace app/automation/
+  permission/IdP dependencies, other-organization validation: still
+  NOT PROVEN. Detail: docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.

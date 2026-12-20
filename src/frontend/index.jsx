@@ -59,10 +59,12 @@ const App = () => {
           inventory snapshot can prove coverage at most — RECOVERABLE requires
           proof level 5/5: fresh signed drill + validated contents + unchanged
           scope fingerprint. Anything less reads RECOVERY NOT PROVEN. Real
-          vendor/Atlassian restore: NOT PROVEN for this submission — no vendor
-          account/export and no Atlassian Backup and Restore execution exists;
-          the drills shown are labelled synthetic / live-inventory snapshot.
-          Operator runbook to prove it: docs/RESTORE-EVIDENCE.md.</Text>
+          vendor restore: PROVEN 20 Dec 2026 via Rewind (KAN-7 + KAN-8
+          restored and verified) — scoped to those issues; it does not prove
+          full-tenant, Confluence, clean-site, or app/automation/permission/
+          IdP recovery, and no Atlassian Backup and Restore execution exists.
+          The drills shown are labelled synthetic / live-inventory snapshot.
+          Evidence: docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.</Text>
       </SectionMessage>
       <Inline space="space.100" shouldWrap>
         <Lozenge appearance="success">Backup success: job ran</Lozenge>

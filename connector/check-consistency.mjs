@@ -86,12 +86,12 @@ export function checkConsistency(root = process.cwd()) {
   if (!/restore-succeeds-dependency-missing[\s\S]{0,400}DEMO-SCENARIO/.test(readme) ||
       !/not a vendor\/Atlassian restore/i.test(readme))
     problems.push('README blindspot case lost its DEMO-SCENARIO / not-vendor label');
-  // Vendor/Atlassian restore honesty boundary must stay explicit and current
+  // Vendor restore honesty boundary (Rewind KAN-7/KAN-8, scoped) must stay explicit
   // in UI + restore-evidence doc, with the operator runbook reachable.
   const restoreEvidence = read('docs/RESTORE-EVIDENCE.md');
   const externalValidation = read('docs/EXTERNAL-VALIDATION.md');
-  if (!/vendor\/Atlassian restore: NOT PROVEN/.test(frontend))
-    problems.push('frontend lost explicit vendor/Atlassian restore NOT PROVEN statement');
+  if (!/vendor restore: PROVEN 20 Dec 2026 via Rewind \(KAN-7 \+ KAN-8/.test(frontend))
+    problems.push('frontend lost explicit Rewind KAN-7/KAN-8 vendor restore statement');
   if (!restoreEvidence.includes(`production v${pkg.version}`) ||
       !/NOT PROVEN|not proven/i.test(restoreEvidence) ||
       !/operator runbook/i.test(restoreEvidence))

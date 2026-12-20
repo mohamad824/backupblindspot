@@ -135,3 +135,9 @@ export.json. Second independent verifier: connector/verify-evidence.py
   labels go missing, screenshots duplicate, AUDIT round-3 figures are
   mixed with later state, or the request_restore_drill description
   understates the remediation-issue path.
+
+## Update 20 Dec 2026 — Rewind vendor restore proven (KAN-7 + KAN-8)
+Supersedes earlier "no real vendor connector / vendor restore NOT
+proven" notes: Rewind restored Jira KAN-7 and KAN-8, verified present.
+Scoped proof only — full-tenant/Confluence/clean-site/dependency
+recovery remains NOT PROVEN (docs/REAL-EXPORT-RESTORE-BLINDSPOT.md).

@@ -169,8 +169,8 @@ flipping the blocked nodes to ready without re-signing is rejected,
 hiding a blocked app by omitting its graph edge still downgrades the
 verdict, self-declared ready dependencies cannot override the signed
 graph, and the BLOCKED verdict is receipt-verifiable/tamper-evident.
-Real vendor/Atlassian restore remains NOT proven and is not claimed by
-this scenario; it proves the verdict machine catches the case when the
+This scenario is not a vendor/Atlassian restore; it proves the verdict
+machine catches the case when the
 dependency evidence is supplied. (Scenario + UI button are in repo
 source; production v3.13.0 includes it.)
 
@@ -191,8 +191,10 @@ the full engine policy gate — kind/timestamps/completeness/coverage
 shape/dependency structure+scope/drill semantic detail — so
 signature-valid but policy-invalid evidence is rejected there too).
 Tests: 140/140.
-Still NOT a vendor/Atlassian restore and NOT other-organization validation:
-no vendor credentials exist, and that remains unproven and unclaimed.
+That drill is not a vendor/Atlassian restore. Separately, a real vendor
+restore is proven 20 Dec 2026 via Rewind (KAN-7 + KAN-8 restored and
+verified; blindspot scope in docs/REAL-EXPORT-RESTORE-BLINDSPOT.md).
+Other-organization validation remains unproven and unclaimed.
 
 Terms of Service: https://mohamad824.github.io/backupblindspot-privacy/terms.html
 — entered and saved in the Atlassian Developer Console Distribution
@@ -227,8 +229,9 @@ Fresh rerun 19 Dec 2026 21:53 WIB: synthetic drill counts 23 files /
 `ok:true`; committed live-tenant snapshot evidence still `ok:false`
 (fail-closed) in both. Real Atlassian export + Data-transfer restore proven
 20 Dec 2026 (freshmandate → one-atlas-h3p9x, 7 Jira issues, 2 Confluence
-spaces, blindspots recorded); real vendor restore and pure clean-site
-restore: NOT PROVEN — exact operator runbook in docs/RESTORE-EVIDENCE.md;
+spaces, blindspots recorded); real vendor restore proven 20 Dec 2026 via
+Rewind (KAN-7 + KAN-8); pure clean-site restore: NOT PROVEN — exact
+operator runbook in docs/RESTORE-EVIDENCE.md;
 five-proof evidence matrix in docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 
 ## Screenshots
@@ -238,8 +241,7 @@ hashes): COVERED/PARTIAL, COVERED/RECOVERABLE, and PARTIAL/UNVERIFIED.
 ## Run
 `npm ci && npm test` — see docs/ATLASSIAN-INTEGRATION.md (proof matrix:
 live inventory 25 projects / 12 spaces, Rovo, MCP tools/list 4 tools,
-Teamwork Graph, receipt, semantic/attestation/drift, vendor restore not
-proven), docs/EVIDENCE.md, docs/CONNECTORS.md, docs/AUDIT-REPORT.md.
+Teamwork Graph, receipt, semantic/attestation/drift, vendor restore proven via Rewind KAN-7/KAN-8, clean-site not proven), docs/EVIDENCE.md, docs/CONNECTORS.md, docs/AUDIT-REPORT.md.
 Forge: `forge deploy`, `forge install`.
 
 ## Demo utama (8 langkah, DEMO-SCENARIO terpisah dari live)
