@@ -174,6 +174,11 @@ attestation, or it is refused.
    alternatives) is committed at
    `docs/empty-tenant-drill/operator-checklist.example.json` / `.md`.
 
+Automated capture tests: `test/capture-empty-target.test.js` (8 new: mock
+empty site READY + attestation verifies + no secret/account-id/email leak,
+non-empty/leftover-pages/extra-human REJECTED with nothing signed, missing
+owner declarations UNVERIFIED, API failure refuses partial snapshot,
+credential/site-URL strictness, live cloudId + completeness binding).
 Tests: `test/empty-tenant-operator-kit.test.js` (11 new: READY gate,
 non-empty rejection incl. lying counts, incomplete/stale UNVERIFIED,
 emptied-site/self-target rejection, backup-age/org/region gates,
@@ -193,11 +198,22 @@ this repo or by an agent without the owner's Atlassian account:
    Confluence) in the same organization, or confirm org-admin Backup
    and Restore entitlement for an empty sandbox in the same org/region.
    Do not reuse one-atlas-h3p9x — it already contains data.
-2. Before restoring, record the empty pre-state: project list, space
-   list, user list (screenshots + counts), site URL, cloudId — then run
-   the operator kit above (`assess` on the filled snapshot) and require
-   READY + a signed empty-pre-state attestation verified by both
-   verifiers before proceeding. REJECTED/UNVERIFIED stops the drill.
+2. Before restoring, capture the empty pre-state automatically from the
+   target site itself (no hand-filled counts):
+   `ATLASSIAN_EMAIL=... ATLASSIAN_API_TOKEN=... node
+   connector/capture-empty-target.mjs --site https://<new-site>.atlassian.net
+   --source-site https://<source>.atlassian.net --source-cloud-id <uuid>
+   --organization "<org>" --region <region> --method <method>
+   --brand-new-site --operator "<name>" --out-dir ./empty-tenant-kit`.
+   It reads cloudId from tenant_info and exhaustively paginates Jira
+   projects, Confluence spaces and Jira users plus issue/page totals via
+   official APIs (human account ids hashed, app users counted separately,
+   token env-only and never persisted; any API failure refuses the
+   snapshot). Require READY (exit 0) + a signed empty-pre-state
+   attestation verified by both verifiers before proceeding.
+   REJECTED/UNVERIFIED stops the drill. Organization, region and
+   brand-new history are explicit owner declarations in the flags —
+   the APIs cannot prove them, so omitting them assesses UNVERIFIED.
 3. Restore for real, one of:
    - Atlassian Backup and Restore (admin.atlassian.com → Data management
      → Backup and restore) from a backup younger than 30 days into the

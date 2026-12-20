@@ -196,7 +196,7 @@ chain; it does NOT prove a pure clean/empty Atlassian tenant restore,
 Atlassian Backup and Restore, or Confluence vendor restore — exact
 remaining operator steps in docs/EMPTY-TENANT-DRILL.md. Origin hardening:
 `productionEvidence` now requires a declared tenant target kind; isolated
-targets can never be labelled clean-site proven. Tests 188/188.
+targets can never be labelled clean-site proven. Tests 196/196.
 Semantic Recovery Diff (20 Dec 2026) now also diffs source vs restored
 bundle in the drill harness and embeds the summary + signed Recovery
 Evidence Certificate in new empty-target receipts (score never 100 over

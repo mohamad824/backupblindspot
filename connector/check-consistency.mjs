@@ -142,6 +142,17 @@ export function checkConsistency(root = process.cwd()) {
       'Other-organization validation is NOT proven by this report alone'])
     if (!externalValidation.includes(claim))
       problems.push(`EXTERNAL-VALIDATION missing external-validation-pack claim: ${claim}`);
+  // Automated empty-target capture must stay documented with its boundary:
+  // API-captured pre-state, owner declarations never defaulted, restore
+  // itself still NOT PROVEN.
+  const emptyDoc = read('docs/EMPTY-TENANT-DRILL.md');
+  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
+      ['EMPTY-TENANT-DRILL', emptyDoc]])
+    for (const claim of ['capture-empty-target.mjs', 'NOT PROVEN'])
+      if (!text.includes(claim))
+        problems.push(`${name} missing automated-capture claim: ${claim}`);
+  if (!/never defaulted|assesses UNVERIFIED/.test(readme + emptyDoc))
+    problems.push('automated capture lost owner-declaration UNVERIFIED boundary');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

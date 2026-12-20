@@ -535,3 +535,23 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   Detail: docs/RECOVERY-REMEDIATION.md. Tests 188/188 (11 new).
   Deployed production v3.15.0 20 Dec 2026;
   live UI remediation section not yet observed in browser.
+
+## Automated empty-target capture (20 Dec 2026, 196/196)
+- `connector/capture-empty-target.mjs` removes the hand-filled snapshot:
+  target cloudId from the site's own tenant_info, exhaustive official-API
+  pagination (Jira projects, Confluence spaces, Jira users) plus issue/page
+  totals, human account ids SHA-256 hashed, app/other users counted
+  separately, operator token env-only and never persisted in artifacts;
+  any API failure throws and no partial empty claim is emitted. Snapshot
+  feeds the same fail-closed operator-kit gate: READY signs the
+  empty-pre-state attestation, REJECTED/UNVERIFIED sign nothing.
+  Organization/region/brand-new history remain explicit owner declarations
+  (APIs cannot prove them); missing declarations assess UNVERIFIED.
+- Tests 196/196 (8 new, mock Atlassian site). Operator-side only, not
+  deployed; production v3.15.0 unchanged. Pure clean/empty Atlassian
+  tenant restore: still NOT PROVEN — creating the brand-new site and
+  executing the restore remain owner steps in a live browser; exact
+  one-command capture + checklist in docs/EMPTY-TENANT-DRILL.md.
+  tenant_info endpoint shape verified live 20 Dec 2026 against
+  one-atlas-h3p9x.atlassian.net (HTTP 200, cloudId present; read-only,
+  no empty claim about that non-empty site).
