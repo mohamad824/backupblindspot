@@ -1,0 +1,169 @@
+{
+  "schema": "backupblindspot.empty-tenant-operator-checklist/v1",
+  "generatedAt": "2026-12-20T04:48:48.176Z",
+  "operator": null,
+  "organization": null,
+  "target": {
+    "siteUrl": null,
+    "cloudId": null,
+    "organization": null,
+    "dataResidencyRegion": null
+  },
+  "restoreMethod": null,
+  "assessmentVerdict": "UNVERIFIED",
+  "snapshotHash": null,
+  "productionEvidence": false,
+  "restoreProven": false,
+  "notProven": [
+    "pure clean/empty Atlassian tenant restore",
+    "Atlassian Backup and Restore execution",
+    "Confluence vendor restore",
+    "full-tenant vendor recovery",
+    "other-organization validation"
+  ],
+  "banner": "Pure clean/empty Atlassian tenant restore: NOT PROVEN until every step below completes on a real brand-new site and both independent verifiers agree.",
+  "phases": [
+    "preconditions",
+    "capture",
+    "attest",
+    "restore",
+    "verify",
+    "evidence",
+    "claim"
+  ],
+  "steps": [
+    {
+      "id": "create-brand-new-site",
+      "phase": "preconditions",
+      "actor": "owner",
+      "title": "Create a brand-new Atlassian site (owner, live browser)",
+      "action": "In the same organization as the source, create a NEW cloud site with Jira + Confluence enabled. Do not reuse any site that has ever contained data — deleting projects/spaces does not make a clean tenant (trash/recycle/config remain). Do not create sample projects, spaces, or invite users.",
+      "evidenceToRecord": "New site URL, cloudId, organization, data-residency region, creation timestamp, screenshot of the empty site home.",
+      "stopIf": "Stop if the only available target previously contained data, is in another organization/region (Backup and Restore), or lacks Jira or Confluence.",
+      "command": null,
+      "status": "pending"
+    },
+    {
+      "id": "confirm-entitlement",
+      "phase": "preconditions",
+      "actor": "org-admin",
+      "title": "Confirm restore entitlement for the chosen method",
+      "action": "Atlassian Backup and Restore: confirm org-admin access to admin.atlassian.com Data management -> Backup and restore, a source backup younger than 30 days, and that Marketplace app data is understood to be out of scope. Vendor restore: confirm the vendor backup covers the full Jira + Confluence scope and can target a different site. Data-transfer copy: confirm copy plans can target the new site (proves clean-site copy, not the export-file chain).",
+      "evidenceToRecord": "Chosen method, entitlement screenshot/note, backup creation timestamp (Backup and Restore) or vendor backup id/scope.",
+      "stopIf": "Stop if entitlement, backup age, or scope cannot be confirmed; record the blocker instead of improvising a different claim.",
+      "command": null,
+      "status": "pending"
+    },
+    {
+      "id": "capture-empty-pre-state",
+      "phase": "capture",
+      "actor": "owner",
+      "title": "Capture the empty pre-state inventory",
+      "action": "On https://<new-site>.atlassian.net, list ALL Jira projects, ALL Confluence spaces, and ALL users (exhaustive lists, pagination followed to the end). Expected: 0 projects, 0 spaces, only the declared operator account(s). Fill target-snapshot.json from the template (node connector/empty-tenant-operator-kit.mjs template) with counts, capture method per class, capturedBy, capturedAt, target history, source identity, and restore plan. Hash user refs; never record raw emails.",
+      "evidenceToRecord": "target-snapshot.json plus screenshots of the empty project list, space list, and user list.",
+      "stopIf": "Stop if any project/space exists, users exceed the declared operator accounts, or any list cannot be captured exhaustively — the kit will REJECT or mark UNVERIFIED.",
+      "command": "node connector/empty-tenant-operator-kit.mjs template > target-snapshot.json",
+      "status": "pending"
+    },
+    {
+      "id": "assess-readiness",
+      "phase": "capture",
+      "actor": "operator",
+      "title": "Assess readiness (fail-closed gate)",
+      "action": "Run the assess command. READY (exit 0) is the only outcome that may proceed. REJECTED (exit 2) means the target is non-empty or blocked — abandon or fix the target, never edit counts to pass. UNVERIFIED (exit 3) means the snapshot is incomplete/stale — capture what the reasons name and re-run.",
+      "evidenceToRecord": "assessment.json, checklist.json, checklist.md from the out-dir; exit code.",
+      "stopIf": "Stop on any non-READY verdict. Do not create content on the target between capture and restore; any change voids the snapshot.",
+      "command": "BB_PRIVATE_KEY=\"$(cat connector-key.pem)\" node connector/empty-tenant-operator-kit.mjs assess --snapshot target-snapshot.json --operator \"<name>\" --organization \"<org>\" --out-dir ./empty-tenant-kit",
+      "status": "pending"
+    },
+    {
+      "id": "sign-pre-state-attestation",
+      "phase": "attest",
+      "actor": "operator",
+      "title": "Sign and independently verify the empty-pre-state attestation",
+      "action": "The assess run signs empty-pre-state-attestation.json (Ed25519, snapshot + checklist hashes bound, short expiry) only when READY. Verify it with the Node verifier and the independent Python verifier before restoring; both must print ok:true. Prefer an enrolled connector key; an ephemeral key is labelled and its private half discarded.",
+      "evidenceToRecord": "empty-pre-state-attestation.json, connector-public-key.txt, both verifier outputs.",
+      "stopIf": "Stop if either verifier fails, the attestation expires before the restore starts, or the target changed after capture — re-capture and re-attest.",
+      "command": "node connector/empty-tenant-operator-kit.mjs verify --attestation ./empty-tenant-kit/empty-pre-state-attestation.json --public-key ./empty-tenant-kit/connector-public-key.txt --snapshot target-snapshot.json && python3 connector/verify-empty-pre-state.py ./empty-tenant-kit/empty-pre-state-attestation.json \"$(cat ./empty-tenant-kit/connector-public-key.txt)\" --snapshot target-snapshot.json",
+      "status": "pending"
+    },
+    {
+      "id": "execute-restore-atlassian-backup-restore",
+      "phase": "restore",
+      "actor": "org-admin",
+      "title": "Execute Atlassian Backup and Restore into the empty site [choose exactly one method]",
+      "action": "admin.atlassian.com -> Data management -> Backup and restore: restore the recorded backup (younger than 30 days) into the attested empty site, same organization and region. Record start/end times and the exact backup id/timestamp restored.",
+      "evidenceToRecord": "Restore job id/status screenshots, start/end timestamps, backup id.",
+      "stopIf": "Stop and record if the console refuses the target as non-empty, the backup expired, or app-data exclusions differ from expectations.",
+      "command": null,
+      "status": "pending"
+    },
+    {
+      "id": "execute-restore-vendor-restore",
+      "phase": "restore",
+      "actor": "owner",
+      "title": "Execute the vendor restore into the empty site [choose exactly one method]",
+      "action": "In the vendor console, restore the full recorded Jira + Confluence scope into the attested empty site (not the source site). Record the vendor job id, scope, and start/end times.",
+      "evidenceToRecord": "Vendor job id/status, restored scope list, start/end timestamps.",
+      "stopIf": "Stop and record if the vendor cannot target a different empty site or the scope is partial; a partial restore proves only its scope.",
+      "command": null,
+      "status": "pending"
+    },
+    {
+      "id": "execute-restore-data-transfer-copy",
+      "phase": "restore",
+      "actor": "org-admin",
+      "title": "Execute Data transfer copy plans into the empty site [choose exactly one method]",
+      "action": "Run the copy plans for the recorded projects/spaces into the attested empty site. Record plan ids and start/end times. This proves clean-site copy only — not Atlassian Backup and Restore and not the export-file chain; label it exactly that way.",
+      "evidenceToRecord": "Copy plan ids/status, start/end timestamps.",
+      "stopIf": "Stop and record if plans mutate scope (priority schemes, page ids) beyond the known blindspot list.",
+      "command": null,
+      "status": "pending"
+    },
+    {
+      "id": "verify-restored-target",
+      "phase": "verify",
+      "actor": "owner",
+      "title": "Independently verify the restored target",
+      "action": "On the target site: JQL/project counts, space/page browsing, every seed marker, attachment presence and download. Record what did NOT come back (priority scheme mutation, page ID changes, Marketplace app data, automation rules, permissions, identity mapping) against the blindspot list in docs/EMPTY-TENANT-DRILL.md.",
+      "evidenceToRecord": "Counts before/after, marker checklist, attachment check, missing/mutated list with screenshots.",
+      "stopIf": "Stop claiming at whatever actually verified; a missing marker or count mismatch is a finding, not a rounding error.",
+      "command": null,
+      "status": "pending"
+    },
+    {
+      "id": "export-and-drill-evidence",
+      "phase": "evidence",
+      "actor": "operator",
+      "title": "Export the restored scope and produce signed drill evidence",
+      "action": "Export the restored scope, convert with connector/real-export-bundle.mjs, enroll a connector key (node connector/keygen.mjs; site admin enrolls via enrollConnector, kind drill), then run the restore drill declaring the real target kind. Only a declared Atlassian/vendor tenant target with a real export origin may yield productionEvidence=true.",
+      "evidenceToRecord": "Export artifacts + hashes, bundle, signed drill evidence, enrolled public key.",
+      "stopIf": "Stop if the export cannot be produced or the target kind cannot be honestly declared; isolated/undeclared targets fail closed to productionEvidence=false.",
+      "command": "node connector/real-export-bundle.mjs --out ./restored-bundle --jira-csv <jira.csv> --confluence-html-zip <space.html.zip> --confluence-space-zip <space.zip> && BB_PRIVATE_KEY=\"$(cat connector-key.pem)\" node connector/restore-drill.mjs --bundle ./restored-bundle --target ./restore-target --site-id <targetCloudId> --bundle-origin atlassian-export --target-kind atlassian-tenant --operator \"<name>\" --organization \"<org>\"",
+      "status": "pending"
+    },
+    {
+      "id": "independent-verification",
+      "phase": "evidence",
+      "actor": "verifier",
+      "title": "Require both independent verifiers to agree",
+      "action": "Run connector/verify-evidence.mjs and connector/verify-evidence.py on the drill evidence, and re-verify the empty-pre-state attestation. All must print ok:true before any claim; RECOVERABLE additionally requires unchanged scope fingerprint, met RTO/RPO, ready dependency graph, and clean reconciliation.",
+      "evidenceToRecord": "Verifier outputs (both implementations) stored with the evidence.",
+      "stopIf": "Stop at NOT PROVEN if any verifier disagrees; disagreement is the fail-closed system working.",
+      "command": "node connector/verify-evidence.mjs <drill-evidence.json> <publicKey> && python3 connector/verify-evidence.py <drill-evidence.json> <publicKey>",
+      "status": "pending"
+    },
+    {
+      "id": "claim-gate",
+      "phase": "claim",
+      "actor": "owner",
+      "title": "Claim only what the evidence chain proves",
+      "action": "Update docs/EMPTY-TENANT-DRILL.md and any Devpost wording from the verified artifacts only: method executed, target attested empty before restore, counts/markers verified, blindspots that remain. Until this checklist completes end-to-end on a real site, the wording stays: pure clean/empty Atlassian tenant restore NOT PROVEN.",
+      "evidenceToRecord": "Updated doc wording citing attestation hash, evidence digest, verifier outputs.",
+      "stopIf": "Stop if any link (empty pre-state, restore execution, post-restore verification, independent verification) is missing; name the missing link instead of upgrading the claim.",
+      "command": null,
+      "status": "pending"
+    }
+  ],
+  "checklistHash": "bd389d89da242d71e4bb5ca1b23db058bb96b9d46ee1ff91a193be44de266957"
+}

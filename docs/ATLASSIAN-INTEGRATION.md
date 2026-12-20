@@ -5,8 +5,8 @@ claims, how it is wired, what was actually observed live, and what is
 **not** proven. Detail and history: `docs/EVIDENCE.md`,
 `docs/CONNECTORS.md`, `docs/RESTORE-EVIDENCE.md`,
 `docs/EXTERNAL-VALIDATION.md`. App ID (manifest.yml):
-`f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.14.0 /
-development v3.8.0, policy v5, 23 rules, 13 modules, tests 159/159.
+`f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.15.0 /
+development v3.8.0, policy v5, 23 rules, 13 modules, tests 188/188.
 
 ## Surfaces declared in manifest.yml
 
@@ -74,7 +74,7 @@ connector evidence, never claimed live.
 
 ## Re-verified without a browser (19 Dec 2026 evening)
 
-- `npm test` → **159/159 pass** (engine verdicts, adversarial evidence,
+- `npm test` → **188/188 pass** (engine verdicts, adversarial evidence,
   receipt concurrency/fork/orphan, nonce anti-replay, Rovo principal,
   semantic validator, attestation key binding, drift alert kinds,
   dependency-graph scope reconciliation, live-tenant snapshot).
@@ -130,7 +130,7 @@ connector evidence, never claimed live.
   inventory; RECOVERABLE requires live inventory, signed
   coverage/dependency evidence, and the signed drill to agree.
 - **Blindspot case** (Judge Demo `restore-succeeds-dependency-missing`,
-  DEMO-SCENARIO signed demo evidence, production v3.14.0 deployed 19 Dec 2026 includes it): backup complete, all 8 surfaces covered, signed drill
+  DEMO-SCENARIO signed demo evidence, production v3.15.0 deployed 19 Dec 2026 includes it): backup complete, all 8 surfaces covered, signed drill
   restored + semantically validated inside RTO/RPO with unchanged scope
   and clean reconciliation — every ordinary restore check passes — yet
   the Marketplace app install/configuration and external IdP/SSO admin

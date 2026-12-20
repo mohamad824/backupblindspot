@@ -142,7 +142,7 @@ class named, and can never reach RECOVERABLE. Honest boundary: a
 connector can still lie in a signed per-class attestation, and Forge
 still cannot auto-discover these classes; the attestation makes the lie
 explicit, signed, and auditable — it does not make it impossible.
-(Shipped in production v3.14.0, 20 Dec 2026, together with candidate-dependency inference below.)
+(Shipped in production v3.15.0, 20 Dec 2026, together with candidate-dependency inference below.)
 
 ## The blindspot case: restore succeeds, the service does not recover
 Judge Demo scenario `restore-succeeds-dependency-missing`
@@ -172,7 +172,7 @@ graph, and the BLOCKED verdict is receipt-verifiable/tamper-evident.
 This scenario is not a vendor/Atlassian restore; it proves the verdict
 machine catches the case when the
 dependency evidence is supplied. (Scenario + UI button are in repo
-source; production v3.14.0 includes it.)
+source; production v3.15.0 includes it.)
 
 ## Restore harness v2 + independent validation (19 Dec 2026)
 `connector/restore-drill.mjs` accepts a directory or .zip export (zip-slip
@@ -190,7 +190,7 @@ Python, no shared code with the engine; the Python verifier also enforces
 the full engine policy gate — kind/timestamps/completeness/coverage
 shape/dependency structure+scope/drill semantic detail — so
 signature-valid but policy-invalid evidence is rejected there too).
-Tests: 159/159.
+Tests: 188/188.
 That drill is not a vendor/Atlassian restore. Separately, a real vendor
 restore is proven 20 Dec 2026 via Rewind (KAN-7 + KAN-8 restored and
 verified; blindspot scope in docs/REAL-EXPORT-RESTORE-BLINDSPOT.md).
@@ -215,6 +215,23 @@ and the verdict is **RESTORED-TO-ISOLATED-EMPTY / RECOVERY NOT PROVEN**,
 remains NOT PROVEN** — exact remaining operator steps and honest Devpost
 wording in docs/EMPTY-TENANT-DRILL.md. Origin hardening: an isolated or
 undeclared restore target can never produce production evidence.
+Operator kit for the remaining real-tenant drill
+(`connector/empty-tenant-operator-kit.mjs`, local/operator-side, not
+deployed): a target inventory snapshot (projects/spaces/users counts,
+per-class exhaustive-capture completeness, brand-new-site history,
+source identity, restore plan) is assessed fail-closed — non-empty or
+blocked target REJECTED (exit 2), incomplete/stale snapshot UNVERIFIED
+(exit 3), READY (exit 0) only when 0 projects / 0 spaces / only declared
+operator users are freshly and completely captured. READY signs an
+Ed25519 empty-pre-state attestation binding snapshot + checklist hashes
+(verified independently by Node and `connector/verify-empty-pre-state.py`;
+signing is refused for REJECTED/UNVERIFIED, and even a validly signed
+dishonest body is policy-rejected) and emits the structured owner
+checklist/runbook as JSON + Markdown (example in
+`docs/empty-tenant-drill/operator-checklist.example.*`, assessment
+UNVERIFIED until a real site exists). The kit cannot create a site or
+execute a restore: pure clean/empty Atlassian tenant restore remains
+NOT PROVEN.
 
 ## Semantic Recovery Diff + Recovery Evidence Certificate (20 Dec 2026)
 The before/after surface a green restore hides: source manifest vs restored
@@ -237,9 +254,32 @@ Rovo/MCP explanation line, drill harness embedding, CLI
 SVS2-4 priority migrated + Done/Resolution Unresolved, page 851971 →
 5439504, five components UNVERIFIED → **score 27/100, RECOVERY NOT
 PROVEN**. Pure clean/empty Atlassian tenant restore remains NOT PROVEN.
-Detail: docs/SEMANTIC-RECOVERY-DIFF.md. Deployed production v3.14.0
+Detail: docs/SEMANTIC-RECOVERY-DIFF.md. Deployed production v3.15.0
 20 Dec 2026 (minor only, no new scopes/modules, installation link
 unaffected; installations Up-to-date).
+
+## Recovery Remediation / What-If (20 Dec 2026, deployed production v3.15.0)
+The honest answer to 27/100 is a roadmap, not a better score:
+`src/core/recovery-remediation.js` derives from any Semantic Recovery
+Diff the exact evidence needed per component to reach IDENTICAL (which
+registry, captured on which side, acceptance criteria), points at stake
+(fixture: 73 — permission 20, workflow/configuration 15, user/dependency
+10, data 3), a priority roadmap, and **PROJECTED — NOT PROVEN** what-if
+scores (ladder 27 → 47 → 62 → 77 → 87 → 97 → 100 if evidence is obtained
+AND a re-diff shows identity). Projections never change the actual
+score/verdict, cannot be passed as a diff/summary/certificate
+(`diffSummaryOk` rejects them), are hash-bound to the diff
+(`remediationPlanOk` re-derives; tampering detected), and state their
+limits: capturing a registry may reveal changed/missing items, a
+source registry never captured cannot be proven retroactively, and an
+identity remap (page 851971 → 5439504) cannot be upgraded by evidence
+alone. Surfaces: CLI `connector/recovery-remediation.mjs
+--recorded-real [--assume permission,workflow] [--text]`, diff CLI
+`--remediation`, UI/resolver plan beside the diff (no new scopes).
+Actual fixture score remains **27/100, RECOVERY NOT PROVEN**; pure
+clean/empty Atlassian tenant restore remains NOT PROVEN. Detail:
+docs/RECOVERY-REMEDIATION.md. Deployed production v3.15.0
+(deployed production v3.15.0); tests 188/188.
 
 Terms of Service: https://mohamad824.github.io/backupblindspot-privacy/terms.html
 — entered and saved in the Atlassian Developer Console Distribution
@@ -296,9 +336,9 @@ Forge: `forge deploy`, `forge install`.
 Inventory, coverage matrix, marketplace scanner, automation/config gap, dependency graph, recovery feasibility, drill verification, retention/expiry, business impact, evidence reconciliation, audit receipt, remediation planner, executive dashboard — computed from each check (src/core/modules.js), shown in UI.
 
 ## Nilai jujur
-Desain 9,2/10, implementasi aktual 9,1/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.14.0 (development v3.8.0, minor only — audit-fix policy v5, no new scopes/modules, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED (1 receipt at v3.1 live check; 2 receipts at v3.3 UI check)), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 159/159 (termasuk adversarial semantic missing-refs/drift alert kinds/attestation key binding/dependency scope reconciliation/python policy verifier + kasus blindspot restore-succeeds-dependency-missing COVERED/BLOCKED + Semantic Recovery Diff/certificate). Policy v5, 23 rules. Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence-v2/; v1 di docs/drill-evidence/ superseded dan kini gagal policy semantik; batas bukti lengkap di docs/RESTORE-EVIDENCE.md); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
+Desain 9,2/10, implementasi aktual 9,1/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.15.0 (development v3.8.0, minor only — audit-fix policy v5, no new scopes/modules, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED (1 receipt at v3.1 live check; 2 receipts at v3.3 UI check)), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 188/188 (termasuk adversarial semantic missing-refs/drift alert kinds/attestation key binding/dependency scope reconciliation/python policy verifier + kasus blindspot restore-succeeds-dependency-missing COVERED/BLOCKED + Semantic Recovery Diff/certificate). Policy v5, 23 rules. Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence-v2/; v1 di docs/drill-evidence/ superseded dan kini gagal policy semantik; batas bukti lengkap di docs/RESTORE-EVIDENCE.md); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. Tanpa bukti vendor/restore nyata, RECOVERABLE hanya dari signed drill evidence. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
 
-## Undeclared-dependency detection (v3.14.0)
+## Undeclared-dependency detection (v3.15.0)
 
 Two gates close the silent-omission blindspot: (1) signed per-class inventory
 attestation — marketplaceApp, identity, automation, api, database and

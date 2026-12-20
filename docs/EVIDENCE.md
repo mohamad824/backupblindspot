@@ -485,7 +485,7 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   directory is not a tenant). Exact operator runbook + Devpost wording:
   docs/EMPTY-TENANT-DRILL.md. Tests 147/147; production v3.13.0 unchanged.
 
-## Semantic Recovery Diff + Recovery Evidence Certificate (20 Dec 2026, 159/159)
+## Semantic Recovery Diff + Recovery Evidence Certificate (20 Dec 2026, 188/188)
 - New flagship before/after surface (`src/core/semantic-recovery-diff.js`):
   source vs restored manifest per component (data/configuration/permission/
   workflow/user/dependency) classified IDENTICAL/CHANGED/MISSING/
@@ -504,8 +504,34 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 - Recorded-real fixture (documented blindspots only, composite, not a live
   run, not new evidence): score 27/100, RECOVERY NOT PROVEN. Pure
   clean/empty Atlassian tenant restore: still NOT PROVEN. Detail:
-  docs/SEMANTIC-RECOVERY-DIFF.md. Tests 159/159 (12 new). Deployed
-  production v3.14.0 20 Dec 2026, forge lint clean, installations
+  docs/SEMANTIC-RECOVERY-DIFF.md. Tests 188/188 (12 new). Deployed
+  production v3.15.0 20 Dec 2026, forge lint clean, installations
   Up-to-date (freshmandate + one-atlas-h3p9x); live UI diff panel not yet
   observed in browser — resolver proven by test suite + CLI, not claimed
   as observed live.
+
+## Recovery Remediation / What-If Engine (20 Dec 2026, local, not deployed)
+- `src/core/recovery-remediation.js` derives from a Semantic Recovery
+  Diff: exact evidence needed per component to reach IDENTICAL, points
+  at stake (recorded-real fixture 73: permission 20, workflow/
+  configuration 15, user/dependency 10, data 3), priority roadmap
+  (permission > workflow > configuration > user > dependency > data),
+  and PROJECTED — NOT PROVEN what-if scores (ladder 27 → 47 → 62 → 77
+  → 87 → 97 → 100 conditional on evidence obtained AND re-diff showing
+  identity). Actual fixture score/verdict unchanged: 27/100, RECOVERY
+  NOT PROVEN; pure clean/empty Atlassian tenant restore still NOT
+  PROVEN.
+- Anti-laundering: plan has no top-level score/complete/verdict,
+  components keep actual status/credit, `diffSummaryOk` rejects plan
+  and scenarios, certificates contain no projected fields, plan is
+  deep-frozen + hash-bound to the diff (`remediationPlanOk` re-derives;
+  raising actual/stripping label/inflating projected detected),
+  inflated/verdict-flipped diff input refused. Limits stated in-plan:
+  capturing a registry may reveal changed/missing; uncaptured source
+  registry not retroactively provable; identity remap not upgradable by
+  evidence alone.
+- Surfaces: CLI `connector/recovery-remediation.mjs`, diff CLI
+  `--remediation`, resolver/UI plan beside the diff (no new scopes).
+  Detail: docs/RECOVERY-REMEDIATION.md. Tests 188/188 (11 new).
+  Deployed production v3.15.0 20 Dec 2026;
+  live UI remediation section not yet observed in browser.

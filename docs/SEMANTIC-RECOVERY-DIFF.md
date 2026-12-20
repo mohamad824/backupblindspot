@@ -103,6 +103,26 @@ data CHANGED, five components UNVERIFIED, **Recovery Completeness Score
 27/100, verdict RECOVERY NOT PROVEN** — exactly the point: the restore was
 green, recovery completeness was not.
 
+## Recovery Remediation / What-If (PROJECTED — NOT PROVEN)
+
+A 27/100 score is honest; the remediation engine
+(`src/core/recovery-remediation.js`, detail docs/RECOVERY-REMEDIATION.md)
+does not raise it. From any diff it derives per component the exact
+evidence needed to reach IDENTICAL, points at stake (fixture: 73),
+priority order (permission > workflow > configuration > user >
+dependency > data) and PROJECTED — NOT PROVEN what-if scores (ladder
+27 → 47 → 62 → 77 → 87 → 97 → 100 if evidence is obtained AND a re-diff
+shows identity). Projections never change the actual score/verdict, are
+rejected by `diffSummaryOk` as summaries, are never embedded in the
+certificate, and are hash-bound to the diff (`remediationPlanOk`
+re-derives; tampering detected). Capturing a missing registry may
+reveal changed/missing items; a source registry never captured cannot
+be proven retroactively; an identity remap cannot be upgraded by
+evidence alone. CLI: `connector/recovery-remediation.mjs
+--recorded-real [--assume …] [--text]`; UI/resolver plan beside the
+diff, no new scopes. Deployed 20 Dec 2026
+(deployed production v3.15.0).
+
 ## What this does NOT prove
 
 - Pure clean/empty Atlassian tenant restore (still NOT PROVEN; operator
@@ -111,12 +131,15 @@ green, recovery completeness was not.
   the export/connector carried, and absent registries stay UNVERIFIED.
 - Other-organization validation.
 
-Deployed production v3.14.0 20 Dec 2026 (minor only, no new
+Deployed production v3.15.0 20 Dec 2026 (minor only, no new
 scopes/modules; installations Up-to-date). Live UI panel not yet observed
 in a browser; resolver proven by tests + CLI.
 
-Tests: 159/159 (`test/semantic-recovery-diff.test.js`, 12 new: identical,
+Tests: 188/188 (`test/semantic-recovery-diff.test.js`, 12: identical,
 semantic field diffs, missing/extra, unverified fail-closed, score cap +
 lying-summary rejection, recorded-real fixture, certificate Node+Python
 verification, tamper detection, relabel refusal, engine gate, drill
-harness wiring, CLI).
+harness wiring, CLI; plus `test/recovery-remediation.test.js`, 11:
+roadmap/ladder, exact evidence, field actions, what-if subsets,
+projection-cannot-prove, plan tamper, invalid-diff refusal,
+missing/extra/duplicate, identical, CLI, resolver/UI wiring).

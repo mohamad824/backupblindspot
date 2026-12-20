@@ -21,6 +21,7 @@ import { semanticRecoveryDiff, buildRecoveryCertificate,
   signRecoveryCertificate } from '../src/core/semantic-recovery-diff.js';
 import { recordedRealManifests, RECORDED_REAL_LABEL }
   from '../src/core/recovery-diff-fixture.js';
+import { remediationPlan } from '../src/core/recovery-remediation.js';
 import { generateConnectorKeyPair } from '../src/core/signed-evidence.js';
 import { bundleRecoveryDiff } from './restore-drill.mjs';
 
@@ -63,7 +64,18 @@ const certificate = signRecoveryCertificate(buildRecoveryCertificate({
   claimCleanSite: has('claim-clean-site'),
 }), keys.privateKey);
 
+// --remediation adds the PROJECTED — NOT PROVEN what-if plan beside the
+// diff. It is never embedded in the certificate and never alters the
+// actual score/verdict.
+const remediation = has('remediation')
+  ? remediationPlan(diff, { assumeComponents:
+      (one('assume') || '').split(',').map(s => s.trim()).filter(Boolean) })
+  : undefined;
 const out = { label, diff, certificate,
+  ...(remediation ? { remediation,
+    remediationNote: 'PROJECTED — NOT PROVEN: remediation projections '
+      + 'assume evidence is obtained AND a re-diff shows IDENTICAL; the '
+      + 'certificate and actual score/verdict are unchanged.' } : {}),
   publicKey: keys.publicKey,
   signingKey: ephemeral ? 'ephemeral (private key discarded, never written to disk)'
     : 'BB_PRIVATE_KEY (operator connector key)',

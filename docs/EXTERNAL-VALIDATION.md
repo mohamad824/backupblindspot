@@ -1,10 +1,97 @@
 # External validation — honest substitute and protocol
 
-Status 19 Dec 2026: **other-organization validation is NOT proven.**
+Status 20 Dec 2026: **other-organization validation is NOT proven.**
 No second organization has installed BackupBlindspot or signed evidence.
 This file does not convert self-validation into external validation. It
 gives an independent organization everything needed to validate (or refute)
 the claims without trusting us, and states exactly what result would count.
+
+## One-command external validation pack (20 Dec 2026)
+
+The fastest honest path for a third party: one command in a fresh clone
+re-verifies **all** committed evidence and emits a signed report. No
+`npm install` needed (Node ≥20 standard library + this repo's pure
+modules); Python 3 is used for the independent Python verifiers when
+present.
+
+```sh
+git clone https://github.com/mohamad824/backupblindspot
+cd backupblindspot
+node connector/external-validation.mjs \
+  --org "Your Organization" --validator "Your Name" --role "site admin" \
+  --generate-key validator-key.pem \
+  --out-dir ./external-validation-report
+echo "exit=$?"   # 0 = ALL-CHECKS-PASS
+node connector/verify-external-validation.mjs \
+  external-validation-report/external-validation-report.json
+echo "exit=$?"   # 0 = signature + internal consistency verified
+```
+
+(Or `npm run validate:external -- --org …` / `npm run verify:external -- …`.
+`--generate-key` writes a new Ed25519 private key, mode 0600, refusing to
+overwrite; `--key <pem>` or env `BB_VALIDATOR_PRIVATE_KEY` reuses your own
+key; with neither, an ephemeral key is generated, labelled ephemeral, and
+its private half discarded. The private key never enters the report.)
+
+The pack runs 18 checks and records each expectation, status, detail,
+verifier, and evidence-file SHA-256:
+
+- docs-consistency guard (`check:docs`) and committed-evidence honest
+  labels (synthetic/not-vendor, `productionEvidence=false`, `notProven`);
+- drill v2 evidence in the Node verifier **as-of `checkedAt`**
+  (cryptographic + policy validity) and **as-of now** (freshness), plus
+  the independent Python verifier as-of now — after the 7-day window the
+  as-of-now checks are expected to fail closed with a stale/expired
+  reason, and that expected failure is recorded as a pass;
+- negative controls that must fail the semantic policy gate: superseded
+  drill v1, the live-tenant snapshot, and the empty-tenant drill evidence
+  (Node + Python);
+- the empty-tenant receipt in the independent Python verifier (verdict
+  must carry RECOVERY NOT PROVEN);
+- the recorded-real Semantic Recovery Diff fixture (score 27/100, data
+  CHANGED, five components UNVERIFIED) and a Recovery Evidence
+  Certificate over it signed with **the validator's own key**, verified
+  by both independent certificate verifiers;
+- tamper controls (mutated drill v2 and receipt rejected by Node/Python)
+  and policy controls (a certificate re-signed by the validator key
+  claiming score 100 over an incomplete diff, or relabelling the
+  isolated target as clean-site proven, is rejected — signature validity
+  is not policy validity).
+
+Output: `external-validation-report.json` (authoritative, signed) and
+`external-validation-report.md` (rendering), containing the
+**self-declared** organization/validator/role, environment (Node,
+platform, Python), repository commit + dirty-working-tree flag, package
+version, per-check results, summary, verdict
+(`ALL-CHECKS-PASS` / `PASS-WITH-SKIPPED-CHECKS` /
+`INCOMPLETE-SKIPPED-CHECKS` / `CHECKS-FAILED`), boundary statements, the
+public key + fingerprint, report hash, and the Ed25519 signature. Without
+Python 3 the Python checks are recorded `skipped` and the verdict is
+INCOMPLETE (exit 1) unless `--allow-missing-python` is passed, which is
+disclosed in the report. A failing run still writes its signed report —
+a failing report is still evidence.
+
+**Identity boundary (read this before citing a report):** the identity is
+self-declared by the signer and `identityVerified` is always `false`; the
+signature proves only that the holder of that key produced that report.
+Other-organization validation is NOT proven by this report alone. It
+becomes evidence of other-organization validation only when an
+independent organization publishes the report (and ideally pins its
+public key) through a channel that binds it to that organization — a
+reader can then pin the key:
+`node connector/verify-external-validation.mjs report.json <publicKeyBase64Der>`.
+The independent report verifier (`connector/verify-external-validation.mjs`,
+no imports from the builder or engine) re-derives the summary and verdict
+from the per-check results, requires all 18 checks and the boundary
+statements, rejects any `identityVerified:true` claim, and verifies hash
++ signature + fingerprint binding. Re-verifying committed evidence is
+not a new restore, historical validity is not freshness, and pure
+clean/empty Atlassian tenant restore remains NOT PROVEN — the pack
+lowers the cost of real external validation; it does not substitute for
+an organization actually doing it. Tests:
+`test/external-validation.test.js` (7 tests, incl. re-signed tamper /
+verdict-laundering / verified-org-claim rejection and stale-evidence
+fail-closed behaviour).
 
 ## What a third party can verify today without trusting us
 
@@ -16,9 +103,9 @@ the claims without trusting us, and states exactly what result would count.
    npm ci && npm test && npm run check:docs
    ```
 
-   Expected: `npm test` reports 159/159 passing; `npm run check:docs`
-   prints `{"ok": true, "problems": [], "version": "3.14.0",
-   "testClaim": "159", "screenshots": 3}` (pretty-printed).
+   Expected: `npm test` reports 188/188 passing; `npm run check:docs`
+   prints `{"ok": true, "problems": [], "version": "3.15.0",
+   "testClaim": "188", "screenshots": 3}` (pretty-printed).
 
 2. Verify the committed drill evidence with two independent implementations
    — `connector/verify-evidence.mjs` (Node) and
@@ -238,14 +325,17 @@ An independent org admin:
 ## Report template
 
 Copy, fill in, publish or send. Every field that does not apply is
-`n/a — <reason>`, never silently omitted.
+`n/a — <reason>`, never silently omitted. Attach the signed
+`external-validation-report.json` from the one-command pack above (and
+state the channel that binds the signing key to your organization);
+the template below covers the live-tenant parts the pack cannot check.
 
 ```text
 BackupBlindspot external validation report
 Organization: <name, or "anonymous org, <industry/size>">
 Validator role: <site admin / vendor / other>
 Date (UTC): <YYYY-MM-DD>
-App version / environment: <e.g. production v3.14.0>
+App version / environment: <e.g. production v3.15.0>
 Site type: <Jira+Confluence, approx. projects/spaces counts only>
 Install result: <ok / error + message>
 Live check before evidence: Coverage <…> / Recovery <…>, provenance <…>

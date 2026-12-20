@@ -1,0 +1,61 @@
+{
+  "schema": "backupblindspot.empty-tenant-target-snapshot/v1",
+  "siteUrl": "https://REPLACE-WITH-NEW-SITE.atlassian.net",
+  "cloudId": null,
+  "organization": null,
+  "organizationId": null,
+  "dataResidencyRegion": null,
+  "capturedAt": null,
+  "capturedBy": null,
+  "captureMethod": null,
+  "products": {
+    "jira": null,
+    "confluence": null
+  },
+  "counts": {
+    "projects": null,
+    "spaces": null,
+    "users": null,
+    "issues": null,
+    "pages": null,
+    "attachments": null
+  },
+  "lists": {
+    "projectKeys": null,
+    "spaceKeys": null,
+    "userRefsHashed": null
+  },
+  "completeness": {
+    "projects": {
+      "complete": null,
+      "method": null,
+      "totalReported": null
+    },
+    "spaces": {
+      "complete": null,
+      "method": null,
+      "totalReported": null
+    },
+    "users": {
+      "complete": null,
+      "method": null,
+      "totalReported": null
+    }
+  },
+  "allowedOperatorUsers": 1,
+  "targetHistory": {
+    "brandNewSite": null,
+    "previouslyContainedData": null
+  },
+  "source": {
+    "siteUrl": null,
+    "cloudId": null,
+    "organization": null,
+    "dataResidencyRegion": null
+  },
+  "restorePlan": {
+    "method": null,
+    "plannedStartAt": null,
+    "backupCreatedAt": null
+  }
+}

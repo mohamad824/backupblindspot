@@ -163,6 +163,36 @@ const App = () => {
                 {String(recoveryDiff.certificate.productionEvidence)}, not proven:
                 {' '}{recoveryDiff.certificate.notProven.join('; ')}. Signed with an
                 ephemeral labelled examiner key (private key discarded).</Text>
+              {recoveryDiff.remediation && (
+                <Stack space="space.100">
+                  <Heading size="small">Recovery Remediation / What-If — PROJECTED — NOT PROVEN</Heading>
+                  <Text>Actual score stays {recoveryDiff.remediation.actual.score}/100
+                    ({recoveryDiff.remediation.actual.verdict});{' '}
+                    {recoveryDiff.remediation.totalPointsAtStake} points are at stake.
+                    Projected scores below assume the named evidence is obtained AND a
+                    re-diff shows IDENTICAL — capturing a missing registry may instead
+                    reveal changed/missing items. A projection is not evidence and never
+                    changes the actual score or verdict.</Text>
+                  {recoveryDiff.remediation.priorityOrder.map(name => {
+                    const c = recoveryDiff.remediation.components
+                      .find(x => x.component === name);
+                    return (
+                      <Text key={name}>#{c.priority} {c.component} [actual {c.actualStatus},
+                        {' '}at stake {c.pointsAtStake} pts] projected if only this resolved:
+                        {' '}{c.projectedScoreIfOnlyThisResolved}/100 (PROJECTED — NOT PROVEN).
+                        {' '}Evidence needed: {c.evidenceNeeded.map(s =>
+                          s.action || s.artifact).join(' ')}</Text>
+                    );
+                  })}
+                  <Text>Cumulative ladder (priority order, PROJECTED — NOT PROVEN):{' '}
+                    {recoveryDiff.remediation.ladder.map(r =>
+                      `after ${r.afterResolving} ${r.projectedScoreIfEvidenceShowsIdentical}/100`)
+                      .join(' → ')}. Even a projected 100 becomes actual only when a real
+                    re-diff over captured evidence shows every component IDENTICAL, and a
+                    manifest diff alone still does not prove a pure clean/empty Atlassian
+                    tenant restore.</Text>
+                </Stack>
+              )}
             </Stack>
           )}
           {chain && (chain.count !== undefined || chain.error) &&

@@ -28,6 +28,7 @@ import { buildRecoveryCertificate, signRecoveryCertificate }
   from './core/semantic-recovery-diff.js';
 import { recordedRealDiff, RECORDED_REAL_LABEL }
   from './core/recovery-diff-fixture.js';
+import { remediationPlan } from './core/recovery-remediation.js';
 import { emptyUsageDay, recordUsage, summarizeUsage } from './core/usage-metrics.js';
 
 const nowIso = () => new Date().toISOString();
@@ -534,7 +535,13 @@ resolver.define('semanticRecoveryDiff', async ({ context }) => {
     issuedAt: nowIso(),
     issuer: 'ephemeral examiner key (labelled recorded-real fixture; private key discarded)',
   }), privateKey);
+  // Remediation/what-if plan beside the diff: exact evidence per
+  // component, points at stake, priority roadmap, PROJECTED — NOT PROVEN
+  // scores. Pure computation, no new scopes; never alters the actual
+  // score/verdict and is not embedded in the certificate.
+  const remediation = remediationPlan(diff);
   return { label: RECORDED_REAL_LABEL, diff, certificate, publicKey,
+    remediation,
     note: 'Recorded-real fixture diff: green restore, score below 100 because '
       + 'permission/workflow/configuration/user/dependency registries were '
       + 'not carried or not proven (UNVERIFIED) and data changed '

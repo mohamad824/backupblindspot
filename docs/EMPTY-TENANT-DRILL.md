@@ -92,7 +92,7 @@ target a proven clean-site restore is refused by the harness itself.
 Semantic validator now resolves Confluence page/space attachments
 (issue/page/space parent), parentless attachments still fail closed.
 Shipped to production with the Semantic Recovery Diff deploy (production
-v3.14.0, installations Up-to-date); the committed receipt predates the
+v3.15.0, installations Up-to-date); the committed receipt predates the
 diff/certificate fields and still verifies.
 Tests: 147/147 (`test/empty-tenant-drill.test.js`, 7 new).
 
@@ -108,6 +108,82 @@ Tests: 147/147 (`test/empty-tenant-drill.test.js`, 7 new).
   the export files do not carry them (see blindspots above).
 - Other-organization validation.
 
+## Operator kit: empty-pre-state gate for the real tenant drill
+
+`connector/empty-tenant-operator-kit.mjs` turns the remaining owner steps
+below into a fail-closed gate that runs **before** any restore. It does
+not create a site, hold org-admin entitlement, or execute a restore, and
+nothing it emits claims otherwise: every artifact carries
+`productionEvidence:false`, `restoreProven:false`, and the not-proven
+list. What it adds is that "the target was empty" stops being a screenshot
+and a memory — it becomes a signed, hash-bound, independently verifiable
+attestation, or it is refused.
+
+1. **Target inventory snapshot** (`backupblindspot.empty-tenant-target-snapshot/v1`,
+   template: `docs/empty-tenant-drill/target-snapshot.example.json`, or
+   `node connector/empty-tenant-operator-kit.mjs template`): target site
+   URL + cloudId + organization + data-residency region, `capturedAt` /
+   `capturedBy` / `captureMethod`, Jira+Confluence enabled, counts
+   (projects / spaces / users, optionally issues / pages / attachments),
+   captured key lists, per-class completeness (exhaustive method +
+   total reported), owner-declared target history, source identity, and
+   the restore plan (method; backup creation time for Backup and Restore).
+   User refs are hashed, never raw emails.
+2. **Readiness assessment, fail-closed** (`assess` subcommand):
+   - `READY` (exit 0) only when every check passes: 0 projects, 0 spaces,
+     users within the declared operator accounts (a real site cannot have
+     0 users — the owner/admin exists — so extra users mean the site is
+     already in use), exhaustive per-class capture, snapshot fresh
+     (≤24 h), brand-new site that never contained data, target distinct
+     from source, and for Atlassian Backup and Restore same
+     organization/region with a backup younger than 30 days at planned
+     start. READY attests the empty pre-state only, never the restore.
+   - `REJECTED` (exit 2): proven non-empty or blocked — any project/space
+     (count or captured key list), users beyond the declared operator
+     accounts, an emptied (not brand-new) site, target = source, expired
+     backup, organization/region mismatch. An emptied site is rejected on
+     purpose: deleting projects/spaces leaves trash/recycle/config, so it
+     is not a clean tenant.
+   - `UNVERIFIED` (exit 3): snapshot incomplete, stale, future-dated, or
+     internally inconsistent (counts vs lists vs totals). The untouched
+     template assesses UNVERIFIED by construction.
+3. **Signed empty-pre-state attestation**
+   (`backupblindspot.empty-pre-state-attestation/v1`): signed (Ed25519,
+   enrolled connector key via `BB_PRIVATE_KEY`, or a labelled ephemeral
+   key whose private half is discarded) **only** for a READY assessment —
+   signing for REJECTED/UNVERIFIED is refused. It binds the snapshot hash
+   and checklist hash, records counts/completeness/history/method, and
+   expires with the snapshot freshness window. Verify independently with
+   both implementations before restoring; both must print `ok:true`:
+   `node connector/empty-tenant-operator-kit.mjs verify --attestation
+   <file> --public-key <file> --snapshot target-snapshot.json` and
+   `python3 connector/verify-empty-pre-state.py <file> "$(cat
+   connector-public-key.txt)" --snapshot target-snapshot.json`. The
+   verifiers re-derive policy from the body, so even a validly signed
+   attestation claiming non-zero counts or `productionEvidence:true` is
+   rejected.
+4. **Structured owner checklist/runbook** (`checklist.json` +
+   `checklist.md`, Markdown rendered from the JSON, hash bound into the
+   attestation): phases preconditions → capture → attest → restore
+   (method-specific step: Atlassian Backup and Restore / vendor restore /
+   Data transfer copy, with the exact claim each method can and cannot
+   support) → verify → evidence → claim gate. Every step names its actor
+   (owner / org-admin / operator / verifier), exact action, evidence to
+   record, stop condition, and command where one exists. A template-mode
+   example (no site yet, assessment UNVERIFIED, all three restore
+   alternatives) is committed at
+   `docs/empty-tenant-drill/operator-checklist.example.json` / `.md`.
+
+Tests: `test/empty-tenant-operator-kit.test.js` (11 new: READY gate,
+non-empty rejection incl. lying counts, incomplete/stale UNVERIFIED,
+emptied-site/self-target rejection, backup-age/org/region gates,
+attestation sign/verify/expiry, signing refusal, tamper + dishonest-body
+policy rejection, independent Python agreement, checklist JSON/MD, CLI
+exit codes 0/2/3 with no attestation file on failure). This kit is
+operator-side only: not deployed to Forge, no manifest/scope/installation
+change, and the clean-tenant verdict above is unchanged — **NOT PROVEN**
+until the checklist completes end-to-end on a real brand-new site.
+
 ## Exact remaining steps for a real empty Atlassian tenant (operator)
 
 These need the account owner in a live browser; they cannot be done from
@@ -118,7 +194,10 @@ this repo or by an agent without the owner's Atlassian account:
    and Restore entitlement for an empty sandbox in the same org/region.
    Do not reuse one-atlas-h3p9x — it already contains data.
 2. Before restoring, record the empty pre-state: project list, space
-   list, user list (screenshots + counts), site URL, cloudId.
+   list, user list (screenshots + counts), site URL, cloudId — then run
+   the operator kit above (`assess` on the filled snapshot) and require
+   READY + a signed empty-pre-state attestation verified by both
+   verifiers before proceeding. REJECTED/UNVERIFIED stops the drill.
 3. Restore for real, one of:
    - Atlassian Backup and Restore (admin.atlassian.com → Data management
      → Backup and restore) from a backup younger than 30 days into the

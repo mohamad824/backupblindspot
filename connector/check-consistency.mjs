@@ -116,8 +116,32 @@ export function checkConsistency(root = process.cwd()) {
     problems.push('recorded-real fixture label/score missing or relabelled');
   if (!frontend.includes('Semantic Recovery Diff'))
     problems.push('frontend lost Semantic Recovery Diff panel');
+  // Recovery Remediation projections must stay labelled PROJECTED — NOT
+  // PROVEN with the actual 27/100 verdict restated, everywhere they appear.
+  const remediationDoc = read('docs/RECOVERY-REMEDIATION.md');
+  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
+      ['SEMANTIC-RECOVERY-DIFF', diffDoc],
+      ['RECOVERY-REMEDIATION', remediationDoc]])
+    for (const claim of ['Recovery Remediation', 'PROJECTED — NOT PROVEN',
+        '27/100', 'RECOVERY NOT PROVEN'])
+      if (!text.includes(claim))
+        problems.push(`${name} missing remediation honesty claim: ${claim}`);
+  if (!frontend.includes('PROJECTED — NOT PROVEN') ||
+      !frontend.includes('Actual score stays'))
+    problems.push('frontend remediation section lost PROJECTED — NOT PROVEN / actual-score label');
+  if (!remediationDoc.includes(`production v${pkg.version}`))
+    problems.push('RECOVERY-REMEDIATION lost deployed production version');
   if (!externalValidation.includes(`"version": "${pkg.version}"`))
     problems.push('EXTERNAL-VALIDATION expected check:docs version stale');
+  // One-command external validation pack must stay documented with its
+  // honest boundary: self-declared identity, never a verified org, and
+  // other-organization validation still NOT proven.
+  for (const claim of ['connector/external-validation.mjs',
+      'connector/verify-external-validation.mjs', 'self-declared',
+      'identityVerified', 'NOT proven',
+      'Other-organization validation is NOT proven by this report alone'])
+    if (!externalValidation.includes(claim))
+      problems.push(`EXTERNAL-VALIDATION missing external-validation-pack claim: ${claim}`);
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

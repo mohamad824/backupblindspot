@@ -93,7 +93,7 @@ export.json. Second independent verifier: connector/verify-evidence.py
 - Still NOT proven: real vendor/Atlassian restore, other-organization
   validation. Not submitted.
 
-## Provenance labels + usage metrics + live-tenant snapshot (19 Dec 2026, v3.13.0, 159/159 tests)
+## Provenance labels + usage metrics + live-tenant snapshot (19 Dec 2026, v3.13.0, 188/188 tests)
 - Every check result carries a provenance label in the UI banner and in
   Rovo/MCP output: DEMO-SCENARIO (synthetic judge data, NOT production
   evidence), SIGNED DEMO (labelled demo connector, live inventory), or
@@ -106,7 +106,7 @@ export.json. Second independent verifier: connector/verify-evidence.py
 - Bundle-origin guard: a synthetic bundle relabelled as vendor/Atlassian
   is rejected; vendor/Atlassian origin requires operator+organization
   attestation. Real vendor/Atlassian restore remains NOT proven.
-- Operator bundle shapes (v3.14.0): one-top-folder zip wrapping and
+- Operator bundle shapes (v3.15.0): one-top-folder zip wrapping and
   REST-style wrapped arrays are resolved/unwrapped; unreadable data files
   fail explicitly instead of counting as absent; zip-slip backslash/drive
   entries rejected. Python verifier canonical floats match JS exactly
