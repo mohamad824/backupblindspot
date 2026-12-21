@@ -1,0 +1,229 @@
+{
+  "schema": "backupblindspot.realistic-tenant-drill/v1",
+  "label": "realistic-tenant replica (calibrated to documented 21 Dec 2026 live shape; labelled replica, not live evidence, not a vendor/Atlassian restore)",
+  "productionEvidence": false,
+  "calibration": {
+    "projects": 4,
+    "spaces": 5,
+    "configuration": 101,
+    "permission": 585,
+    "user": 40,
+    "dependency": 7,
+    "workflow": 4,
+    "source": "documented live capture freshmandate -> freshmandate-restore-20261221 (docs/EVIDENCE-BUNDLE-20261221.json)"
+  },
+  "preState": {
+    "targetKind": "isolated-empty",
+    "verifiedEmpty": true,
+    "counts": {
+      "projects": 0,
+      "issues": 0,
+      "spaces": 0,
+      "pages": 0,
+      "users": 0
+    },
+    "statement": "target verified empty before restore (replica pre-state capture)"
+  },
+  "sourceFingerprint": "ad63283463487c1867c94b2c04f9dab268939e263608582b643f5296bc72775b",
+  "restoredFingerprint": "1b9323deb1df2c375904e2ce322e556f9c89cc3793667e19ff48f94fd68052a4",
+  "remediatedFingerprint": "8b208f2caa99a374247d878211f4a8ad41306d63f7627efb2fff473e87aa4c4d",
+  "dataSubCounts": {
+    "source": {
+      "issue": 96,
+      "comment": 202,
+      "attachment": 61,
+      "relation": 79,
+      "page": 47
+    },
+    "restored": {
+      "issue": 96,
+      "comment": 197,
+      "attachment": 59,
+      "relation": 77,
+      "page": 47
+    },
+    "droppedInTransfer": {
+      "comment": 5,
+      "attachment": 2,
+      "relation": 2
+    }
+  },
+  "raw": {
+    "score": 72.1,
+    "verdict": "RECOVERY NOT PROVEN — semantic diff incomplete (changed, missing or unverified components named)",
+    "components": {
+      "data": {
+        "status": "CHANGED",
+        "credit": 0.9247,
+        "weight": 30,
+        "sourceCount": 485,
+        "restoredCount": 476,
+        "counts": {
+          "identical": 421,
+          "changed": 55,
+          "missing": 9,
+          "extra": 0
+        }
+      },
+      "configuration": {
+        "status": "CHANGED",
+        "credit": 0.7921,
+        "weight": 15,
+        "sourceCount": 101,
+        "restoredCount": 88,
+        "counts": {
+          "identical": 80,
+          "changed": 0,
+          "missing": 21,
+          "extra": 8
+        }
+      },
+      "permission": {
+        "status": "CHANGED",
+        "credit": 0.553,
+        "weight": 20,
+        "sourceCount": 585,
+        "restoredCount": 325,
+        "counts": {
+          "identical": 322,
+          "changed": 3,
+          "missing": 260,
+          "extra": 0
+        }
+      },
+      "workflow": {
+        "status": "CHANGED",
+        "credit": 0.5,
+        "weight": 15,
+        "sourceCount": 4,
+        "restoredCount": 4,
+        "counts": {
+          "identical": 0,
+          "changed": 4,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      "user": {
+        "status": "CHANGED",
+        "credit": 0.8163,
+        "weight": 10,
+        "sourceCount": 40,
+        "restoredCount": 49,
+        "counts": {
+          "identical": 40,
+          "changed": 0,
+          "missing": 0,
+          "extra": 9
+        }
+      },
+      "dependency": {
+        "status": "CHANGED",
+        "credit": 0.5714,
+        "weight": 10,
+        "sourceCount": 7,
+        "restoredCount": 4,
+        "counts": {
+          "identical": 4,
+          "changed": 0,
+          "missing": 3,
+          "extra": 0
+        }
+      }
+    },
+    "unverifiedComponents": []
+  },
+  "remediated": {
+    "score": 91,
+    "verdict": "RECOVERY NOT PROVEN — semantic diff incomplete (changed, missing or unverified components named)",
+    "components": {
+      "data": {
+        "status": "CHANGED",
+        "credit": 0.9505,
+        "weight": 30,
+        "sourceCount": 485,
+        "restoredCount": 485,
+        "counts": {
+          "identical": 437,
+          "changed": 48,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      "configuration": {
+        "status": "IDENTICAL",
+        "credit": 1,
+        "weight": 15,
+        "sourceCount": 101,
+        "restoredCount": 101,
+        "counts": {
+          "identical": 101,
+          "changed": 0,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      "permission": {
+        "status": "IDENTICAL",
+        "credit": 1,
+        "weight": 20,
+        "sourceCount": 585,
+        "restoredCount": 585,
+        "counts": {
+          "identical": 585,
+          "changed": 0,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      "workflow": {
+        "status": "CHANGED",
+        "credit": 0.5,
+        "weight": 15,
+        "sourceCount": 4,
+        "restoredCount": 4,
+        "counts": {
+          "identical": 0,
+          "changed": 4,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      "user": {
+        "status": "IDENTICAL",
+        "credit": 1,
+        "weight": 10,
+        "sourceCount": 40,
+        "restoredCount": 40,
+        "counts": {
+          "identical": 40,
+          "changed": 0,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      "dependency": {
+        "status": "IDENTICAL",
+        "credit": 1,
+        "weight": 10,
+        "sourceCount": 7,
+        "restoredCount": 7,
+        "counts": {
+          "identical": 7,
+          "changed": 0,
+          "missing": 0,
+          "extra": 0
+        }
+      }
+    },
+    "unverifiedComponents": []
+  },
+  "liveBoundary": "Replica only: live upper bound remains 51.1/100 and recorded-real v2 remains 66.4/100, RECOVERY NOT PROVEN. Crossing 80 here proves the remediation path at realistic shape, not live recovery.",
+  "notProven": [
+    "live 80+ recovery score",
+    "RECOVERABLE",
+    "complete semantic recovery of the live tenant",
+    "other-organization validation"
+  ],
+  "checksum": "9ecb6bfade535766c9f1a794fb4364a9789c4cdd8e5f4f70d8bf56f2bbb009c0"
+}

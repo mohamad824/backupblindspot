@@ -821,3 +821,30 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   min 56.5, max 96.8) holds bounds/cap/summary invariants, determinism,
   monotonic repair, and order invariance; certificate binds 85.4 and
   tamper-to-100 is rejected.
+
+## Realistic-tenant replica drill (21 Dec 2026)
+- Answers the strict-review pressure directly: vendor restore was one
+  issue, comment/relation identity was UNVERIFIED, live score is an upper
+  bound. Replica data is calibrated to the documented live shape
+  (configuration 101, permission 585, user 40, dependency 7, workflow 4,
+  5 spaces) with 96 issues / 202 comments / 61 attachments (size+SHA-256)
+  / 79 relations / 47 pages, deterministic seed.
+- Restore into verified-empty target only (non-empty refused), applying
+  only observed live transformations. Semantic verification is item-level
+  for comment (author+body hash), attachment (filename+size+SHA-256) and
+  relation (type+endpoints) identity — not counts.
+- Raw **72.1/100, zero UNVERIFIED, RECOVERY NOT PROVEN** (permission
+  322 identical / 3 changed / 260 missing; configuration 80 / 21 missing /
+  8 "(migrated)" extra; dependency 7->4; user 40 mapped + 9 extra;
+  5 comments / 2 attachments / 2 relations dropped).
+- Operator remediation re-diff **91.0/100**: grants recreated, apps
+  reinstalled, dropped records restored; 47 page-id remaps + vendor
+  KAN-7->KAN-35 key/Created change + workflow metadata stay CHANGED.
+- Independent evidence: `docs/realistic-tenant/evidence-bundle.json`
+  (fingerprints, pre-state, sub-counts, checksum);
+  `python3 connector/verify-realistic-tenant.py` recomputes checksum +
+  scores with no shared code, tamper fails. Tests 241/241.
+- Honest boundary unchanged: labelled replica, NOT live evidence; live
+  upper bound 51.1/100 and recorded-real v2 66.4/100 remain
+  RECOVERY NOT PROVEN; live 80+ still requires live permission + user
+  evidence re-diffed IDENTICAL.

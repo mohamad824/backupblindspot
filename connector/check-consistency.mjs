@@ -188,6 +188,12 @@ export function checkConsistency(root = process.cwd()) {
   if (!/no live capture is claimed/i.test(captureDoc) ||
       !captureDoc.includes('NOT PROVEN'))
     problems.push('SEMANTIC-MANIFEST-CAPTURE lost no-live-claim boundary');
+  // Realistic-tenant replica must stay labelled + bounded everywhere.
+  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence]])
+    for (const claim of ['realistic-tenant', '72.1', '91.0',
+        'verify-realistic-tenant.py', 'NOT live evidence'])
+      if (!text.includes(claim))
+        problems.push(`${name} missing realistic-tenant claim: ${claim}`);
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }
