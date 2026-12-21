@@ -943,7 +943,7 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   + `GET /rest/api/3/project/{key}/statuses` (status registry tried,
   derived from project statuses with honest scope note when unreadable).
   Global workflow registry, transitions, validators, conditions and
-  post-functions are NOT captured. Mock-proven, tests 257/257,
+  post-functions are NOT captured. Mock-proven, tests 258/258,
   check:docs ok, forge lint clean, deployed production v5.2.0
   (no scope change, major 5), installations freshmandate +
   freshmandate-restore-20261221 Up-to-date. Live re-capture still
@@ -999,4 +999,41 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   ends to avoid charges.
 - Raw restore score stays 51.1/100 upper bound, verdict RECOVERY NOT
   PROVEN until the app cross-tenant diff over fresh captures proves
-  the remediation score. Tests 257/257.
+  the remediation score. Tests 258/258.
+
+## First live remediation diff 69.5/100 + default-group normalization (21 Dec 2026)
+
+- App cross-tenant diff on production v5.3.0, fresh complete captures:
+  source manifest `5b17650c…` (data 64, configuration 101,
+  permission 585, workflow 22, user 41, dependency 7), target
+  manifest `483013b4…` (60/88/325/22/54/7), certificate
+  `76cdf149…`. **Total 69.5/100, verdict RECOVERY NOT PROVEN.**
+  This is the first labelled remediation score; the raw restore
+  upper bound 51.1/100 and recorded-real v2 fixture 66.4/100 are
+  unchanged and not replaced.
+- Per component: data CHANGED credit 0.5859 (37 identical, 1 changed,
+  26 missing, 22 extra); configuration 0.7921 (80/0/21/8);
+  permission 0.553 (322 identical, 3 changed, 260 missing, 0 extra —
+  the 260 are the Confluence app-holder grants above); workflow
+  IDENTICAL 22/22 credit 1; user 0.4722 (24/3/14/27); dependency
+  0.9286 (6 identical, 1 changed, 0 missing, 0 extra).
+- Dependency changed item, root cause: the operator inventory preset
+  is identical on both sites (6 items), so the changed item is the
+  API-observed application-role. Its groups list carries the
+  Atlassian default access group `jira-users-<sitename>` —
+  `jira-users-freshmandate` on source vs
+  `jira-users-freshmandate-restore-20261221` on target. Same default
+  grant, different tenant identifier suffix; not a recovery gap.
+- Fix, narrow and documented: capture normalizes only the sitename
+  suffix of Atlassian default `<product>-users-<sitename>` groups in
+  application-role fields (`normalizeDefaultAccessGroup`). Custom
+  group names are captured verbatim; a missing or extra group still
+  scores CHANGED. Regression test proves both directions. Scoring
+  weights and verdict criteria are unchanged; permission grants, user
+  group names, and page-id remaps are NOT normalized.
+- Expected effect if a fresh capture+diff confirms it: dependency
+  credit 0.9286 → 1 adds ~0.7 points, i.e. ~70.2/100. That number is
+  NOT claimed here; only the next live capture + app diff may claim
+  70+. Normalization deployed production v5.4.0; source and target
+  installations Up-to-date (major 5), forge lint production clean. Verdict stays RECOVERY NOT PROVEN either way until a signed
+  drill meets the RECOVERABLE criteria. Tests 258/258.

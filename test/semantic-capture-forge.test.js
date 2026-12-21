@@ -18,7 +18,7 @@ const LATER = '2026-12-21T02:00:00.000Z';
 // Mock asApp transport: getJira/getConfluence(path) -> JSON, throwing a
 // CaptureError naming HTTP status like src/index.js forgeGet does when a
 // scope is not held (failPaths) — the scope-denied path is the point.
-function mockTransport({ failPaths = [], pageId = '99' } = {}) {
+function mockTransport({ failPaths = [], pageId = '99', appRoleGroups = null } = {}) {
   const routes = [
     ['/rest/api/3/project/search', () => ({ total: 1, values: [
       { key: 'KAN', name: 'Kanban Secret', projectTypeKey: 'software',
@@ -66,7 +66,8 @@ function mockTransport({ failPaths = [], pageId = '99' } = {}) {
     ['/rest/api/3/group/bulk', () => ({ total: 1,
       values: [{ name: 'jira-users' }] })],
     ['/rest/api/3/webhook', () => ({ values: [] })],
-    ['/rest/api/3/applicationrole', () => []],
+    ['/rest/api/3/applicationrole', () => appRoleGroups
+      ? [{ key: 'jira-software', name: 'Jira', groups: appRoleGroups }] : []],
   ];
   const get = async path => {
     const fail = failPaths.find(f => path.startsWith(f));
@@ -238,4 +239,42 @@ test('compact manifest + chunking roundtrip', async () => {
   const m={label:'s',components:{data:{present:true,items:[{id:'KAN-1',status:'Done'}]},configuration:{present:false,items:[]},permission:{present:false,items:[]},workflow:{present:false,items:[]},user:{present:false,items:[]},dependency:{present:false,items:[]}},capture:{cloudId:'a',role:'source',capturedAt:'t'}};
   const c=compactManifest(m); assert.equal(expandCompactManifest(c).components.data.items[0].id,'KAN-1');
   assert.equal(chunkString('abcdef',2).join(''),'abcdef');
+});
+
+test('dependency: default access group sitename suffix normalized, real differences kept', async () => {
+  const { normalizeDefaultAccessGroup } = await import('../src/semantic-capture.js');
+  assert.equal(normalizeDefaultAccessGroup('jira-users-freshmandate'),
+    'jira-users-{site}');
+  assert.equal(
+    normalizeDefaultAccessGroup('jira-users-freshmandate-restore-20261221'),
+    'jira-users-{site}');
+  assert.equal(normalizeDefaultAccessGroup('confluence-users-acme'),
+    'confluence-users-{site}');
+  // Custom names and bare defaults are verbatim, never normalized away.
+  assert.equal(normalizeDefaultAccessGroup('finance-approvers'),
+    'finance-approvers');
+  assert.equal(normalizeDefaultAccessGroup('jira-users'), 'jira-users');
+  const inventory = { complete: true, method: 'test inventory', items: [
+    { id: 'app:rewind', fields: { kind: 'marketplace-app', status: 'trial' } }] };
+  const source = await capture({
+    transport: { appRoleGroups: ['jira-users-freshmandate'] },
+    args: { operatorDependencies: inventory } });
+  const target = await capture({
+    transport: { appRoleGroups: ['jira-users-freshmandate-restore-20261221'] },
+    args: { cloudId: 'cloud-target', role: 'target', capturedAt: LATER,
+      targetKind: 'atlassian-tenant', operatorDependencies: inventory } });
+  const dep = diffSemanticManifests(source, target).diff.components
+    .find(c => c.component === 'dependency');
+  assert.equal(dep.status, 'IDENTICAL');
+  assert.equal(dep.credit, 1);
+  // A genuinely different group still scores CHANGED, not laundered.
+  const drifted = await capture({
+    transport: { appRoleGroups: ['jira-users-freshmandate-restore-20261221',
+      'finance-approvers'] },
+    args: { cloudId: 'cloud-target', role: 'target', capturedAt: LATER,
+      targetKind: 'atlassian-tenant', operatorDependencies: inventory } });
+  const dep2 = diffSemanticManifests(source, drifted).diff.components
+    .find(c => c.component === 'dependency');
+  assert.equal(dep2.status, 'CHANGED');
+  assert.ok(dep2.credit < 1);
 });

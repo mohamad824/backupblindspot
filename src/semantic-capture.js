@@ -50,6 +50,21 @@ export const CAPTURE_SCHEMA = 'backupblindspot.semantic-manifest-capture/v1';
 export const hashRef = v => createHash('sha256').update(String(v)).digest('hex');
 const hashOrNull = v => (v == null || v === '' ? null : hashRef(v));
 const sorted = list => [...list].sort();
+
+// Atlassian default product-access groups are named
+// <product>-users-<sitename> (e.g. jira-users-freshmandate on the source,
+// jira-users-freshmandate-restore-20261221 on the target). The sitename
+// suffix is a tenant identifier, not a semantic difference: both name the
+// default access group of their own site. Normalizing ONLY that suffix in
+// application-role groups keeps a real difference visible (a missing or
+// extra group still changes the list, custom group names are untouched)
+// while not scoring the same default grant as CHANGED across tenants.
+// Live diff 21 Dec 2026: dependency 6 identical / 1 changed with identical
+// operator inventory on both sites — the changed item was this group name.
+export const normalizeDefaultAccessGroup = name =>
+  String(name).replace(
+    /^(jira|confluence|bitbucket|opsgenie|statuspage|compass|atlas|trello|loom)-users-.+$/,
+    '$1-users-{site}');
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
 // Declared scope per component. present:true means "complete within this
@@ -77,7 +92,10 @@ export const COMPONENT_SCOPES = {
     'access grants are not captured',
   dependency: 'complete only with an operator-supplied dependency ' +
     'inventory; Marketplace apps, automation rules and IdP configuration ' +
-    'cannot be listed through these APIs',
+    'cannot be listed through these APIs; API-observed application-role ' +
+    'groups normalize only the sitename suffix of Atlassian default ' +
+    '<product>-users-<sitename> access groups (tenant identifier, not a ' +
+    'semantic difference); custom group names are captured verbatim',
 };
 
 export const NOT_CAPTURED = [
@@ -662,7 +680,8 @@ export async function captureManifestWithTransport({
         id: `application-role:${requireField('dependency', r, 'key')}`,
         fields: { kind: 'application-role', key: r.key,
           name: r.name ?? null,
-          groups: sorted(Array.isArray(r.groups) ? r.groups : []) },
+          groups: sorted((Array.isArray(r.groups) ? r.groups : [])
+            .map(normalizeDefaultAccessGroup)) },
       });
   } catch (e) { observedFailures.push(`application roles: ${e.message}`); }
   // Duplicate observable ids (two webhooks, one name) keep both rows visible
