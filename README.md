@@ -47,7 +47,7 @@ check map in docs/TESTING.md.
   file download/upload, clipboard blocked, ~50k TextArea truncated)
   fixed with numbered 3,000-char chunk export/import and a
   per-installation operator inventory UI saved in KVS.
-  **First live remediation diff (production v5.3.0): 69.5/100,
+  **First live remediation diff (Forge app version 5.3.0): 69.5/100,
   RECOVERY NOT PROVEN** — source manifest `5b17650c…` complete
   (data 64, configuration 101, permission 585, workflow 22, user 41,
   dependency 7), target `483013b4…` complete (60/88/325/22/54/7),
@@ -62,7 +62,7 @@ check map in docs/TESTING.md.
   tenant identifier suffix. Capture now normalizes only that
   sitename suffix of Atlassian default `<product>-users-<sitename>`
   groups (custom group names verbatim, missing/extra groups still
-  CHANGED; regression-tested). Deployed production **v5.4.0**, installations on source and
+  CHANGED; regression-tested). Deployed as Forge app version **5.4.0**, installations on source and
   target Up-to-date (major 5). A fresh capture + diff is required
   before any 70+ score is claimed; scoring weights are unchanged.
 - **Verify it yourself:** `npm run verify:evidence` runs
