@@ -843,7 +843,7 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 - Independent evidence: `docs/realistic-tenant/evidence-bundle.json`
   (fingerprints, pre-state, sub-counts, checksum);
   `python3 connector/verify-realistic-tenant.py` recomputes checksum +
-  scores with no shared code, tamper fails. Tests 241/241.
+  scores with no shared code, tamper fails. Tests 242/242.
 - Honest boundary unchanged: labelled replica, NOT live evidence; live
   upper bound 51.1/100 and recorded-real v2 66.4/100 remain
   RECOVERY NOT PROVEN; live 80+ still requires live permission + user

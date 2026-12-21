@@ -2,3 +2,7 @@ node_modules
 .forge-home/
 *.log
 __pycache__/
+e2e/dist/
+e2e/artifacts/
+test-results/
+playwright-report/
