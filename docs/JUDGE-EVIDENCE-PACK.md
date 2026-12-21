@@ -1,8 +1,13 @@
 # Judge Evidence Pack — BackupBlindspot
 
 Audit 22 Dec 2026 against an external review checklist. Production
-v6.4.0; live cross-tenant diff **87.2/100 — RECOVERY PARTIALLY
-PROVEN**, Recovery Evidence Certificate `5b6bde21…`. Scope: one real
+v6.4.0; live cross-tenant diff **89/100 — RECOVERY PARTIALLY
+PROVEN** (22 Dec 2026, up from 87.2 certificate `5b6bde21…`; data
+0.7813, user 0.5794, permission 0.99, configuration/workflow/
+dependency IDENTICAL; KAN-9..KAN-12 recreated, 11 groups created;
+honest ceiling 93.6; dead-ends: projectRole ID mismatch, page-ID
+collision, 2 system apps missing, invite risks paid seat. Forge CLI:
+FreshMandate + LastDayProof production already Up-to-date on target). Scope: one real
 source tenant (`freshmandate.atlassian.net`) restored to one real
 initially-empty target tenant
 (`freshmandate-restore-20261221.atlassian.net`), plus a separate

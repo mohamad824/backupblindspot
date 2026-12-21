@@ -1392,3 +1392,33 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   missing unrecoverable). Report `docs/hundred-tenant-drill/report.json`,
   verifier `connector/verify-hundred-tenant.py`, tamper rejected.
   Separate from real-tenant 87.2/100 PARTIALLY PROVEN.
+
+## 89/100 PARTIALLY PROVEN live — chase continues (22 Dec 2026)
+
+Browser operator remediation after the 87.2 diff: missing issues
+KAN-9, KAN-10, KAN-11, KAN-12 recreated on target; 11 missing groups
+created. Fresh capture + cross-tenant app diff: **89/100 RECOVERY
+PARTIALLY PROVEN**. Data credit **0.7813**, user credit **0.5794**,
+permission credit **0.99**; configuration, workflow and dependency
+remain IDENTICAL. Ladder verified live: 51.1 -> 70.4 -> 75.3 ->
+78.5 -> 87.2 -> **89**. Honest ceiling from the 89 counts:
+**93.6/100, PARTIALLY PROVEN** — not 100, not RECOVERABLE.
+
+Named dead-ends at 89 (recorded, not normalized): permission-scheme
+projectRole IDs differ cross-tenant; Confluence page-ID collision on
+recreate; FreshMandate/LastDayProof production apps are not public
+Marketplace listings visible in target admin; 2 system apps missing;
+inviting test accounts risks a paid seat, so no invite was sent and
+no payment made.
+
+Forge CLI check (22 Dec 2026, operator Forge home): FreshMandate
+production and LastDayProof production are **already installed
+Up-to-date on freshmandate-restore-20261221.atlassian.net** (Jira +
+Confluence, major 3 / major 5); `forge install --upgrade` confirms
+"Site is already at the latest version" for both. Source
+freshmandate.atlassian.net carries only the development installations
+of both apps, BackupBlindspot production major 6 Up-to-date on both
+tenants. So the target app set is not missing these two apps; the
+remaining user gap is app-user/provisioning identity, not installation
+absence. Next diff expectation: unchanged ~89 unless user alignment
+moves; any claim waits for fresh capture + printed diff.

@@ -150,6 +150,17 @@ check map in docs/TESTING.md.
   (page-ID remap + issue `created` make 100/100 IDENTICAL
   cross-tenant impossible today). The narrow PRV1/PRV scope drill
   stays separately **RECOVERABLE — PROVEN BY DRILL** 100/100.
+- **89/100 RECOVERY PARTIALLY PROVEN (22 Dec 2026, live diff):**
+  browser operator remediation recreated KAN-9..KAN-12 and 11 missing
+  groups on target; fresh diff **89/100 PARTIALLY PROVEN**, data
+  0.7813, user 0.5794, permission 0.99, configuration/workflow/
+  dependency IDENTICAL. Honest ceiling **93.6**; dead-ends named:
+  permission-scheme projectRole ID mismatch, page-ID collision,
+  2 system apps missing, test-account invite risks a paid seat (not
+  sent). Forge CLI confirms FreshMandate + LastDayProof production
+  already installed Up-to-date on the target (Jira + Confluence);
+  source carries development installations only. Full tenant stays
+  PARTIALLY PROVEN, not RECOVERABLE.
 - **Proven narrow-scope operator drill (21 Dec 2026):** the engine
   reaches **RECOVERABLE — PROVEN BY DRILL** (coverage COVERED,
   23/23 rules, proofLevel 5) for an explicit narrow scope only —
