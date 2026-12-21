@@ -78,12 +78,18 @@ docs/EVIDENCE.md (MCP sync entry).
   still **RECOVERY NOT PROVEN**. Resolving permission + user identity and
   re-diffing IDENTICAL projects **85.4/100 — PROJECTED — NOT PROVEN**
   (target 80 crossed only in projection, never as an actual claim).
+  Thorough varied-data validation (`node connector/target80-validation.mjs`):
+  item-level remediation-applied re-diff of the v2 base reaches **85.4/100**
+  on labelled synthetic data, 12 named scenarios (tiny/empty/small/medium/
+  large/unicode/permission-collapse/missing-registry/extra/duplicate/
+  dependency-missing) plus a seeded 200-case mutation sweep — not live
+  evidence; recorded-real v2 remains 66.4/100 NOT PROVEN.
   A successful restore job did not prove recovery; finding exactly that
   gap is the product.
 - **NOT PROVEN, never claimed:** RECOVERABLE, complete semantic
   recovery, live drift alert delivery, other-organization validation,
   sustained use.
-- Tests: 226/226; verifiable evidence bundle (source/target
+- Tests: 233/233; verifiable evidence bundle (source/target
   fingerprints, timestamps, semantic results, canonical SHA-256):
   `docs/EVIDENCE-BUNDLE-20261221.json`, verify with
   `node connector/verify-evidence-bundle.mjs`. Full record:
@@ -272,7 +278,7 @@ Python, no shared code with the engine; the Python verifier also enforces
 the full engine policy gate — kind/timestamps/completeness/coverage
 shape/dependency structure+scope/drill semantic detail — so
 signature-valid but policy-invalid evidence is rejected there too).
-Tests: 226/226.
+Tests: 233/233.
 That drill is not a vendor/Atlassian restore. Separately, a real vendor
 restore is proven 20 Dec 2026 via Rewind (deleted KAN-7 restored as KAN-8, key/Created not preserved;
 blindspot scope in docs/REAL-EXPORT-RESTORE-BLINDSPOT.md).
@@ -400,7 +406,7 @@ alone. Surfaces: CLI `connector/recovery-remediation.mjs
 Actual fixture score remains **25/100, RECOVERY NOT PROVEN**; pure
 clean/empty Atlassian tenant restore was NOT PROVEN at that date. Detail:
 docs/RECOVERY-REMEDIATION.md. Deployed production v3.16.0
-(deployed production v3.16.0); tests 226/226.
+(deployed production v3.16.0); tests 233/233.
 
 ## Provenance labels, sustained use, external validation (19 Dec 2026)
 Every result carries a visual provenance banner in UI and Rovo/MCP output:
@@ -468,7 +474,7 @@ Forge: `forge deploy`, `forge install`.
 Inventory, coverage matrix, marketplace scanner, automation/config gap, dependency graph, recovery feasibility, drill verification, retention/expiry, business impact, evidence reconciliation, audit receipt, remediation planner, executive dashboard — computed from each check (src/core/modules.js), shown in UI.
 
 ## Nilai jujur
-Desain 9,2/10, implementasi aktual 9,1/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.16.0 (development v3.8.0, minor only — audit-fix policy v5, no new scopes/modules, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED (1 receipt at v3.1 live check; 2 receipts at v3.3 UI check)), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 226/226 (termasuk adversarial semantic missing-refs/drift alert kinds/attestation key binding/dependency scope reconciliation/python policy verifier + kasus blindspot restore-succeeds-dependency-missing COVERED/BLOCKED + Semantic Recovery Diff/certificate). Policy v5, 23 rules. Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence-v2/; v1 di docs/drill-evidence/ superseded dan kini gagal policy semantik; batas bukti lengkap di docs/RESTORE-EVIDENCE.md); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. RECOVERABLE hanya dari signed drill evidence 5/5; restore vendor Rewind KAN-7→KAN-8 (satu issue, key/Created tidak terjaga) tidak mengubah itu. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
+Desain 9,2/10, implementasi aktual 9,1/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.16.0 (development v3.8.0, minor only — audit-fix policy v5, no new scopes/modules, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED (1 receipt at v3.1 live check; 2 receipts at v3.3 UI check)), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 233/233 (termasuk adversarial semantic missing-refs/drift alert kinds/attestation key binding/dependency scope reconciliation/python policy verifier + kasus blindspot restore-succeeds-dependency-missing COVERED/BLOCKED + Semantic Recovery Diff/certificate). Policy v5, 23 rules. Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence-v2/; v1 di docs/drill-evidence/ superseded dan kini gagal policy semantik; batas bukti lengkap di docs/RESTORE-EVIDENCE.md); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. RECOVERABLE hanya dari signed drill evidence 5/5; restore vendor Rewind KAN-7→KAN-8 (satu issue, key/Created tidak terjaga) tidak mengubah itu. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
 
 ## Undeclared-dependency detection (v3.16.0)
 

@@ -127,6 +127,12 @@ the 20 Dec fixture remains 25/100. If permission and user evidence are
 obtained AND a re-diff shows both IDENTICAL, the score projects to
 **85.4/100 — PROJECTED — NOT PROVEN**, crossing the 80 target only as a
 projection. Actual 80+ requires that live evidence and re-diff.
+Thorough varied-data validation (`connector/target80-validation.mjs`,
+`test/target80-validation.test.js`): the remediation-applied item-level
+re-diff reaches 85.4/100 on labelled synthetic data, with 12 named
+scenarios (tiny/empty/small/medium/large/unicode/collapse/missing/
+extra/duplicate/dependency) and a seeded 200-case mutation sweep —
+not live evidence, recorded-real v2 remains 66.4/100 NOT PROVEN.
 
 ## Recovery Remediation / What-If (PROJECTED — NOT PROVEN)
 
@@ -162,7 +168,7 @@ Deployed production v3.16.0 20 Dec 2026 (minor only, no new
 scopes/modules; installations Up-to-date). Live UI panel not yet observed
 in a browser; resolver proven by tests + CLI.
 
-Tests: 225/225 (`test/semantic-recovery-diff.test.js`, 12: identical,
+Tests: 233/233 (`test/semantic-recovery-diff.test.js`, 12: identical,
 semantic field diffs, missing/extra, unverified fail-closed, score cap +
 lying-summary rejection, recorded-real fixture, certificate Node+Python
 verification, tamper detection, relabel refusal, engine gate, drill

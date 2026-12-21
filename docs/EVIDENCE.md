@@ -801,3 +801,23 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 - Target 80: assuming permission + user evidence obtained AND re-diff
   IDENTICAL projects **85.4/100 — PROJECTED — NOT PROVEN**. Actual 80+
   is not claimed until live permission/user evidence and re-diff exist.
+
+## Target-80 thorough varied-data validation (21 Dec 2026)
+- `src/core/target80-scenarios.js` + `node connector/target80-validation.mjs`
+  + `test/target80-validation.test.js` (7 tests, suite 233/233).
+- Item-level remediation-applied re-diff of the recorded-real v2 base
+  (585 permission grants recreated identical, 40 user identities mapped;
+  data/configuration/dependency blindspots untouched) scores **85.4/100**,
+  crossing target 80 on labelled synthetic data, verdict still
+  RECOVERY NOT PROVEN. This is not live evidence: recorded-real v2 stays
+  **66.4/100 NOT PROVEN** until live permission + user evidence is
+  obtained and re-diffed IDENTICAL.
+- Varied data: 12 named scenarios (tiny, verified-empty, small-team,
+  medium remaps/migrated, large-scale 5,000 data/4,000 permission,
+  unicode + attachment/comment/relation fields, permission+user collapse
+  below 80, missing registries UNVERIFIED, invented extra records,
+  duplicate ids UNVERIFIED, dependency apps missing) all meet expected
+  score bands; seeded 200-case mutation sweep (154 >= 80, 46 < 80,
+  min 56.5, max 96.8) holds bounds/cap/summary invariants, determinism,
+  monotonic repair, and order invariance; certificate binds 85.4 and
+  tamper-to-100 is rejected.
