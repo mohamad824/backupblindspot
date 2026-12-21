@@ -1,0 +1,26 @@
+[
+  {
+    "id": "automation-prv-triage",
+    "name": "PRV triage label",
+    "enabled": true,
+    "trigger": "issue-created",
+    "actions": [
+      {
+        "type": "add-label",
+        "label": "drill"
+      }
+    ]
+  },
+  {
+    "id": "automation-prv-digest",
+    "name": "PRV weekly digest",
+    "enabled": true,
+    "trigger": "scheduled-weekly",
+    "actions": [
+      {
+        "type": "add-comment",
+        "body": "Weekly drill digest."
+      }
+    ]
+  }
+]

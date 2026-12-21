@@ -1,0 +1,102 @@
+{
+  "createdAt": "2026-12-21T11:23:29.199Z",
+  "counts": {
+    "files": 17,
+    "projects": 1,
+    "spaces": 1,
+    "issues": 4,
+    "pages": 3,
+    "attachments": 3,
+    "users": 2,
+    "groups": 2,
+    "automationRules": 2,
+    "appDataRecords": 2
+  },
+  "files": [
+    {
+      "path": "app-data.json",
+      "sha256": "405bec9aeddb38e434d3cfcb6850f1ea4899e90202336774bf2376b27b5fab9b",
+      "bytes": 519
+    },
+    {
+      "path": "attachments/prv-asset-register.bin",
+      "sha256": "8ed485bacc83e95bfa67a383be6cdc392800cc5ae9e73824a5a1443e1e470a75",
+      "bytes": 2048
+    },
+    {
+      "path": "attachments/prv-recovery-runbook.pdf",
+      "sha256": "4bf05535ff9c239ee9e462448ab98d2309baf71ddf331a0bcc1197a087321ddd",
+      "bytes": 6144
+    },
+    {
+      "path": "attachments/prv1-1-recovery-diagram.png",
+      "sha256": "47fad0528a48112faadff9f5da66fa91083be4c57dd51c7d41ed4549ca7b91b6",
+      "bytes": 4096
+    },
+    {
+      "path": "attachments.json",
+      "sha256": "b6187f31174fec951f395abab3f2281772b38e797ea044cd09c8630787c3728c",
+      "bytes": 786
+    },
+    {
+      "path": "automation-rules.json",
+      "sha256": "709ed13a75a131338115cca02224ff0e826907c378f9477410d17274ec66d3f5",
+      "bytes": 467
+    },
+    {
+      "path": "configuration.json",
+      "sha256": "bfb973c4720038a1f9f772c364060ae6d9806f756ccc0f163fdf6eb69cec76c7",
+      "bytes": 567
+    },
+    {
+      "path": "export.json",
+      "sha256": "931e72ed37854c2b682ae8f491b1cafd39ff0d474d1b688a4a14432fb2acc949",
+      "bytes": 504
+    },
+    {
+      "path": "groups.json",
+      "sha256": "48fcd9138cd0ab26aae9a618117db3468823287a299db9262fdb5e3134050a53",
+      "bytes": 244
+    },
+    {
+      "path": "issues.json",
+      "sha256": "dc7e5354bc2d1171d455bd182ba3d0d5325b1b67e6e052c92b94de58e8aa8b8a",
+      "bytes": 3248
+    },
+    {
+      "path": "pages.json",
+      "sha256": "b6c3d93a6914a76baba65a3b2f27bd2ff4b7431239adb4a45cbe4b457e6159da",
+      "bytes": 787
+    },
+    {
+      "path": "permission-schemes.json",
+      "sha256": "95d3459d108761aa045f0ce068cf3335479cffe6d8fcab385ff4c71bb144865c",
+      "bytes": 481
+    },
+    {
+      "path": "projects.json",
+      "sha256": "1868b9a535913adcd5edb26abdfa15f9d9db36b5b6d9df0e6cdf5329137e0b7c",
+      "bytes": 256
+    },
+    {
+      "path": "spaces.json",
+      "sha256": "29272c03e79a9e5a145ac8c0bd83ced0598fef1f5c64eafb0528abe4cd2f8bc0",
+      "bytes": 140
+    },
+    {
+      "path": "statuses.json",
+      "sha256": "3e3faedd0e441a0f4bb7ead81a74d9453644a1a750f0b4d924815e1dab7b1035",
+      "bytes": 175
+    },
+    {
+      "path": "users.json",
+      "sha256": "374056d28a232588582e0bfc820e163b73c5ea533752041f00f17397804c38ae",
+      "bytes": 265
+    },
+    {
+      "path": "workflows.json",
+      "sha256": "7e6cfe96d85455a022b5e783c4fd6065a7287c416bea505ec291122970a7ed69",
+      "bytes": 463
+    }
+  ]
+}

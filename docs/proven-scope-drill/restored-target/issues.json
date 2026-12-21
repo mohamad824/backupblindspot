@@ -1,0 +1,125 @@
+[
+  {
+    "key": "PRV1-1",
+    "projectKey": "PRV1",
+    "summary": "Restore drill scope definition",
+    "status": "Done",
+    "priority": "High",
+    "resolution": "Done",
+    "created": "2026-12-20T01:00:00.000Z",
+    "reporter": "user-operator",
+    "assignee": "user-operator",
+    "labels": [
+      "drill",
+      "scope"
+    ],
+    "description": "Narrow scope: project PRV1 and space PRV only. Reference: https://operator-drill.atlassian.net/wiki/spaces/PRV",
+    "comments": [
+      {
+        "id": "comment-prv1-1-1",
+        "author": "user-operator",
+        "created": "2026-12-20T01:05:00.000Z",
+        "body": "Scope frozen to PRV1/PRV for the proven-scope drill."
+      },
+      {
+        "id": "comment-prv1-1-2",
+        "author": "user-reviewer",
+        "created": "2026-12-20T01:10:00.000Z",
+        "body": "Full live tenant stays RECOVERY NOT PROVEN; this drill claims the narrow scope only."
+      }
+    ],
+    "relations": [
+      {
+        "type": "blocks",
+        "target": "PRV1-2"
+      }
+    ]
+  },
+  {
+    "key": "PRV1-2",
+    "projectKey": "PRV1",
+    "summary": "Empty-target restore execution",
+    "status": "Done",
+    "priority": "High",
+    "resolution": "Done",
+    "created": "2026-12-20T02:00:00.000Z",
+    "reporter": "user-operator",
+    "assignee": "user-operator",
+    "labels": [
+      "drill",
+      "restore"
+    ],
+    "description": "Restore the drill dataset into an isolated empty target; a non-empty target must be refused.",
+    "comments": [
+      {
+        "id": "comment-prv1-2-1",
+        "author": "user-operator",
+        "created": "2026-12-20T02:05:00.000Z",
+        "body": "Empty-target rule verified before restore."
+      }
+    ],
+    "relations": [
+      {
+        "type": "is blocked by",
+        "target": "PRV1-1"
+      },
+      {
+        "type": "relates to",
+        "target": "PRV1-3"
+      }
+    ]
+  },
+  {
+    "key": "PRV1-3",
+    "projectKey": "PRV1",
+    "summary": "Semantic validation of restored contents",
+    "status": "In Progress",
+    "priority": "Medium",
+    "resolution": null,
+    "created": "2026-12-20T03:00:00.000Z",
+    "reporter": "user-reviewer",
+    "assignee": "user-operator",
+    "labels": [
+      "drill",
+      "validation"
+    ],
+    "description": "Counts, samples, attachment hashes, permissions and referential integrity checked on the restored target.",
+    "comments": [],
+    "relations": [
+      {
+        "type": "relates to",
+        "target": "PRV1-2"
+      }
+    ]
+  },
+  {
+    "key": "PRV1-4",
+    "projectKey": "PRV1",
+    "summary": "Receipt and independent verification",
+    "status": "To Do",
+    "priority": "Medium",
+    "resolution": null,
+    "created": "2026-12-20T04:00:00.000Z",
+    "reporter": "user-operator",
+    "assignee": "user-reviewer",
+    "labels": [
+      "drill",
+      "receipt"
+    ],
+    "description": "Node and Python verifiers re-check the evidence bundle; tampering must fail.",
+    "comments": [
+      {
+        "id": "comment-prv1-4-1",
+        "author": "user-reviewer",
+        "created": "2026-12-20T04:05:00.000Z",
+        "body": "Private key is ephemeral and never stored."
+      }
+    ],
+    "relations": [
+      {
+        "type": "relates to",
+        "target": "PRV1-3"
+      }
+    ]
+  }
+]

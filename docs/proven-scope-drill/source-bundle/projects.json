@@ -1,0 +1,10 @@
+[
+  {
+    "key": "PRV1",
+    "name": "Proven-scope drill project",
+    "permissionScheme": "prv-permission-scheme",
+    "workflow": "prv-workflow",
+    "lead": "user-operator",
+    "description": "Operator drill dataset project. Scope is PRV1 only."
+  }
+]

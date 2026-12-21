@@ -1,0 +1,29 @@
+[
+  {
+    "id": "app-data-prv-register",
+    "name": "PRV asset register (app data)",
+    "records": [
+      {
+        "id": "asset-1",
+        "name": "drill-target",
+        "state": "ready"
+      },
+      {
+        "id": "asset-2",
+        "name": "drill-archive",
+        "state": "ready"
+      }
+    ]
+  },
+  {
+    "id": "app-data-prv-settings",
+    "name": "PRV app settings (app data)",
+    "records": [
+      {
+        "id": "setting-1",
+        "name": "scope",
+        "value": "PRV1/PRV"
+      }
+    ]
+  }
+]

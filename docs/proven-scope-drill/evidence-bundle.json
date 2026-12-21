@@ -1,0 +1,1210 @@
+{
+  "schema": "backupblindspot.proven-scope-drill/v1",
+  "label": "operator drill dataset, isolated empty target, not live tenant data, not Atlassian/vendor restore",
+  "productionEvidence": false,
+  "scope": {
+    "projects": [
+      "PRV1"
+    ],
+    "spaces": [
+      "PRV"
+    ],
+    "surfaces": [
+      "jira",
+      "confluence",
+      "attachments",
+      "automation",
+      "assets",
+      "marketplaceAppData",
+      "configuration",
+      "identityAdmin"
+    ],
+    "tenantId": "operator-drill-scope-prv1-prv",
+    "siteId": "operator-drill-scope-prv1-prv",
+    "recordId": "BB-PROVEN-SCOPE-DRILL-PRV1-PRV",
+    "description": "Explicit narrow scope: one Jira project (PRV1) and one Confluence space (PRV) in an operator drill dataset, restored into an isolated empty target directory. This scope only — no other project, space, or tenant is claimed."
+  },
+  "notClaims": [
+    "not live tenant data",
+    "not Atlassian/vendor restore",
+    "not a clean/empty Atlassian tenant restore",
+    "not production evidence (productionEvidence=false)",
+    "not a demo-scenario (operator-drill trust, no demo key)",
+    "full live tenant recovery is not claimed"
+  ],
+  "fullTenant": {
+    "score": 69.5,
+    "verdict": "RECOVERY NOT PROVEN",
+    "statement": "The full live tenant semantic diff remains 69.5/100, RECOVERY NOT PROVEN. This narrow-scope drill does not change that verdict."
+  },
+  "timestamps": {
+    "exportedAt": "2026-12-21T11:23:29.186Z",
+    "drillStartedAt": "2026-12-21T11:23:29.191Z",
+    "drillCompletedAt": "2026-12-21T11:23:29.209Z",
+    "checkedAt": "2026-12-21T11:23:29.210Z"
+  },
+  "targets": {
+    "rtoHours": 1,
+    "rpoHours": 24
+  },
+  "measured": {
+    "rtoHours": 0.000005278,
+    "rpoHours": 0.000001389,
+    "rtoElapsedMs": 19,
+    "rpoElapsedMs": 5,
+    "method": "RTO = measured elapsed restore-drill time (archive -> empty target -> recount/rehash -> semantic validation), hours rounded to 9dp; RPO = drill start minus dataset exportedAt, hours rounded to 9dp"
+  },
+  "counts": {
+    "before": {
+      "files": 17,
+      "projects": 1,
+      "spaces": 1,
+      "issues": 4,
+      "pages": 3,
+      "attachments": 3,
+      "users": 2,
+      "groups": 2,
+      "automationRules": 2,
+      "appDataRecords": 2
+    },
+    "after": {
+      "files": 17,
+      "projects": 1,
+      "spaces": 1,
+      "issues": 4,
+      "pages": 3,
+      "attachments": 3,
+      "users": 2,
+      "groups": 2,
+      "automationRules": 2,
+      "appDataRecords": 2
+    }
+  },
+  "semanticDiff": {
+    "schema": "backupblindspot.semantic-recovery-diff/v1",
+    "score": 100,
+    "complete": true,
+    "verdict": "SEMANTIC DIFF IDENTICAL — every component verified identical before/after",
+    "targetKind": "isolated-empty",
+    "origin": "synthetic",
+    "unverifiedComponents": [],
+    "missingComponents": [],
+    "components": [
+      {
+        "component": "data",
+        "status": "IDENTICAL",
+        "credit": 1,
+        "weight": 30,
+        "sourceCount": 12,
+        "restoredCount": 12,
+        "counts": {
+          "identical": 12,
+          "changed": 0,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      {
+        "component": "configuration",
+        "status": "IDENTICAL",
+        "credit": 1,
+        "weight": 15,
+        "sourceCount": 4,
+        "restoredCount": 4,
+        "counts": {
+          "identical": 4,
+          "changed": 0,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      {
+        "component": "permission",
+        "status": "IDENTICAL",
+        "credit": 1,
+        "weight": 20,
+        "sourceCount": 1,
+        "restoredCount": 1,
+        "counts": {
+          "identical": 1,
+          "changed": 0,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      {
+        "component": "workflow",
+        "status": "IDENTICAL",
+        "credit": 1,
+        "weight": 15,
+        "sourceCount": 4,
+        "restoredCount": 4,
+        "counts": {
+          "identical": 4,
+          "changed": 0,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      {
+        "component": "user",
+        "status": "IDENTICAL",
+        "credit": 1,
+        "weight": 10,
+        "sourceCount": 4,
+        "restoredCount": 4,
+        "counts": {
+          "identical": 4,
+          "changed": 0,
+          "missing": 0,
+          "extra": 0
+        }
+      },
+      {
+        "component": "dependency",
+        "status": "IDENTICAL",
+        "credit": 1,
+        "weight": 10,
+        "sourceCount": 4,
+        "restoredCount": 4,
+        "counts": {
+          "identical": 4,
+          "changed": 0,
+          "missing": 0,
+          "extra": 0
+        }
+      }
+    ]
+  },
+  "fingerprint": "b794d3597a6217577eed51f2f9b4cc780aba2e236b75e8a4dc86a84b8e29d91b",
+  "verdict": {
+    "coverage": "COVERED",
+    "recovery": "RECOVERABLE",
+    "overall": "RECOVERABLE — PROVEN BY DRILL",
+    "proofLevel": 5,
+    "passed": 23,
+    "total": 23,
+    "failedRules": [],
+    "rules": [
+      {
+        "id": "check_time_supplied",
+        "axis": "coverage",
+        "pass": true,
+        "detail": "check time 2026-12-21T11:23:29.210Z"
+      },
+      {
+        "id": "live_inventory_readable",
+        "axis": "coverage",
+        "pass": true,
+        "detail": "live inventory: 1 Jira projects, 1 Confluence spaces"
+      },
+      {
+        "id": "tenant_bound",
+        "axis": "coverage",
+        "pass": true,
+        "detail": "tenant/site operator-drill-scope-prv1-prv"
+      },
+      {
+        "id": "scope_fingerprint_current",
+        "axis": "coverage",
+        "pass": true,
+        "detail": "scope fingerprint b794d3597a621757…"
+      },
+      {
+        "id": "critical_baseline_in_scope",
+        "axis": "coverage",
+        "pass": true,
+        "detail": "all 8 critical surfaces in scope (incl. Marketplace app data)"
+      },
+      {
+        "id": "coverage_evidence_signed",
+        "axis": "coverage",
+        "pass": true,
+        "detail": "signed coverage evidence from operator-drill-connector (ed25519)"
+      },
+      {
+        "id": "all_critical_covered",
+        "axis": "coverage",
+        "pass": true,
+        "detail": "every critical surface covered"
+      },
+      {
+        "id": "marketplace_app_data_covered",
+        "axis": "coverage",
+        "pass": true,
+        "detail": "Marketplace app data covered by signed vendor evidence (Atlassian Backup does not support it)"
+      },
+      {
+        "id": "backup_complete_and_unexpired",
+        "axis": "coverage",
+        "pass": true,
+        "detail": "latest backup complete and unexpired"
+      },
+      {
+        "id": "dependency_evidence_signed",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "signed dependency graph from operator-drill-connector: 8 typed nodes, per-class inventory attested (marketplaceApp=1, identity=1, automation=2, api=0, database=0, application=0), recovery order backup -> identityAdmin -> restoreTarget -> drill-automation-rules -> appsAutomation -> runbookOwner -> drill-app-data -> service"
+      },
+      {
+        "id": "dependency_graph_ready",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "every transitive recovery dependency ready and candidate scan found no undeclared dependencies (2 Forge-visible signals, 0 matched declared nodes)"
+      },
+      {
+        "id": "dependency_restore_target",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "empty restore target/sandbox ready (signed graph, propagated)"
+      },
+      {
+        "id": "dependency_identity_admin",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "identity/admin recovery path ready (signed graph, propagated)"
+      },
+      {
+        "id": "dependency_apps_automation",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "Marketplace apps + automation dependencies ready (signed graph, propagated)"
+      },
+      {
+        "id": "dependency_runbook_owner",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "runbook + accountable owner ready (signed graph, propagated)"
+      },
+      {
+        "id": "graph_owner_linked",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "Teamwork Graph readable, no team/goal linked (verified empty)"
+      },
+      {
+        "id": "drill_evidence_signed",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "signed drill evidence from operator-drill-connector"
+      },
+      {
+        "id": "drill_fresh",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "restore drill 0d old (fresh ≤90d)"
+      },
+      {
+        "id": "drill_contents_validated",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "restored contents semantically validated: counts, samples, attachments, permissions, referential integrity (no orphans/dangling refs); semantic recovery diff score 100/100 (identical before/after)"
+      },
+      {
+        "id": "drill_rto_rpo_met",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "measured RTO 0.000005278h (target 1h), RPO 0.000001389h (target 24h)"
+      },
+      {
+        "id": "scope_unchanged_since_drill",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "live scope fingerprint matches drill scope"
+      },
+      {
+        "id": "dependency_scope_reconciled",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "declared dependency scope matches live Jira/Confluence inventory exactly"
+      },
+      {
+        "id": "evidence_reconciled",
+        "axis": "recovery",
+        "pass": true,
+        "detail": "live inventory, signed coverage/dependency evidence and drill result reconcile with no discrepancies"
+      }
+    ]
+  },
+  "record": {
+    "id": "BB-PROVEN-SCOPE-DRILL-PRV1-PRV",
+    "siteId": "operator-drill-scope-prv1-prv",
+    "surfaces": [
+      {
+        "key": "jira",
+        "label": "jira",
+        "critical": true
+      },
+      {
+        "key": "confluence",
+        "label": "confluence",
+        "critical": true
+      },
+      {
+        "key": "attachments",
+        "label": "attachments",
+        "critical": true
+      },
+      {
+        "key": "automation",
+        "label": "automation",
+        "critical": true
+      },
+      {
+        "key": "assets",
+        "label": "assets",
+        "critical": true
+      },
+      {
+        "key": "marketplaceAppData",
+        "label": "marketplaceAppData",
+        "critical": true
+      },
+      {
+        "key": "configuration",
+        "label": "configuration",
+        "critical": true
+      },
+      {
+        "key": "identityAdmin",
+        "label": "identityAdmin",
+        "critical": true
+      }
+    ],
+    "rpoHours": 24,
+    "rtoHours": 1,
+    "environment": "operator-drill",
+    "dependencies": {
+      "restoreTarget": "ready",
+      "identityAdmin": "ready",
+      "appsAutomation": "ready",
+      "runbookOwner": "ready"
+    },
+    "coverageEvidence": {
+      "connectorId": "operator-drill-connector",
+      "kind": "coverage",
+      "source": "operator drill coverage (operator drill dataset, isolated empty target, not live tenant data, not Atlassian/vendor restore)",
+      "checkedAt": "2026-12-21T11:23:29.210Z",
+      "recordId": "BB-PROVEN-SCOPE-DRILL-PRV1-PRV",
+      "nonce": "1797852209213-19gkm7npo9k",
+      "expiresAt": "2026-12-28T11:23:29.210Z",
+      "digest": "3ea88841f9470df7f7f062b7537284ac01395691c39540bd6d7736dedbf944f1",
+      "payload": {
+        "siteId": "operator-drill-scope-prv1-prv",
+        "items": [
+          {
+            "surface": "jira",
+            "status": "covered",
+            "detail": "1 project(s), 4 issue(s) with comments/relations in the drill dataset"
+          },
+          {
+            "surface": "confluence",
+            "status": "covered",
+            "detail": "1 space(s), 3 page(s) in the drill dataset"
+          },
+          {
+            "surface": "attachments",
+            "status": "covered",
+            "detail": "3 binary attachment(s) with sha256+bytes manifest"
+          },
+          {
+            "surface": "automation",
+            "status": "covered",
+            "detail": "2 automation rule(s), no external webhook target"
+          },
+          {
+            "surface": "assets",
+            "status": "covered",
+            "detail": "asset register records carried as app-data in the drill dataset"
+          },
+          {
+            "surface": "marketplaceAppData",
+            "status": "covered",
+            "detail": "2 app-data record set(s) in the drill dataset; no Marketplace app installed in drill scope"
+          },
+          {
+            "surface": "configuration",
+            "status": "covered",
+            "detail": "permission schemes, workflows, statuses and configuration carried in the drill dataset"
+          },
+          {
+            "surface": "identityAdmin",
+            "status": "covered",
+            "detail": "2 user(s), 2 group(s) in the drill dataset"
+          }
+        ],
+        "backup": {
+          "backupId": "operator-drill-backup-prv1-prv",
+          "status": "complete",
+          "createdAt": "2026-12-21T11:23:29.186Z",
+          "expiresAt": "2027-01-20T11:23:29.186Z",
+          "scope": {
+            "projects": [
+              "PRV1"
+            ],
+            "spaces": [
+              "PRV"
+            ]
+          }
+        },
+        "completeness": {
+          "complete": true,
+          "method": "operator drill dataset inventory (files on disk, counted)",
+          "inventoryScope": "all 8 critical surfaces within narrow scope PRV1/PRV only",
+          "itemCount": 8,
+          "attestedAt": "2026-12-21T11:23:29.210Z",
+          "attestor": "drill operator"
+        }
+      },
+      "signature": {
+        "alg": "ed25519",
+        "keyId": null,
+        "value": "vUcOGHNVLaTyy8t0/oENy8yUO/4aTIci+IeqHtUxfq0JmG2haU+Sp3SIbDJaZKA6RK4qVsM3RaYKQa9YxJJiCQ=="
+      }
+    },
+    "drillEvidence": {
+      "connectorId": "operator-drill-connector",
+      "kind": "drill",
+      "source": "operator proven-scope restore drill (operator drill dataset, isolated empty target, not live tenant data, not Atlassian/vendor restore)",
+      "checkedAt": "2026-12-21T11:23:29.210Z",
+      "recordId": "BB-PROVEN-SCOPE-DRILL-PRV1-PRV",
+      "nonce": "1797852209217-c01yjmzvmpc",
+      "expiresAt": "2026-12-28T11:23:29.210Z",
+      "digest": "66caa1cf88f4b496c070d16c138e63e5028b16ce9d5c4e8d0a481e9666305963",
+      "payload": {
+        "siteId": "operator-drill-scope-prv1-prv",
+        "items": [
+          {
+            "restoreId": "operator-proven-scope-drill-prv1-prv",
+            "target": "isolated empty target directory (operator drill, not an Atlassian tenant)",
+            "completedAt": "2026-12-21T11:23:29.209Z",
+            "startedAt": "2026-12-21T11:23:29.191Z",
+            "measuredRtoHours": 0.000005278,
+            "measuredRpoHours": 0.000001389,
+            "scopeFingerprint": "b794d3597a6217577eed51f2f9b4cc780aba2e236b75e8a4dc86a84b8e29d91b",
+            "backupId": "operator-drill-backup-prv1-prv",
+            "countsBefore": {
+              "files": 17,
+              "projects": 1,
+              "spaces": 1,
+              "issues": 4,
+              "pages": 3,
+              "attachments": 3,
+              "users": 2,
+              "groups": 2,
+              "automationRules": 2,
+              "appDataRecords": 2
+            },
+            "countsAfter": {
+              "files": 17,
+              "projects": 1,
+              "spaces": 1,
+              "issues": 4,
+              "pages": 3,
+              "attachments": 3,
+              "users": 2,
+              "groups": 2,
+              "automationRules": 2,
+              "appDataRecords": 2
+            },
+            "validation": {
+              "countsMatch": true,
+              "samplesMatch": true,
+              "attachmentsMatch": true,
+              "attachmentManifestChecked": 3,
+              "attachmentFailures": [],
+              "filesChecked": 17,
+              "mismatches": [],
+              "missing": [],
+              "attachmentsChecked": true,
+              "permissionsChecked": true,
+              "semantic": {
+                "ok": true,
+                "checks": [
+                  {
+                    "id": "issue_project_refs",
+                    "checked": true,
+                    "pass": true,
+                    "checkedCount": 4,
+                    "violations": [],
+                    "violationCount": 0
+                  },
+                  {
+                    "id": "page_space_refs",
+                    "checked": true,
+                    "pass": true,
+                    "checkedCount": 3,
+                    "violations": [],
+                    "violationCount": 0
+                  },
+                  {
+                    "id": "attachment_issue_refs",
+                    "checked": true,
+                    "pass": true,
+                    "checkedCount": 3,
+                    "violations": [],
+                    "violationCount": 0
+                  },
+                  {
+                    "id": "project_permission_refs",
+                    "checked": true,
+                    "pass": true,
+                    "checkedCount": 1,
+                    "violations": [],
+                    "violationCount": 0
+                  },
+                  {
+                    "id": "project_workflow_refs",
+                    "checked": true,
+                    "pass": true,
+                    "checkedCount": 1,
+                    "violations": [],
+                    "violationCount": 0
+                  },
+                  {
+                    "id": "issue_status_refs",
+                    "checked": true,
+                    "pass": true,
+                    "checkedCount": 4,
+                    "violations": [],
+                    "violationCount": 0
+                  },
+                  {
+                    "id": "metadata_completeness",
+                    "checked": true,
+                    "pass": true,
+                    "checkedCount": 12,
+                    "violations": [],
+                    "violationCount": 0
+                  },
+                  {
+                    "id": "duplicate_keys",
+                    "checked": true,
+                    "pass": true,
+                    "checkedCount": 12,
+                    "violations": [],
+                    "violationCount": 0
+                  }
+                ],
+                "orphans": [],
+                "violationCount": 0,
+                "attachmentsChecked": true,
+                "permissionsChecked": true,
+                "counts": {
+                  "projects": 1,
+                  "spaces": 1,
+                  "issues": 4,
+                  "pages": 3,
+                  "attachments": 3
+                }
+              },
+              "semanticRecoveryDiff": {
+                "schema": "backupblindspot.semantic-recovery-diff/v1",
+                "score": 100,
+                "complete": true,
+                "verdict": "SEMANTIC DIFF IDENTICAL — every component verified identical before/after",
+                "targetKind": "isolated-empty",
+                "origin": "synthetic",
+                "unverifiedComponents": [],
+                "missingComponents": [],
+                "components": [
+                  {
+                    "component": "data",
+                    "status": "IDENTICAL",
+                    "credit": 1,
+                    "weight": 30,
+                    "sourceCount": 12,
+                    "restoredCount": 12,
+                    "counts": {
+                      "identical": 12,
+                      "changed": 0,
+                      "missing": 0,
+                      "extra": 0
+                    }
+                  },
+                  {
+                    "component": "configuration",
+                    "status": "IDENTICAL",
+                    "credit": 1,
+                    "weight": 15,
+                    "sourceCount": 4,
+                    "restoredCount": 4,
+                    "counts": {
+                      "identical": 4,
+                      "changed": 0,
+                      "missing": 0,
+                      "extra": 0
+                    }
+                  },
+                  {
+                    "component": "permission",
+                    "status": "IDENTICAL",
+                    "credit": 1,
+                    "weight": 20,
+                    "sourceCount": 1,
+                    "restoredCount": 1,
+                    "counts": {
+                      "identical": 1,
+                      "changed": 0,
+                      "missing": 0,
+                      "extra": 0
+                    }
+                  },
+                  {
+                    "component": "workflow",
+                    "status": "IDENTICAL",
+                    "credit": 1,
+                    "weight": 15,
+                    "sourceCount": 4,
+                    "restoredCount": 4,
+                    "counts": {
+                      "identical": 4,
+                      "changed": 0,
+                      "missing": 0,
+                      "extra": 0
+                    }
+                  },
+                  {
+                    "component": "user",
+                    "status": "IDENTICAL",
+                    "credit": 1,
+                    "weight": 10,
+                    "sourceCount": 4,
+                    "restoredCount": 4,
+                    "counts": {
+                      "identical": 4,
+                      "changed": 0,
+                      "missing": 0,
+                      "extra": 0
+                    }
+                  },
+                  {
+                    "component": "dependency",
+                    "status": "IDENTICAL",
+                    "credit": 1,
+                    "weight": 10,
+                    "sourceCount": 4,
+                    "restoredCount": 4,
+                    "counts": {
+                      "identical": 4,
+                      "changed": 0,
+                      "missing": 0,
+                      "extra": 0
+                    }
+                  }
+                ]
+              }
+            },
+            "bundleProvenance": {
+              "origin": "synthetic",
+              "operator": null,
+              "organization": null,
+              "targetKind": "isolated-empty",
+              "productionEvidence": false,
+              "datasetKind": "operator drill dataset",
+              "bundleFiles": 17
+            }
+          }
+        ],
+        "completeness": {
+          "complete": true,
+          "method": "restore drill harness manifest recount+rehash + semantic validation",
+          "inventoryScope": "operator drill dataset files (PRV1/PRV)",
+          "itemCount": 1,
+          "attestedAt": "2026-12-21T11:23:29.210Z",
+          "attestor": "drill operator"
+        }
+      },
+      "signature": {
+        "alg": "ed25519",
+        "keyId": null,
+        "value": "T7UUGvS/Xbf/Qet9qQuetDrzWNQpXHUw5yW3nfCEGk2jpGD8mTIJNYCR07LUT1ByfkFWEPU5qMBefu8d5m1qCA=="
+      }
+    },
+    "dependencyEvidence": {
+      "connectorId": "operator-drill-connector",
+      "kind": "dependency",
+      "source": "operator drill dependency graph (operator drill dataset, isolated empty target, not live tenant data, not Atlassian/vendor restore)",
+      "checkedAt": "2026-12-21T11:23:29.210Z",
+      "recordId": "BB-PROVEN-SCOPE-DRILL-PRV1-PRV",
+      "nonce": "1797852209218-ylsmcj5j4en",
+      "expiresAt": "2026-12-28T11:23:29.210Z",
+      "digest": "4b6107791214bc337ccf2bd2574353c872f95546b79bfe5faabfd907bbe2e219",
+      "payload": {
+        "siteId": "operator-drill-scope-prv1-prv",
+        "items": [
+          {
+            "id": "backup",
+            "type": "backup",
+            "label": "Signed backup",
+            "status": "ready"
+          },
+          {
+            "id": "restoreTarget",
+            "type": "restoreTarget",
+            "label": "Empty restore target/sandbox",
+            "status": "ready"
+          },
+          {
+            "id": "identityAdmin",
+            "type": "identity",
+            "label": "Identity/admin recovery path",
+            "status": "ready"
+          },
+          {
+            "id": "appsAutomation",
+            "type": "automation",
+            "label": "Marketplace apps + automation",
+            "status": "ready"
+          },
+          {
+            "id": "runbookOwner",
+            "type": "runbook",
+            "label": "Runbook + accountable owner",
+            "status": "ready"
+          },
+          {
+            "id": "service",
+            "type": "service",
+            "label": "Recovered service",
+            "status": "ready"
+          },
+          {
+            "id": "drill-app-data",
+            "type": "marketplaceApp",
+            "status": "ready",
+            "label": "App-data records in operator drill dataset (no Marketplace app installed in drill scope)"
+          },
+          {
+            "id": "drill-automation-rules",
+            "type": "automation",
+            "status": "ready",
+            "label": "Automation rules in operator drill dataset (no external webhook target)"
+          }
+        ],
+        "edges": [
+          {
+            "from": "service",
+            "to": "backup",
+            "relation": "requires"
+          },
+          {
+            "from": "service",
+            "to": "restoreTarget",
+            "relation": "requires"
+          },
+          {
+            "from": "service",
+            "to": "identityAdmin",
+            "relation": "requires"
+          },
+          {
+            "from": "service",
+            "to": "appsAutomation",
+            "relation": "requires"
+          },
+          {
+            "from": "service",
+            "to": "runbookOwner",
+            "relation": "requires"
+          },
+          {
+            "from": "restoreTarget",
+            "to": "identityAdmin",
+            "relation": "requires"
+          },
+          {
+            "from": "service",
+            "to": "drill-app-data",
+            "relation": "requires"
+          },
+          {
+            "from": "appsAutomation",
+            "to": "drill-automation-rules",
+            "relation": "requires"
+          }
+        ],
+        "scope": {
+          "projects": [
+            "PRV1"
+          ],
+          "spaces": [
+            "PRV"
+          ],
+          "surfaces": [
+            "jira",
+            "confluence",
+            "attachments",
+            "automation",
+            "assets",
+            "marketplaceAppData",
+            "configuration",
+            "identityAdmin"
+          ],
+          "declaredBy": "operator drill dataset inventory (narrow scope PRV1/PRV only)"
+        },
+        "completeness": {
+          "complete": true,
+          "method": "operator drill dataset dependency inventory",
+          "inventoryScope": "core recovery dependencies + per-class inventory attestation (operator drill scope PRV1/PRV)",
+          "itemCount": 8,
+          "attestedAt": "2026-12-21T11:23:29.210Z",
+          "attestor": "drill operator",
+          "inventorySources": [
+            {
+              "class": "marketplaceApp",
+              "itemCount": 1,
+              "complete": true,
+              "method": "operator drill dataset inventory: app-data records carried, no Marketplace app installed in drill scope"
+            },
+            {
+              "class": "identity",
+              "itemCount": 1,
+              "complete": true,
+              "method": "operator drill dataset inventory: users/groups carried, identity/admin path is the drill operator"
+            },
+            {
+              "class": "automation",
+              "itemCount": 2,
+              "complete": true,
+              "method": "operator drill dataset inventory: automation rules carried, no external webhook target"
+            },
+            {
+              "class": "api",
+              "itemCount": 0,
+              "complete": true,
+              "method": "operator drill dataset inventory: no external API dependency in drill scope (none declared)"
+            },
+            {
+              "class": "database",
+              "itemCount": 0,
+              "complete": true,
+              "method": "operator drill dataset inventory: no external database dependency in drill scope (none declared)"
+            },
+            {
+              "class": "application",
+              "itemCount": 0,
+              "complete": true,
+              "method": "operator drill dataset inventory: no external application dependency in drill scope (none declared)"
+            }
+          ]
+        }
+      },
+      "signature": {
+        "alg": "ed25519",
+        "keyId": null,
+        "value": "4hqUbY3EaC5MpqDyXQirOMI0udC2N9ZUqpxav1TK8VulBiWAtgUlS4ySCcKV6Dauo/diYreUqfCwwf58EIOwBw=="
+      }
+    }
+  },
+  "ctx": {
+    "checkedAt": "2026-12-21T11:23:29.210Z",
+    "tenantId": "operator-drill-scope-prv1-prv",
+    "source": "operator proven-scope drill (operator drill dataset, isolated empty target, not live tenant data, not Atlassian/vendor restore)",
+    "scenario": "operator-proven-scope-drill",
+    "inventory": {
+      "status": "ok",
+      "projects": [
+        "PRV1"
+      ],
+      "spaces": [
+        "PRV"
+      ],
+      "note": "operator drill dataset inventory (PRV1/PRV only, not live tenant inventory)"
+    },
+    "graph": {
+      "status": "empty",
+      "note": "no Teamwork Graph in operator drill scope (verified empty for this scope)"
+    },
+    "candidateScan": {
+      "status": "ok",
+      "signals": [
+        {
+          "kind": "external-url",
+          "url": "https://operator-drill.atlassian.net/wiki/spaces/PRV",
+          "source": "jira-issue"
+        },
+        {
+          "kind": "macro",
+          "name": "toc",
+          "source": "confluence-page"
+        }
+      ],
+      "scanned": {
+        "issues": 4,
+        "pages": 3,
+        "automationRules": 2,
+        "appDataRecords": 2,
+        "attachments": 3
+      },
+      "note": "candidate scan over the operator drill dataset text (issue descriptions/comments, page bodies); only native atlassian.net / toc traces present"
+    },
+    "trustedConnectors": {
+      "operator-drill-connector": {
+        "publicKey": "MCowBQYDK2VwAyEA7XUenYl9yr8R11TWOgOF5mZQgzKX+ulKSk7UfDYcVTg=",
+        "kinds": [
+          "coverage",
+          "drill",
+          "dependency"
+        ],
+        "siteId": "operator-drill-scope-prv1-prv",
+        "status": "approved",
+        "trustLevel": "operator-drill",
+        "approvedBy": "drill operator (explicit enrollment of the ephemeral drill key for scope PRV1/PRV only; not admin enrollment on a live tenant, not a demo key)"
+      }
+    }
+  },
+  "publicKey": "MCowBQYDK2VwAyEA7XUenYl9yr8R11TWOgOF5mZQgzKX+ulKSk7UfDYcVTg=",
+  "receipt": {
+    "policyVersion": "backupblindspot.policy/v5",
+    "receiptId": null,
+    "recordId": "BB-PROVEN-SCOPE-DRILL-PRV1-PRV",
+    "tenantId": "operator-drill-scope-prv1-prv",
+    "siteId": "operator-drill-scope-prv1-prv",
+    "checkedAt": "2026-12-21T11:23:29.210Z",
+    "source": "operator proven-scope drill (operator drill dataset, isolated empty target, not live tenant data, not Atlassian/vendor restore)",
+    "scenario": "operator-proven-scope-drill",
+    "coverage": "COVERED",
+    "recovery": "RECOVERABLE",
+    "overall": "RECOVERABLE — PROVEN BY DRILL",
+    "proofLevel": 5,
+    "passed": 23,
+    "total": 23,
+    "failedRules": [],
+    "fingerprint": "b794d3597a6217577eed51f2f9b4cc780aba2e236b75e8a4dc86a84b8e29d91b",
+    "blindspots": [],
+    "audits": [
+      {
+        "connectorId": "operator-drill-connector",
+        "alg": "ed25519",
+        "keyId": null,
+        "trustLevel": "operator-drill",
+        "approvedBy": "drill operator (explicit enrollment of the ephemeral drill key for scope PRV1/PRV only; not admin enrollment on a live tenant, not a demo key)",
+        "keyFingerprint": null,
+        "nonce": "1797852209213-19gkm7npo9k",
+        "digestVerified": true,
+        "signatureVerified": true,
+        "source": "operator drill coverage (operator drill dataset, isolated empty target, not live tenant data, not Atlassian/vendor restore)",
+        "checkedAt": "2026-12-21T11:23:29.210Z"
+      },
+      {
+        "connectorId": "operator-drill-connector",
+        "alg": "ed25519",
+        "keyId": null,
+        "trustLevel": "operator-drill",
+        "approvedBy": "drill operator (explicit enrollment of the ephemeral drill key for scope PRV1/PRV only; not admin enrollment on a live tenant, not a demo key)",
+        "keyFingerprint": null,
+        "nonce": "1797852209217-c01yjmzvmpc",
+        "digestVerified": true,
+        "signatureVerified": true,
+        "source": "operator proven-scope restore drill (operator drill dataset, isolated empty target, not live tenant data, not Atlassian/vendor restore)",
+        "checkedAt": "2026-12-21T11:23:29.210Z"
+      },
+      {
+        "connectorId": "operator-drill-connector",
+        "alg": "ed25519",
+        "keyId": null,
+        "trustLevel": "operator-drill",
+        "approvedBy": "drill operator (explicit enrollment of the ephemeral drill key for scope PRV1/PRV only; not admin enrollment on a live tenant, not a demo key)",
+        "keyFingerprint": null,
+        "nonce": "1797852209218-ylsmcj5j4en",
+        "digestVerified": true,
+        "signatureVerified": true,
+        "source": "operator drill dependency graph (operator drill dataset, isolated empty target, not live tenant data, not Atlassian/vendor restore)",
+        "checkedAt": "2026-12-21T11:23:29.210Z"
+      }
+    ],
+    "candidateDependencies": [],
+    "candidateScanStatus": "ok",
+    "semanticRecoveryDiff": {
+      "score": 100,
+      "complete": true,
+      "targetKind": "isolated-empty",
+      "unverifiedComponents": [],
+      "missingComponents": []
+    },
+    "prevHash": null,
+    "hash": "43e90915d972484d4261479e1450aafce3c05635e2ef74bfb412ed641179389e"
+  },
+  "dataset": {
+    "sourceDir": "source-bundle",
+    "restoredDir": "restored-target",
+    "archiveManifest": "restore-archive/manifest.json",
+    "sourceFiles": [
+      {
+        "path": "app-data.json",
+        "sha256": "405bec9aeddb38e434d3cfcb6850f1ea4899e90202336774bf2376b27b5fab9b",
+        "bytes": 519
+      },
+      {
+        "path": "attachments/prv-asset-register.bin",
+        "sha256": "8ed485bacc83e95bfa67a383be6cdc392800cc5ae9e73824a5a1443e1e470a75",
+        "bytes": 2048
+      },
+      {
+        "path": "attachments/prv-recovery-runbook.pdf",
+        "sha256": "4bf05535ff9c239ee9e462448ab98d2309baf71ddf331a0bcc1197a087321ddd",
+        "bytes": 6144
+      },
+      {
+        "path": "attachments/prv1-1-recovery-diagram.png",
+        "sha256": "47fad0528a48112faadff9f5da66fa91083be4c57dd51c7d41ed4549ca7b91b6",
+        "bytes": 4096
+      },
+      {
+        "path": "attachments.json",
+        "sha256": "b6187f31174fec951f395abab3f2281772b38e797ea044cd09c8630787c3728c",
+        "bytes": 786
+      },
+      {
+        "path": "automation-rules.json",
+        "sha256": "709ed13a75a131338115cca02224ff0e826907c378f9477410d17274ec66d3f5",
+        "bytes": 467
+      },
+      {
+        "path": "configuration.json",
+        "sha256": "bfb973c4720038a1f9f772c364060ae6d9806f756ccc0f163fdf6eb69cec76c7",
+        "bytes": 567
+      },
+      {
+        "path": "export.json",
+        "sha256": "931e72ed37854c2b682ae8f491b1cafd39ff0d474d1b688a4a14432fb2acc949",
+        "bytes": 504
+      },
+      {
+        "path": "groups.json",
+        "sha256": "48fcd9138cd0ab26aae9a618117db3468823287a299db9262fdb5e3134050a53",
+        "bytes": 244
+      },
+      {
+        "path": "issues.json",
+        "sha256": "dc7e5354bc2d1171d455bd182ba3d0d5325b1b67e6e052c92b94de58e8aa8b8a",
+        "bytes": 3248
+      },
+      {
+        "path": "pages.json",
+        "sha256": "b6c3d93a6914a76baba65a3b2f27bd2ff4b7431239adb4a45cbe4b457e6159da",
+        "bytes": 787
+      },
+      {
+        "path": "permission-schemes.json",
+        "sha256": "95d3459d108761aa045f0ce068cf3335479cffe6d8fcab385ff4c71bb144865c",
+        "bytes": 481
+      },
+      {
+        "path": "projects.json",
+        "sha256": "1868b9a535913adcd5edb26abdfa15f9d9db36b5b6d9df0e6cdf5329137e0b7c",
+        "bytes": 256
+      },
+      {
+        "path": "spaces.json",
+        "sha256": "29272c03e79a9e5a145ac8c0bd83ced0598fef1f5c64eafb0528abe4cd2f8bc0",
+        "bytes": 140
+      },
+      {
+        "path": "statuses.json",
+        "sha256": "3e3faedd0e441a0f4bb7ead81a74d9453644a1a750f0b4d924815e1dab7b1035",
+        "bytes": 175
+      },
+      {
+        "path": "users.json",
+        "sha256": "374056d28a232588582e0bfc820e163b73c5ea533752041f00f17397804c38ae",
+        "bytes": 265
+      },
+      {
+        "path": "workflows.json",
+        "sha256": "7e6cfe96d85455a022b5e783c4fd6065a7287c416bea505ec291122970a7ed69",
+        "bytes": 463
+      }
+    ],
+    "restoredFiles": [
+      {
+        "path": "app-data.json",
+        "sha256": "405bec9aeddb38e434d3cfcb6850f1ea4899e90202336774bf2376b27b5fab9b",
+        "bytes": 519
+      },
+      {
+        "path": "attachments/prv-asset-register.bin",
+        "sha256": "8ed485bacc83e95bfa67a383be6cdc392800cc5ae9e73824a5a1443e1e470a75",
+        "bytes": 2048
+      },
+      {
+        "path": "attachments/prv-recovery-runbook.pdf",
+        "sha256": "4bf05535ff9c239ee9e462448ab98d2309baf71ddf331a0bcc1197a087321ddd",
+        "bytes": 6144
+      },
+      {
+        "path": "attachments/prv1-1-recovery-diagram.png",
+        "sha256": "47fad0528a48112faadff9f5da66fa91083be4c57dd51c7d41ed4549ca7b91b6",
+        "bytes": 4096
+      },
+      {
+        "path": "attachments.json",
+        "sha256": "b6187f31174fec951f395abab3f2281772b38e797ea044cd09c8630787c3728c",
+        "bytes": 786
+      },
+      {
+        "path": "automation-rules.json",
+        "sha256": "709ed13a75a131338115cca02224ff0e826907c378f9477410d17274ec66d3f5",
+        "bytes": 467
+      },
+      {
+        "path": "configuration.json",
+        "sha256": "bfb973c4720038a1f9f772c364060ae6d9806f756ccc0f163fdf6eb69cec76c7",
+        "bytes": 567
+      },
+      {
+        "path": "export.json",
+        "sha256": "931e72ed37854c2b682ae8f491b1cafd39ff0d474d1b688a4a14432fb2acc949",
+        "bytes": 504
+      },
+      {
+        "path": "groups.json",
+        "sha256": "48fcd9138cd0ab26aae9a618117db3468823287a299db9262fdb5e3134050a53",
+        "bytes": 244
+      },
+      {
+        "path": "issues.json",
+        "sha256": "dc7e5354bc2d1171d455bd182ba3d0d5325b1b67e6e052c92b94de58e8aa8b8a",
+        "bytes": 3248
+      },
+      {
+        "path": "pages.json",
+        "sha256": "b6c3d93a6914a76baba65a3b2f27bd2ff4b7431239adb4a45cbe4b457e6159da",
+        "bytes": 787
+      },
+      {
+        "path": "permission-schemes.json",
+        "sha256": "95d3459d108761aa045f0ce068cf3335479cffe6d8fcab385ff4c71bb144865c",
+        "bytes": 481
+      },
+      {
+        "path": "projects.json",
+        "sha256": "1868b9a535913adcd5edb26abdfa15f9d9db36b5b6d9df0e6cdf5329137e0b7c",
+        "bytes": 256
+      },
+      {
+        "path": "spaces.json",
+        "sha256": "29272c03e79a9e5a145ac8c0bd83ced0598fef1f5c64eafb0528abe4cd2f8bc0",
+        "bytes": 140
+      },
+      {
+        "path": "statuses.json",
+        "sha256": "3e3faedd0e441a0f4bb7ead81a74d9453644a1a750f0b4d924815e1dab7b1035",
+        "bytes": 175
+      },
+      {
+        "path": "users.json",
+        "sha256": "374056d28a232588582e0bfc820e163b73c5ea533752041f00f17397804c38ae",
+        "bytes": 265
+      },
+      {
+        "path": "workflows.json",
+        "sha256": "7e6cfe96d85455a022b5e783c4fd6065a7287c416bea505ec291122970a7ed69",
+        "bytes": 463
+      }
+    ],
+    "note": "Issue comments/relations and permission grants are carried in the dataset files and byte-hash validated (samplesMatch); the Semantic Recovery Diff field-compares the manifest fields per component."
+  },
+  "checksum": "8259b7218f9ae6a119e9e7f0014ba89ff52142b6e5aa5e30461279e508591aeb"
+}

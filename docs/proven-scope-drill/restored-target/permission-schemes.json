@@ -1,0 +1,24 @@
+[
+  {
+    "key": "prv-permission-scheme",
+    "name": "PRV permission scheme",
+    "grants": [
+      {
+        "permission": "BROWSE_PROJECTS",
+        "holder": "group-prv-users"
+      },
+      {
+        "permission": "CREATE_ISSUES",
+        "holder": "group-prv-users"
+      },
+      {
+        "permission": "EDIT_ISSUES",
+        "holder": "group-prv-users"
+      },
+      {
+        "permission": "ADMINISTER_PROJECTS",
+        "holder": "group-prv-admins"
+      }
+    ]
+  }
+]

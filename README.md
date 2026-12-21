@@ -37,7 +37,7 @@ check map in docs/TESTING.md.
   `/workflow/search` (Authentication Required live) — it captures
   project workflow status structure per issue type via
   `/project/{key}/statuses`, deployed production **v5.3.0** (chunk transfer + inventory UI; workflow capture v5.2.0), tests
-  258/258; FreshMandate v3.16.0 and LastDayProof v5.18.0 installed
+  263/263; FreshMandate v3.16.0 and LastDayProof v5.18.0 installed
   production on the target tenant; Rewind free trial then installed
   on target (ends 20 Jan 2027, no payment), dependency inventory
   6 operator items + API-observed role = 7. Permission 260 missing =
@@ -65,12 +65,32 @@ check map in docs/TESTING.md.
   CHANGED; regression-tested). Deployed as Forge app version **5.4.0**, installations on source and
   target Up-to-date (major 5). A fresh capture + diff is required
   before any 70+ score is claimed; scoring weights are unchanged.
+- **Proven narrow-scope operator drill (21 Dec 2026):** the engine
+  reaches **RECOVERABLE — PROVEN BY DRILL** (coverage COVERED,
+  23/23 rules, proofLevel 5) for an explicit narrow scope only —
+  one project **PRV1** + one space **PRV** in an operator drill
+  dataset (4 issues with comments/relations, 3 pages, 3 binary
+  attachments with sha256 manifest, permission/workflow/status/
+  user/group/automation/app-data/configuration registries) restored
+  into an isolated empty target, Semantic Recovery Diff identical
+  100/100 complete, measured RTO 19 ms (target 1 h), RPO 5 ms
+  (target 24 h), scope fingerprint `b794d359…`, receipt
+  `43e90915…`, bundle checksum `8259b721…`
+  (`docs/proven-scope-drill/`, `npm run drill:proven`,
+  `npm run verify:proven`). Label, everywhere: operator drill
+  dataset, isolated empty target, not live tenant data, not
+  Atlassian/vendor restore; `productionEvidence=false`, not a
+  demo-scenario. The full live tenant stays **69.5/100, RECOVERY
+  NOT PROVEN** — widening the inventory beyond PRV1/PRV breaks the
+  fingerprint/reconciliation and the verdict falls (tested).
 - **Verify it yourself:** `npm run verify:evidence` runs
   `node connector/verify-evidence-bundle.mjs` (bundle
   `docs/EVIDENCE-BUNDLE-20261221.json`, canonical SHA-256
   `d263b48f…`) and `python3 connector/verify-realistic-tenant.py`
-  (independent Python verifier, checksum `9ecb6bfa…`). Tampering
-  with either bundle fails verification; the suite asserts that.
+  (independent Python verifier, checksum `9ecb6bfa…`), plus the
+  proven-scope drill Node + Python verifiers
+  (`connector/verify-proven-scope-drill.mjs` / `.py`). Tampering
+  with any bundle fails verification; the suite asserts that.
 - **Version naming (read this first):** two different numbers, do not
   merge them. The **Forge production app version 5.3.0** (major
   version 5, Up-to-date on freshmandate.atlassian.net and
@@ -86,7 +106,7 @@ check map in docs/TESTING.md.
   production logs (2026-12-20T20:38:33Z, monitored 0 — execution
   proven, no alert delivery claimed from that run); authenticated
   MCP `tools/list` = exactly 4 tools.
-- **Tests:** 258/258 unit/security (`npm test`), Playwright e2e 7/7
+- **Tests:** 263/263 unit/security (`npm test`), Playwright e2e 7/7
   specs over the real frontend + core (`npm run test:e2e`, local
   harness, not live evidence), `npm run check:docs` consistency
   guard, GitHub Actions CI green on push (tests, check:docs,
@@ -204,7 +224,7 @@ docs/EVIDENCE.md (MCP sync entry).
 - **NOT PROVEN, never claimed:** RECOVERABLE, complete semantic
   recovery, live drift alert delivery, other-organization validation,
   sustained use.
-- Tests: 258/258; verifiable evidence bundle (source/target
+- Tests: 263/263; verifiable evidence bundle (source/target
   fingerprints, timestamps, semantic results, canonical SHA-256):
   `docs/EVIDENCE-BUNDLE-20261221.json`, verify with
   `node connector/verify-evidence-bundle.mjs`. Full record:
@@ -393,7 +413,7 @@ Python, no shared code with the engine; the Python verifier also enforces
 the full engine policy gate — kind/timestamps/completeness/coverage
 shape/dependency structure+scope/drill semantic detail — so
 signature-valid but policy-invalid evidence is rejected there too).
-Tests: 258/258.
+Tests: 263/263.
 That drill is not a vendor/Atlassian restore. Separately, a real vendor
 restore is proven 20 Dec 2026 via Rewind (deleted KAN-7 restored as KAN-8, key/Created not preserved;
 blindspot scope in docs/REAL-EXPORT-RESTORE-BLINDSPOT.md).
@@ -521,7 +541,7 @@ alone. Surfaces: CLI `connector/recovery-remediation.mjs
 Actual fixture score remains **25/100, RECOVERY NOT PROVEN**; pure
 clean/empty Atlassian tenant restore was NOT PROVEN at that date. Detail:
 docs/RECOVERY-REMEDIATION.md. Deployed production v3.16.0
-(deployed production v3.16.0); tests 258/258.
+(deployed production v3.16.0); tests 263/263.
 
 ## Provenance labels, sustained use, external validation (19 Dec 2026)
 Every result carries a visual provenance banner in UI and Rovo/MCP output:
@@ -592,7 +612,7 @@ Forge: `forge deploy`, `forge install`.
 Inventory, coverage matrix, marketplace scanner, automation/config gap, dependency graph, recovery feasibility, drill verification, retention/expiry, business impact, evidence reconciliation, audit receipt, remediation planner, executive dashboard — computed from each check (src/core/modules.js), shown in UI.
 
 ## Nilai jujur
-Desain 9,2/10, implementasi aktual 9,1/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.16.0 (development v3.8.0, minor only — audit-fix policy v5, no new scopes/modules, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED (1 receipt at v3.1 live check; 2 receipts at v3.3 UI check)), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 258/258 (termasuk adversarial semantic missing-refs/drift alert kinds/attestation key binding/dependency scope reconciliation/python policy verifier + kasus blindspot restore-succeeds-dependency-missing COVERED/BLOCKED + Semantic Recovery Diff/certificate). Policy v5, 23 rules. Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence-v2/; v1 di docs/drill-evidence/ superseded dan kini gagal policy semantik; batas bukti lengkap di docs/RESTORE-EVIDENCE.md); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. RECOVERABLE hanya dari signed drill evidence 5/5; restore vendor Rewind KAN-7→KAN-8 (satu issue, key/Created tidak terjaga) tidak mengubah itu. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
+Desain 9,2/10, implementasi aktual 9,1/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.16.0 (development v3.8.0, minor only — audit-fix policy v5, no new scopes/modules, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED (1 receipt at v3.1 live check; 2 receipts at v3.3 UI check)), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 263/263 (termasuk adversarial semantic missing-refs/drift alert kinds/attestation key binding/dependency scope reconciliation/python policy verifier + kasus blindspot restore-succeeds-dependency-missing COVERED/BLOCKED + Semantic Recovery Diff/certificate). Policy v5, 23 rules. Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence-v2/; v1 di docs/drill-evidence/ superseded dan kini gagal policy semantik; batas bukti lengkap di docs/RESTORE-EVIDENCE.md); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. RECOVERABLE hanya dari signed drill evidence 5/5; restore vendor Rewind KAN-7→KAN-8 (satu issue, key/Created tidak terjaga) tidak mengubah itu. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
 
 ## Undeclared-dependency detection (v3.16.0)
 

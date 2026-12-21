@@ -943,7 +943,7 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   + `GET /rest/api/3/project/{key}/statuses` (status registry tried,
   derived from project statuses with honest scope note when unreadable).
   Global workflow registry, transitions, validators, conditions and
-  post-functions are NOT captured. Mock-proven, tests 258/258,
+  post-functions are NOT captured. Mock-proven, tests 263/263,
   check:docs ok, forge lint clean, deployed production v5.2.0
   (no scope change, major 5), installations freshmandate +
   freshmandate-restore-20261221 Up-to-date. Live re-capture still
@@ -999,7 +999,7 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   ends to avoid charges.
 - Raw restore score stays 51.1/100 upper bound, verdict RECOVERY NOT
   PROVEN until the app cross-tenant diff over fresh captures proves
-  the remediation score. Tests 258/258.
+  the remediation score. Tests 263/263.
 
 ## First live remediation diff 69.5/100 + default-group normalization (21 Dec 2026)
 
@@ -1036,4 +1036,61 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   NOT claimed here; only the next live capture + app diff may claim
   70+. Normalization deployed production v5.4.0; source and target
   installations Up-to-date (major 5), forge lint production clean. Verdict stays RECOVERY NOT PROVEN either way until a signed
-  drill meets the RECOVERABLE criteria. Tests 258/258.
+  drill meets the RECOVERABLE criteria. Tests 263/263.
+
+## Proven narrow-scope operator drill PRV1/PRV (21 Dec 2026)
+
+- Purpose: prove the engine reaches the top verdict when — and only
+  when — every rule is actually satisfied, over an explicit narrow
+  scope. **Result for this scope only: coverage COVERED, recovery
+  RECOVERABLE, overall "RECOVERABLE — PROVEN BY DRILL", 23/23
+  rules, proofLevel 5.**
+- Honest label on every artifact: operator drill dataset, isolated
+  empty target, not live tenant data, not Atlassian/vendor restore.
+  `productionEvidence=false`. Not production evidence, not a
+  demo-scenario (no demo key/flag; trust is an explicit
+  operator-drill enrollment of an ephemeral connector key bound to
+  the drill scope siteId, private key never stored), not a
+  clean/empty Atlassian tenant restore.
+- Dataset (`docs/proven-scope-drill/source-bundle/`): 1 project
+  PRV1, 4 issues with comments/relations, 1 space PRV, 3 pages,
+  3 binary attachments with sha256+bytes in `attachments.json`,
+  permission scheme, workflow, 3 statuses, 2 users, 2 groups,
+  2 automation rules (no external webhook), app-data records,
+  configuration. `export.json` carries `exportedAt` at bundle
+  creation and the honest source label.
+- Drill: real harness (`connector/restore-drill.mjs`) archive ->
+  isolated empty target (non-empty refused, tested) -> recount +
+  rehash all 17 files -> semantic referential validation ->
+  Semantic Recovery Diff identical, score 100/100, complete (data
+  12, configuration 4, permission 1, workflow 4, user 4, dependency
+  4; all IDENTICAL). Counts before == after. Issue
+  comments/relations and permission grants are byte-hash validated;
+  the diff field-compares manifest fields per component.
+- Signed evidence: coverage all 8 critical surfaces covered, backup
+  complete/unexpired; dependency graph core + app-data/automation
+  nodes ready, per-class inventory attested (api/database/
+  application explicitly none in drill scope), declared scope
+  exactly PRV1/PRV; candidate scan over dataset text found only
+  native traces (atlassian.net link, toc macro), zero undeclared
+  candidates; Teamwork Graph verified empty for this scope.
+- Measured: RTO 19 ms = 0.000005278 h (target 1 h; real elapsed
+  restore-drill time), RPO 5 ms = 0.000001389 h (target 24 h; drill
+  start minus `exportedAt`). Small dataset — the measured chain is
+  the claim, not scale. Scope fingerprint `b794d359…`, receipt
+  `43e90915…` (verifyReceipt ok), bundle canonical SHA-256 checksum
+  `8259b721…` (`docs/proven-scope-drill/evidence-bundle.json`, with
+  source bundle + restored target kept for judge re-run:
+  `npm run drill:proven`, `npm run verify:proven`).
+- Verifiers: `connector/verify-proven-scope-drill.mjs` re-evaluates
+  the engine from the bundled record+ctx at the bundle checkedAt
+  and checks checksum/labels/scope/RTO/RPO/diff/dataset hashes/
+  receipt; `connector/verify-proven-scope-drill.py` shares no code
+  with the engine (canonical checksum, fingerprint and receipt
+  re-derived, diff score re-derived). Tampering the verdict fails
+  both, including with a recomputed checksum (tested).
+- Boundary unchanged: full live tenant 69.5/100, RECOVERY NOT
+  PROVEN. Widening the inventory beyond PRV1/PRV breaks
+  `scope_unchanged_since_drill` + `dependency_scope_reconciled`
+  and RECOVERABLE falls (tested) — no full-tenant claim. Tests
+  263/263.

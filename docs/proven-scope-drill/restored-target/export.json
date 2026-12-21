@@ -1,0 +1,15 @@
+{
+  "schema": "backupblindspot-export/v1",
+  "exportedAt": "2026-12-21T11:23:29.186Z",
+  "source": "operator drill dataset, isolated empty target, not live tenant data, not Atlassian/vendor restore",
+  "scope": {
+    "projects": [
+      "PRV1"
+    ],
+    "spaces": [
+      "PRV"
+    ]
+  },
+  "productionEvidence": false,
+  "statement": "Narrow-scope operator drill dataset (PRV1/PRV only). Not live tenant data; restoring it into an isolated empty directory is not an Atlassian/vendor tenant restore."
+}

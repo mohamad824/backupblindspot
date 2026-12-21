@@ -1,0 +1,26 @@
+[
+  {
+    "id": "att-prv1-diagram",
+    "issueKey": "PRV1-1",
+    "path": "attachments/prv1-1-recovery-diagram.png",
+    "fileName": "prv1-1-recovery-diagram.png",
+    "sha256": "47fad0528a48112faadff9f5da66fa91083be4c57dd51c7d41ed4549ca7b91b6",
+    "bytes": 4096
+  },
+  {
+    "id": "att-prv-runbook",
+    "pageId": "prv-page-1",
+    "path": "attachments/prv-recovery-runbook.pdf",
+    "fileName": "prv-recovery-runbook.pdf",
+    "sha256": "4bf05535ff9c239ee9e462448ab98d2309baf71ddf331a0bcc1197a087321ddd",
+    "bytes": 6144
+  },
+  {
+    "id": "att-prv-register",
+    "spaceKey": "PRV",
+    "path": "attachments/prv-asset-register.bin",
+    "fileName": "prv-asset-register.bin",
+    "sha256": "8ed485bacc83e95bfa67a383be6cdc392800cc5ae9e73824a5a1443e1e470a75",
+    "bytes": 2048
+  }
+]

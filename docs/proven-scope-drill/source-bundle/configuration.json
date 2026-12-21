@@ -1,0 +1,38 @@
+[
+  {
+    "id": "config-prv-priorities",
+    "name": "priorities",
+    "value": [
+      "Highest",
+      "High",
+      "Medium",
+      "Low"
+    ]
+  },
+  {
+    "id": "config-prv-resolutions",
+    "name": "resolutions",
+    "value": [
+      "Done",
+      "Duplicate",
+      "Won't Do"
+    ]
+  },
+  {
+    "id": "config-prv-issue-types",
+    "name": "issue-types",
+    "value": [
+      "Task",
+      "Story",
+      "Bug"
+    ]
+  },
+  {
+    "id": "config-prv-fields",
+    "name": "custom-fields",
+    "value": [
+      "drill-scope",
+      "recovery-evidence"
+    ]
+  }
+]

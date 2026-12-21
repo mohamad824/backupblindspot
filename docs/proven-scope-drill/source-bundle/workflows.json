@@ -1,0 +1,28 @@
+[
+  {
+    "key": "prv-workflow",
+    "name": "PRV workflow",
+    "statuses": [
+      "To Do",
+      "In Progress",
+      "Done"
+    ],
+    "transitions": [
+      {
+        "from": "To Do",
+        "to": "In Progress",
+        "name": "Start progress"
+      },
+      {
+        "from": "In Progress",
+        "to": "Done",
+        "name": "Complete"
+      },
+      {
+        "from": "Done",
+        "to": "In Progress",
+        "name": "Reopen"
+      }
+    ]
+  }
+]

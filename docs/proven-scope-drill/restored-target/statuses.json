@@ -1,0 +1,14 @@
+[
+  {
+    "name": "To Do",
+    "category": "new"
+  },
+  {
+    "name": "In Progress",
+    "category": "indeterminate"
+  },
+  {
+    "name": "Done",
+    "category": "done"
+  }
+]

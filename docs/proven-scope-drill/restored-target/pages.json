@@ -1,0 +1,23 @@
+[
+  {
+    "id": "prv-page-1",
+    "spaceKey": "PRV",
+    "title": "PRV recovery runbook",
+    "parentId": null,
+    "body": "<ac:structured-macro ac:name=\"toc\"/><p>Restore PRV1/PRV from the operator drill dataset into an isolated empty target, then validate contents semantically.</p>"
+  },
+  {
+    "id": "prv-page-2",
+    "spaceKey": "PRV",
+    "title": "PRV scope boundary",
+    "parentId": "prv-page-1",
+    "body": "<p>This drill proves the narrow PRV1/PRV scope only. The full live tenant remains RECOVERY NOT PROVEN.</p>"
+  },
+  {
+    "id": "prv-page-3",
+    "spaceKey": "PRV",
+    "title": "PRV verification checklist",
+    "parentId": "prv-page-1",
+    "body": "<p>Re-run the drill, then both independent verifiers. Tampering with the bundle must fail verification.</p>"
+  }
+]

@@ -1,0 +1,17 @@
+[
+  {
+    "id": "group-prv-admins",
+    "name": "prv-admins",
+    "members": [
+      "user-operator"
+    ]
+  },
+  {
+    "id": "group-prv-users",
+    "name": "prv-users",
+    "members": [
+      "user-operator",
+      "user-reviewer"
+    ]
+  }
+]

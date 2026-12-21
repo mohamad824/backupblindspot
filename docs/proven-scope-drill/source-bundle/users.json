@@ -1,0 +1,14 @@
+[
+  {
+    "id": "user-operator",
+    "displayName": "Drill Operator",
+    "email": "operator@drill.invalid",
+    "active": true
+  },
+  {
+    "id": "user-reviewer",
+    "displayName": "Drill Reviewer",
+    "email": "reviewer@drill.invalid",
+    "active": true
+  }
+]
