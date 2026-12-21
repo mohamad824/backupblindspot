@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Code, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, Textfield } from '@forge/react';
+import ForgeReconciler, { Button, Code, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, TextArea, Textfield } from '@forge/react';
 import { invoke, view } from '@forge/bridge';
 
 const SCENARIOS = [
@@ -38,6 +38,8 @@ const App = () => {
   const [busy, setBusy] = useState(false);
   const [alertKey, setAlertKey] = useState('KAN');
   const [registered, setRegistered] = useState(null);
+  const [manifestJson, setManifestJson] = useState('');
+  const [otherManifestJson, setOtherManifestJson] = useState('');
   useEffect(() => { view.getContext().then(c => setModuleKey(c.moduleKey || '')); }, []);
   const run = async (key, payload) => { setBusy(true);
     try { setResult(await invoke(key, payload)); } finally { setBusy(false); } };
@@ -213,7 +215,7 @@ const App = () => {
             site AND the target site — capture “source” in the source
             installation and “target” in the target installation (a Forge app
             cannot read another tenant), or capture both roles here for a
-            before/after restore into this same site. No new scopes: a
+            before/after restore into this same site. Scopes read:jira-user + manage:jira-configuration added for permission/workflow/user registries; a
             component the held scopes cannot read fails closed present:false
             with the failure named and diffs as UNVERIFIED, never identical;
             dependency stays UNVERIFIED without an operator inventory
@@ -222,12 +224,12 @@ const App = () => {
             does not by itself prove recovery.</Text>
           <Inline space="space.100" shouldWrap>
             <Button isDisabled={busy} onClick={async () => { setBusy(true);
-              try { setCapture(await invoke('semanticCapture', { role: 'source', includeManifest: false })); }
+              try { const r=await invoke('semanticCapture', { role: 'source', includeManifest: true }); setCapture(r); if(r.manifest) setManifestJson(JSON.stringify(r.manifest)); }
               finally { setBusy(false); } }}>
               Capture source manifest (this site, asApp)
             </Button>
             <Button isDisabled={busy} onClick={async () => { setBusy(true);
-              try { setCapture(await invoke('semanticCapture', { role: 'target', includeManifest: false })); }
+              try { const r=await invoke('semanticCapture', { role: 'target', includeManifest: true }); setCapture(r); if(r.manifest) setManifestJson(JSON.stringify(r.manifest)); }
               finally { setBusy(false); } }}>
               Capture target manifest (this site, asApp)
             </Button>
@@ -237,6 +239,15 @@ const App = () => {
               Diff stored source vs target captures
             </Button>
           </Inline>
+          <Text>Cross-tenant diff: copy this site manifest JSON, paste the other site manifest, then diff.</Text>
+          <TextArea value={manifestJson} onChange={e => setManifestJson(e.target.value)} placeholder="This site manifest JSON (filled after capture)" />
+          <TextArea value={otherManifestJson} onChange={e => setOtherManifestJson(e.target.value)} placeholder="Other site manifest JSON" />
+          <Button isDisabled={busy} onClick={async () => { setBusy(true);
+            try { setCaptureDiff(await invoke('semanticCaptureDiff', { sourceManifest: JSON.parse(manifestJson), targetManifest: JSON.parse(otherManifestJson) })); }
+            catch(e) { setCaptureDiff({ error: String(e.message || e) }); }
+            finally { setBusy(false); } }}>
+            Diff pasted source vs target manifests (cross-tenant)
+          </Button>
           {capture?.error && <Text>Capture refused: {capture.error}</Text>}
           {capture?.summary && (
             <Stack space="space.050">

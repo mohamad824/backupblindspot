@@ -188,7 +188,8 @@ test('forge wiring: resolvers asApp, manifest scopes/modules unchanged (no major
   const scopes = manifest.split('scopes:')[1].split('app:')[0]
     .match(/- [\w:.-]+/g).map(s => s.slice(2));
   assert.deepEqual(scopes, [
-    'read:chat:rovo', 'read:jira-work', 'write:jira-work',
+    'read:chat:rovo', 'read:jira-work', 'read:jira-user',
+    'manage:jira-configuration', 'write:jira-work',
     'read:confluence-content.all', 'read:confluence-content.summary',
     'read:confluence-user', 'read:space:confluence',
     'read:page:confluence', 'search:confluence', 'storage:app',

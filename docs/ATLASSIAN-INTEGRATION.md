@@ -19,7 +19,7 @@ development v3.8.0, policy v5, 23 rules, 13 modules, tests 225/225.
 | Drift monitor | `scheduledTrigger` (daily) | `index.scheduledDriftMonitor`, asApp inventory + Teamwork Graph |
 | Actions | `action` × 4 | `check_backup_coverage`, `explain_blindspot`, `list_uncovered_surfaces` (GET), `request_restore_drill` (CREATE — requests only: remediation issue when `projectKey` is given, otherwise a Jira comment on `issueKey`; never runs backup/restore) |
 
-Scopes (15): `read:chat:rovo`, `read:jira-work`, `write:jira-work`,
+Scopes (17): `read:chat:rovo`, `read:jira-work`, `read:jira-user`, `manage:jira-configuration`, `write:jira-work`,
 Confluence content/space/page/search reads, `storage:app`, and Teamwork
 Graph reads (`read:graph:user:atlassian`, `read:graph:team:atlassian`,
 `read:graph:issue:jira`, `read:graph:page:confluence`,
