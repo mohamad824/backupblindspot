@@ -1,0 +1,153 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { exportRolePlan, applyRolePlan, validateRolePlan, hashRef }
+  from '../src/permission-remediation.js';
+
+const OPS = Array.from({ length: 26 }, (_, i) => ({
+  key: `op${i}`, targetType: 'space' }));
+const SPACES = ['FIN', 'SD', 'SRT2', 'SVS2', 'TEAM'];
+const HOLDERS = [
+  { principalType: 'USER', principalId: 'app-chat-notifications', roleId: 'admin' },
+  { principalType: 'USER', principalId: 'app-ms-teams', roleId: 'admin' },
+];
+const HUMAN = { principalType: 'USER', principalId: 'human-1', roleId: 'admin' };
+
+// In-memory tenant: spaces with assignments; permissions derived from
+// assignments (26 ops per admin holder, 3 for the human).
+function tenant({ holders = HOLDERS, human = true, postStatus = 200,
+    postLands = true } = {}) {
+  const state = new Map(SPACES.map((key, i) => [key, {
+    id: String(100 + i), key,
+    assignments: [...holders, ...(human ? [HUMAN] : [])]
+      .map(h => ({ ...h })),
+  }]));
+  const permsOf = space => space.assignments.flatMap(a =>
+    (a.principalId === HUMAN.principalId ? OPS.slice(0, 3) : OPS)
+      .map(o => ({ principal: { type: a.principalType, id: a.principalId },
+        operation: o })));
+  const get = async path => {
+    if (path.startsWith('/wiki/api/v2/spaces?'))
+      return { results: [...state.values()].map(s => ({ id: s.id, key: s.key })) };
+    const m = path.match(/^\/wiki\/api\/v2\/spaces\/(\d+)\/(role-assignments|permissions)/);
+    assert.ok(m, path);
+    const space = [...state.values()].find(s => s.id === m[1]);
+    return { results: m[2] === 'role-assignments'
+      ? space.assignments.map(a => ({
+          principal: { principalType: a.principalType,
+            principalId: a.principalId }, roleId: a.roleId }))
+      : permsOf(space) };
+  };
+  const posts = [];
+  const post = async (path, body) => {
+    posts.push({ path, body });
+    if (postStatus >= 300)
+      return { status: postStatus, bodyText: '{"message":"principal not found"}' };
+    if (postLands) {
+      const id = path.match(/spaces\/(\d+)\//)[1];
+      const space = [...state.values()].find(s => s.id === id);
+      for (const entry of body)
+        space.assignments.push({ principalType: entry.principal.principalType,
+          principalId: entry.principal.principalId, roleId: entry.roleId });
+    }
+    return { status: 200, bodyText: '{"results":[]}' };
+  };
+  return { get, post, posts, state };
+}
+
+const sourcePlan = async () => exportRolePlan({
+  get: tenant().get, cloudId: 'source-cloud' });
+
+test('export identifies exactly the two app holders by pattern', async () => {
+  const plan = await sourcePlan();
+  assert.equal(plan.candidateAppHolders.length, 2);
+  assert.deepEqual(plan.candidateAppHolders.map(h => h.principalHash).sort(),
+    HOLDERS.map(h => hashRef(h.principalId)).sort());
+  assert.ok(plan.candidateAppHolders.every(h =>
+    Object.values(h.operationsPerSpace).every(n => n === 26)));
+  assert.equal(plan.spaces.length, 5);
+  assert.ok(plan.spaces.every(s => s.permissionCount === 55));
+});
+
+test('export refuses wrong candidate count', async () => {
+  const plan = await exportRolePlan({
+    get: tenant({ holders: HOLDERS.slice(0, 1) }).get,
+    cloudId: 'source-cloud' });
+  assert.equal(plan.candidateAppHolders.length, 1);
+  assert.throws(() => validateRolePlan(plan, 'target-cloud'),
+    /candidate app holders 1 != expected 2/);
+});
+
+test('test-one applies one holder one space and verifies +26', async () => {
+  const plan = await sourcePlan();
+  const target = tenant({ holders: [] });
+  const report = await applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'test-one' });
+  assert.equal(report.testPassed, true);
+  assert.equal(report.applied, 1);
+  assert.equal(report.missingBefore, 10);
+  assert.equal(report.attempts[0].permissionCountAfter -
+    report.attempts[0].permissionCountBefore, 26);
+  assert.equal(target.posts.length, 1);
+  assert.ok(!JSON.stringify(report).includes('app-chat') &&
+    !JSON.stringify(report).includes('app-ms-teams'),
+    'report carries hashes only');
+});
+
+test('all mode refused without recorded test, then applies 10/10', async () => {
+  const plan = await sourcePlan();
+  const target = tenant({ holders: [] });
+  await assert.rejects(applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'all' }),
+    /no recorded successful one-holder test/);
+  const report = await applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'all',
+    testGate: async hash => hash === plan.planHash });
+  assert.equal(report.applied, 10);
+  assert.equal(report.remainingMissing, 0);
+  assert.ok(report.attempts.every(a => a.verified));
+});
+
+test('API refusal is a dead-end with exact error, stops immediately', async () => {
+  const plan = await sourcePlan();
+  const target = tenant({ holders: [], postStatus: 400 });
+  const report = await applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'test-one' });
+  assert.equal(report.applied, 0);
+  assert.match(report.deadEnd, /HTTP 400/);
+  assert.match(report.attempts[0].error, /principal not found/);
+  assert.equal(target.posts.length, 1);
+});
+
+test('assignment that does not land exact is a dead-end', async () => {
+  const plan = await sourcePlan();
+  const target = tenant({ holders: [], postLands: false });
+  const report = await applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'test-one' });
+  assert.equal(report.applied, 0);
+  assert.match(report.deadEnd, /did not land exactly/);
+});
+
+test('different principal id in target is never substituted', async () => {
+  const plan = await sourcePlan();
+  // Target has lookalike app users with different ids: still missing,
+  // and apply grants only the exact source principal ids.
+  const target = tenant({ holders: [
+    { principalType: 'USER', principalId: 'app-chat-OTHER', roleId: 'admin' },
+    { principalType: 'USER', principalId: 'app-teams-OTHER', roleId: 'admin' },
+  ] });
+  const report = await applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'test-one' });
+  assert.equal(report.missingBefore, 10);
+  assert.ok(HOLDERS.some(h =>
+    h.principalId === target.posts[0].body[0].principal.principalId));
+});
+
+test('same-tenant plan and tampered plan refused', async () => {
+  const plan = await sourcePlan();
+  assert.throws(() => validateRolePlan(plan, 'source-cloud'),
+    /equals this installation/);
+  const tampered = structuredClone(plan);
+  tampered.candidateAppHolders[0].principalId = 'someone-else';
+  assert.throws(() => validateRolePlan(tampered, 'target-cloud'),
+    /hash mismatch/);
+});

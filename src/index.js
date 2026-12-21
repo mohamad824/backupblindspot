@@ -35,6 +35,7 @@ import { captureManifestWithTransport, diffSemanticManifests,
   from './semantic-capture.js';
 import { buildRoute } from './forge-route.js';
 import { validateOperatorInventory } from './core/manifest-transfer.js';
+import { exportRolePlan, applyRolePlan } from './permission-remediation.js';
 import { emptyUsageDay, recordUsage, summarizeUsage } from './core/usage-metrics.js';
 
 const nowIso = () => new Date().toISOString();
@@ -722,5 +723,62 @@ resolver.define('semanticCaptureDiff', async ({ payload, context }) => {
   } catch (e) {
     return refused(`Semantic capture diff refused: ${e.message}`);
   }
+});
+
+// Operator permission remediation (260 missing Confluence app-holder
+// grants): export the role-assignment plan in the SOURCE installation,
+// carry the JSON to the TARGET installation, test one holder in one
+// space, then apply all only after the recorded test passed. Apply runs
+// asUser: the operator must hold permission to manage roles in the
+// space; the app never grants on its own authority.
+const confGet = path => forgeGet(r => api.asApp().requestConfluence(r), path);
+const confGetUser = path => forgeGet(r => api.asUser().requestConfluence(r), path);
+resolver.define('exportSpaceRolePlan', async ({ context }) => {
+  if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
+  const tenantId = tenantOf(context);
+  if (!tenantId) return refused('Forbidden: invocation tenant unavailable.');
+  try {
+    const plan = await exportRolePlan({ get: confGet, cloudId: tenantId,
+      capturedAt: nowIso() });
+    return { plan, planJson: JSON.stringify(plan),
+      candidateCount: plan.candidateAppHolders.length,
+      note: 'Operator-only plan (contains principal ids). Carry this ' +
+        'JSON to the TARGET installation and run test-one there first. ' +
+        'Candidate app holders are pattern-identified, never name-guessed.' };
+  } catch (e) { return refused(`Role plan export refused: ${e.message}`); }
+});
+resolver.define('applySpaceRolePlan', async ({ payload, context }) => {
+  if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
+  const tenantId = tenantOf(context);
+  if (!tenantId) return refused('Forbidden: invocation tenant unavailable.');
+  let plan;
+  try { plan = typeof payload?.plan === 'string'
+    ? JSON.parse(payload.plan) : payload?.plan; }
+  catch { return refused('Plan JSON unparseable.'); }
+  const mode = payload?.mode === 'all' ? 'all' : 'test-one';
+  const post = async (path, body) => {
+    const res = await api.asUser().requestConfluence(buildRoute(route, path), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body) });
+    return { status: res.status,
+      bodyText: await res.text().catch(() => '') };
+  };
+  try {
+    const report = await applyRolePlan({ get: confGetUser, post, plan,
+      targetCloudId: tenantId, mode,
+      testGate: async planHash =>
+        !!(await kvs.get(`permission-remediation:test:${planHash}`)
+          .catch(() => null))?.passed });
+    if (report.testPassed)
+      await kvs.set(`permission-remediation:test:${report.planHash}`,
+        { passed: true, at: nowIso(), report });
+    return { report,
+      note: report.testPassed
+        ? 'One-holder test verified exact (+26 operations). Apply-all ' +
+          'is now unlocked for this plan hash in this installation.'
+        : 'Fail-closed report: no substitute holder, no hash ' +
+          'normalization. Capture + diff decide the new score.' };
+  } catch (e) { return refused(`Role plan apply refused: ${e.message}`); }
 });
 export const handler = resolver.getDefinitions();

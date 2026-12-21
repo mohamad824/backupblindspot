@@ -347,3 +347,17 @@ Exact parent browser/admin steps, in order:
    with the same Atlassian accounts, fix active/name/email drift.
 5. Re-capture + diff after each rung; claim only the score the app
    diff prints. Above 85 requires rungs 2+3 both verified.
+
+## Update: 78.5 verified, permission API path built (21 Dec 2026)
+
+Live diff on app 5.7.0 verified **78.5/100 RECOVERY PARTIALLY
+PROVEN**: configuration IDENTICAL 101/101, workflow IDENTICAL,
+dependency IDENTICAL, data 0.75, permission 0.553 (322/3/260),
+user 0.4904. The permission rung is now an in-app operator flow
+(export plan in source -> test one holder/one space in target via
+POST /wiki/api/v2/spaces/{id}/role-assignments -> apply all only
+after the recorded test passes; fail-closed, exact error recorded,
+no substitute holder). New read/write space-permission scopes make
+this a major Forge version needing admin upgrade approval on both
+installations. If all 260 grants land exact, projected total
+~87-88/100 (PROJECTED — NOT PROVEN until capture + diff).

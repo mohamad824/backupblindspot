@@ -224,6 +224,8 @@ test('forge wiring: resolvers asApp, manifest scopes/modules unchanged (no major
     'manage:jira-configuration', 'read:workflow:jira', 'read:status:jira', 'write:jira-work',
     'read:confluence-content.all', 'read:confluence-content.summary',
     'read:confluence-user', 'read:space:confluence',
+    'read:space.permission:confluence',
+    'write:space.permission:confluence',
     'read:page:confluence', 'search:confluence', 'storage:app',
     'read:graph:user:atlassian', 'read:graph:team:atlassian',
     'read:graph:issue:jira', 'read:graph:page:confluence',

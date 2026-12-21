@@ -45,6 +45,8 @@ const App = () => {
   const [chunkIndex, setChunkIndex] = useState(0);
   const [importChunk, setImportChunk] = useState('');
   const [importCount, setImportCount] = useState(0);
+  const [rolePlanJson, setRolePlanJson] = useState('');
+  const [roleReport, setRoleReport] = useState(null);
   const CHUNK = 3000;
   const manifestChunks = manifestJson
     ? Array.from({ length: Math.ceil(manifestJson.length / CHUNK) },
@@ -327,6 +329,66 @@ const App = () => {
             finally { setBusy(false); } }}>
             Diff compact other-source vs this-target (cross-tenant)
           </Button>
+
+          <Heading size="medium">Operator permission remediation — 260 app-holder grants</Heading>
+          <Text>Live diff 21 Dec 2026: 78.5/100 RECOVERY PARTIALLY PROVEN;
+            configuration, workflow and dependency IDENTICAL; permission
+            credit 0.553 because two Confluence system app holders (Chat
+            Notifications, Microsoft Teams) x 26 operations x 5 spaces are
+            missing in the restored tenant and the space-permissions UI
+            cannot add them (“No options”, proven). Lawful path: export the
+            role-assignment plan in the SOURCE installation, carry the JSON
+            here to the TARGET, test ONE holder in ONE space, and apply all
+            only after the re-read proves the exact principal + role landed
+            with +26 operations. Apply runs as you: you must hold permission
+            to manage roles in the space. Fail-closed: first failure stops,
+            no substitute holder, no hash normalization. Plan JSON contains
+            principal ids — operator only, do not publish it.</Text>
+          <TextArea value={rolePlanJson} onChange={e => setRolePlanJson(e.target.value)}
+            placeholder="Space role plan JSON (exported in the source installation)" />
+          <Inline space="space.100" shouldWrap>
+            <Button isDisabled={busy} onClick={async () => { setBusy(true);
+              try { const r = await invoke('exportSpaceRolePlan', {});
+                if (r.planJson) setRolePlanJson(r.planJson); setRoleReport(r); }
+              finally { setBusy(false); } }}>
+              Export space role plan (source site)
+            </Button>
+            <Button isDisabled={busy || !rolePlanJson} onClick={async () => { setBusy(true);
+              try { setRoleReport(await invoke('applySpaceRolePlan',
+                { plan: rolePlanJson, mode: 'test-one' })); }
+              finally { setBusy(false); } }}>
+              Test one holder in one space (target site)
+            </Button>
+            <Button isDisabled={busy || !rolePlanJson} onClick={async () => { setBusy(true);
+              try { setRoleReport(await invoke('applySpaceRolePlan',
+                { plan: rolePlanJson, mode: 'all' })); }
+              finally { setBusy(false); } }}>
+              Apply all missing app-holder assignments (after test passes)
+            </Button>
+          </Inline>
+          {roleReport?.error && <Text>Permission remediation refused: {roleReport.error}</Text>}
+          {roleReport?.plan && <Text>Plan exported: {roleReport.candidateCount} candidate
+            app holder(s), {roleReport.plan.spaces.length} space(s), plan hash
+            {' '}{String(roleReport.plan.planHash).slice(0, 16)}… {roleReport.note}</Text>}
+          {roleReport?.report && (
+            <Stack space="space.050">
+              <Text>Remediation {roleReport.report.mode}: applied {roleReport.report.applied},
+                {' '}missing before {roleReport.report.missingBefore}, already present
+                {' '}{roleReport.report.alreadyPresent}
+                {roleReport.report.remainingMissing != null
+                  ? `, remaining missing ${roleReport.report.remainingMissing}` : ''}.
+                {' '}{roleReport.note}</Text>
+              {roleReport.report.attempts.map((a, i) => (
+                <Text key={i}>{a.verified ? '✓' : '✗'} {a.spaceKey} holder
+                  {' '}{String(a.principalHash).slice(0, 12)}… role {a.roleId} HTTP
+                  {' '}{a.httpStatus}, permissions {a.permissionCountBefore}
+                  {a.permissionCountAfter != null ? ` → ${a.permissionCountAfter}` : ''}
+                  {a.error ? ` — ${a.error}` : ''}</Text>
+              ))}
+              {roleReport.report.deadEnd &&
+                <Text>Dead-end (fail-closed): {roleReport.report.deadEnd}</Text>}
+            </Stack>
+          )}
           {capture?.error && <Text>Capture refused: {capture.error}</Text>}
           {capture?.summary && (
             <Stack space="space.050">

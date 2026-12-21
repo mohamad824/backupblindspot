@@ -323,6 +323,8 @@ permissions:
     - read:confluence-content.summary
     - read:confluence-user
     - read:space:confluence
+    - read:space.permission:confluence
+    - write:space.permission:confluence
     - read:page:confluence
     - search:confluence
     - storage:app

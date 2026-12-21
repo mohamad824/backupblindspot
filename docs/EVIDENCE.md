@@ -1193,3 +1193,51 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   ~75-76/100 RECOVERY PARTIALLY PROVEN is PROJECTED — NOT PROVEN
   until that diff, and the verified full-tenant score remains
   70.4/100.
+
+## 78.5/100 PARTIALLY PROVEN + permission API remediation path (21 Dec 2026)
+
+- Live app diff on Forge app version 5.7.0: **78.5/100, RECOVERY
+  PARTIALLY PROVEN** (complete, zero UNVERIFIED, >=70, changed/missing
+  named; not RECOVERABLE). Configuration **IDENTICAL 101/101**,
+  workflow IDENTICAL, dependency IDENTICAL, data credit 0.75,
+  permission 0.553 (322 identical, 3 changed, 260 missing), user
+  0.4904. Raw restore 51.1/100 and the PRV1/PRV PROVEN BY DRILL
+  scope are unchanged and stated separately.
+- The 260 missing grants are two Confluence system app holders
+  (Chat Notifications, Microsoft Teams for Confluence Cloud) x 26
+  operations x 5 spaces. UI add proven dead-end ("No options").
+- Lawful API path now built into the app
+  (`src/permission-remediation.js`, resolvers
+  `exportSpaceRolePlan` / `applySpaceRolePlan`, UI section
+  "Operator permission remediation"): source export reads spaces,
+  role-assignments and space permissions exhaustively and
+  pattern-identifies candidate app holders (same role in every
+  space, >=20 operations in every space; exactly 2 or refused).
+  Target apply runs asUser (operator must manage roles in the
+  space), test-one first: POST one holder/one space, re-read must
+  show exact principal + role and permission count +26 with the
+  exact source operation set. Apply-all is gated on the recorded
+  test for the same plan hash in KVS and stops at the first
+  failure with the exact HTTP status/body recorded. No hash
+  normalization, no substitute holder; reports carry principal
+  hashes only, plan JSON is operator-only.
+- Scopes added: `read:space.permission:confluence`,
+  `write:space.permission:confluence` — a major Forge version;
+  existing installations need admin upgrade approval before the
+  new resolvers can call the API.
+- Mock regression tests (`test/permission-remediation.test.js`, 8):
+  pattern identification, wrong candidate count refused, test-one
+  +26 verified, all-mode gate + 10/10 apply, API refusal dead-end,
+  not-landed dead-end, lookalike principal ids never substituted,
+  same-tenant/tampered plan refused. Tests 275/275.
+- Projection if all 260 land exact: permission IDENTICAL, total
+  ~87-88/100 — PROJECTED — NOT PROVEN until fresh capture + app
+  diff prints it. Above 85 is not claimed before that diff.
+
+- Deploy completed 21 Dec 2026: Forge app version **6.0.0**
+  production (major, space-permission scopes added; lint approval
+  MAJOR_VERSION_RULE acknowledged), installations on
+  freshmandate.atlassian.net and
+  freshmandate-restore-20261221.atlassian.net upgraded to major 6
+  Up-to-date per `forge install list` (Jira + Confluence). Two old
+  sites remain major 3 Outdated, not upgraded.
