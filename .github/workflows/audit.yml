@@ -17,6 +17,10 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      - name: Restore adversarial suite (7 named scenarios)
+        run: npm run test:adversarial
+      - name: Bruno collection checks (local evidence server)
+        run: npm run test:bruno
       - run: npm run check:docs
       - name: Evidence verifier (recorded bundles, tamper-evident)
         run: npm run verify:evidence

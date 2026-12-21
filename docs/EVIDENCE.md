@@ -843,7 +843,7 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 - Independent evidence: `docs/realistic-tenant/evidence-bundle.json`
   (fingerprints, pre-state, sub-counts, checksum);
   `python3 connector/verify-realistic-tenant.py` recomputes checksum +
-  scores with no shared code, tamper fails. Tests 242/242.
+  scores with no shared code, tamper fails. Tests 249/249.
 - Honest boundary unchanged: labelled replica, NOT live evidence; live
   upper bound 51.1/100 and recorded-real v2 66.4/100 remain
   RECOVERY NOT PROVEN; live 80+ still requires live permission + user
@@ -907,5 +907,22 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 - Judge summary: README "Latest evidence (21 Dec 2026)" now carries
   the one-screen evidence summary (empty-target restore, 14:22 WIB
   live capture, labelled scores, verifier commands + checksums,
-  KAN-11, scheduled monitor, Playwright 7/7, tests 242/242, CI,
+  KAN-11, scheduled monitor, Playwright 7/7, tests 249/249, CI,
   honest boundary), guarded by `npm run check:docs`.
+
+## Restore adversarial suite + Bruno (21 Dec 2026)
+- Seven named scenarios in `test/restore-adversarial-suite.test.js`
+  (`npm run test:adversarial`, 7/7; full suite 249/249): empty-target
+  only, counts, key/ID/timestamp/relation identity, permission +
+  workflow comparison, dependency blindspot, bundle/checksum tamper
+  rejection (Node + independent Python verifiers), incomplete restore
+  never RECOVERABLE. Live facts from the recorded bundle above;
+  item-level identity on the labelled replica. No live restore was
+  performed and no bug was found; production v5.1.0 unchanged, no
+  deploy, installation link/video untouched.
+- Bruno collection `bruno/` (6 requests, no secret) over the local
+  read-only restore evidence server; `npm run test:bruno` 25/25,
+  wired into CI. Bruno CLI itself optional for judges.
+- Boundary unchanged: live upper bound 51.1/100, recorded-real v2
+  66.4/100, replica 72.1 → 91.0 NOT live evidence, workflow API
+  capture UNVERIFIED, verdict RECOVERY NOT PROVEN.

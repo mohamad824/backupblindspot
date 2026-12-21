@@ -1,0 +1,22 @@
+meta {
+  name: Evidence counts
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/evidence/counts
+  body: none
+  auth: none
+}
+
+tests {
+  test("live counts 4 projects 25 items 5 spaces 23 pages", function() {
+    expect(res.getBody().live.projects).to.equal(4);
+    expect(res.getBody().live.workItems).to.equal(25);
+    expect(res.getBody().live.spaces).to.equal(5);
+    expect(res.getBody().live.pages).to.equal(23);
+    expect(res.getBody().replicaSource.issue).to.equal(96);
+    expect(res.getBody().droppedInTransfer.comment).to.equal(5);
+  });
+}

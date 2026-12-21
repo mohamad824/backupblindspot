@@ -8,7 +8,7 @@ deploys, installs, or touches a live Atlassian tenant.
 
 ```sh
 npm ci
-npm test          # 242/242
+npm test          # 249/249
 npm run check:docs
 ```
 
@@ -30,6 +30,55 @@ security surface that must never produce a bypass:
   checksum is rejected by the independent verifier.
 - `test/realistic-tenant.test.js` — tampered replica bundle fails the
   independent Python verifier.
+- `test/restore-adversarial-suite.test.js` — the seven named restore
+  scenarios below (`npm run test:adversarial`, 7/7).
+
+## Restore adversarial suite + Bruno (21 Dec 2026)
+
+```sh
+npm run test:adversarial   # 7/7 named scenarios
+npm run test:bruno         # 25/25 Bruno-collection checks, no CLI needed
+npm run bruno:serve        # optional: bru run bruno --env local
+```
+
+1. Empty target only — recorded live target verified empty before
+   restore; replica restore refuses any non-empty/unverified pre-state.
+2. Counts — live 4/4 projects, 25/25 work items, 5/5 spaces, 23/23
+   pages, attachments 96.8 KB (Jira) + 128 KB (Confluence); replica
+   issue 96 / comment 202→197 / attachment 61→59 / relation 79→77 /
+   page 47, drops named, semantic counts 62→60 and 101→88 kept visible.
+3. Identity — vendor key/Created change (live KAN-7→KAN-8; replica
+   KAN-7→KAN-35, created-reset), 47 page-id remaps CHANGED, comment
+   author+body-hash / attachment filename+size+SHA-256 / relation
+   type+endpoints mutation-detected item-level. Live comment/relation
+   identity remains UNVERIFIED, zero credit.
+4. Permission + workflow — live permission 585→325 (322 identical /
+   3 changed / 260 missing) lowers score/verdict; workflow structure
+   manually identical (operator-attested), API capture UNVERIFIED;
+   replica workflow metadata CHANGED.
+5. Dependency — live 7→4, missing target apps named as blindspot
+   (replica: FreshMandate, LastDayProof, Rewind apps); absent registry
+   UNVERIFIED zero credit; restore-OK/dependency-missing = BLOCKED.
+6. Tampering — score/verdict/fingerprint/timestamp/checksum/counts
+   edits to the recorded bundle rejected by the Node verifier;
+   score/verdict/fingerprint/checksum/pre-state edits to the replica
+   bundle rejected by the independent Python verifier; originals
+   verify ok:true.
+7. Incomplete never RECOVERABLE — any component registry removed =>
+   UNVERIFIED zero credit, score <100, RECOVERY NOT PROVEN; stale
+   drill STALE-DRILL, forged evidence UNVERIFIED, scope drift not
+   RECOVERABLE; only the fresh signed complete drill reaches
+   RECOVERABLE, labelled demo. Replica remediation 91.0 still
+   RECOVERY NOT PROVEN.
+
+Bruno: `bruno/` holds six read-only requests (counts, semantic diff,
+dependency, tamper, incomplete, health) against
+`connector/restore-evidence-server.mjs`, which recomputes from the
+real core and recorded bundle on 127.0.0.1:8792 — no secret/token,
+no live tenant. `npm run test:bruno` executes the same checks (25/25)
+and runs in CI; with Bruno CLI installed, `bru run bruno --env local`
+runs the collection itself. Honest scope: local checks over recorded
+bundle + labelled replica, not live Atlassian proof.
 
 ## Playwright e2e (user-facing flow)
 
@@ -85,7 +134,8 @@ by the attestation/dependency/restore-drill tests.
 ## CI — GitHub Actions
 
 `.github/workflows/audit.yml` runs on every push and pull request:
-`npm ci`, `npm test`, `npm run check:docs`, `npm run verify:evidence`,
+`npm ci`, `npm test`, `npm run test:adversarial`, `npm run test:bruno`,
+`npm run check:docs`, `npm run verify:evidence`,
 Playwright e2e (Chromium installed with `--with-deps`; screenshots/traces
 uploaded as artifacts on failure), Gitleaks, OSV-Scanner, Trivy, Semgrep,
 zizmor, actionlint, CodeQL, and the OWASP ZAP baseline. Actions are pinned

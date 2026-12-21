@@ -103,9 +103,9 @@ fail-closed behaviour).
    npm ci && npm test && npm run check:docs
    ```
 
-   Expected: `npm test` reports 242/242 passing; `npm run check:docs`
+   Expected: `npm test` reports 249/249 passing; `npm run check:docs`
    prints `{"ok": true, "problems": [], "version": "3.16.0",
-   "testClaim": "242", "screenshots": 3}` (pretty-printed).
+   "testClaim": "249", "screenshots": 3}` (pretty-printed).
 
 2. Verify the committed drill evidence with two independent implementations
    — `connector/verify-evidence.mjs` (Node) and

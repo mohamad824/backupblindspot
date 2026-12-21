@@ -1,0 +1,18 @@
+meta {
+  name: Evidence tamper
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/evidence/tamper
+  body: none
+  auth: none
+}
+
+tests {
+  test("original bundle verifies, tampered bundle rejected", function() {
+    expect(res.getBody().originalBundleVerifies).to.equal(true);
+    expect(res.getBody().tamperedBundleRejected).to.equal(true);
+  });
+}

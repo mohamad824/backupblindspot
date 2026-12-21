@@ -1,0 +1,20 @@
+meta {
+  name: Evidence dependency
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/evidence/dependency
+  body: none
+  auth: none
+}
+
+tests {
+  test("dependency 7 to 4 live, missing apps named, BLOCKED", function() {
+    expect(res.getBody().liveSource).to.equal(7);
+    expect(res.getBody().liveTarget).to.equal(4);
+    expect(res.getBody().replicaMissing.length).to.equal(3);
+    expect(res.getBody().dependencyMissingVerdict).to.equal("BLOCKED");
+  });
+}

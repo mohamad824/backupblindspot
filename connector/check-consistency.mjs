@@ -205,6 +205,15 @@ export function checkConsistency(root = process.cwd()) {
       'RECOVERY NOT PROVEN', 'live 80+'])
     if (!readme.includes(claim))
       problems.push(`README latest-evidence summary missing claim: ${claim}`);
+  // Restore adversarial suite + Bruno must stay wired in docs and CI.
+  const testing = read('docs/TESTING.md');
+  const workflow = read('.github/workflows/audit.yml');
+  for (const claim of ['test:adversarial', 'test:bruno',
+      'restore-adversarial-suite'])
+    if (!testing.includes(claim) || !workflow.includes(claim.split('-')[0] === 'restore' ? 'test:adversarial' : claim))
+      problems.push(`TESTING/CI missing restore-suite claim: ${claim}`);
+  if (!readme.includes('Restore adversarial suite'))
+    problems.push('README missing restore adversarial suite summary');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

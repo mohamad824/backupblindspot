@@ -1,0 +1,22 @@
+meta {
+  name: Evidence semantic diff
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/evidence/semantic-diff
+  body: none
+  auth: none
+}
+
+tests {
+  test("scores labelled 51.1 live, 66.4 v2, replica 72.1 to 91.0", function() {
+    expect(res.getBody().liveScoreUpperBound).to.equal(51.1);
+    expect(res.getBody().recordedRealV2Score).to.equal(66.4);
+    expect(res.getBody().replicaRawScore).to.equal(72.1);
+    expect(res.getBody().replicaRemediatedScore).to.equal(91);
+    expect(res.getBody().permission.missing).to.equal(260);
+    expect(res.getBody().workflowApiCaptureLive).to.include("UNVERIFIED");
+  });
+}

@@ -1,0 +1,21 @@
+meta {
+  name: Evidence incomplete
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/evidence/incomplete
+  body: none
+  auth: none
+}
+
+tests {
+  test("incomplete restore never RECOVERABLE", function() {
+    expect(res.getBody().dependencyAbsentStatus).to.equal("UNVERIFIED");
+    expect(res.getBody().dependencyAbsentCredit).to.equal(0);
+    expect(res.getBody().staleDrillVerdict).to.equal("STALE-DRILL");
+    expect(res.getBody().forgedEvidenceVerdict).to.equal("UNVERIFIED");
+    expect(res.getBody().scopeDriftVerdict).to.not.equal("RECOVERABLE");
+  });
+}
