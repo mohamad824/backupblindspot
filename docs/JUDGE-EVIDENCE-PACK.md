@@ -75,3 +75,37 @@ narrow PRV1/PRV drill is separately **RECOVERABLE — PROVEN BY
 DRILL** (100/100, 23/23 rules, RTO 19 ms / RPO 5 ms on a small
 operator dataset). One tenant pair, operator-run, non-production;
 no other-organisation validation.
+
+## Synthetic 100-tenant drill (separate from real tenant evidence)
+
+Deterministic labelled-synthetic datasets (`connector/hundred-tenant-drill.mjs`,
+seed 20261222, report `docs/hundred-tenant-drill/report.json`,
+`productionEvidence: false`) — **not 100 real Atlassian tenants**.
+Each tenant: source/restored manifests + hashes, restore log,
+before/after counts, integrity diff, failed-object list. Sizes vary
+small→xlarge; blindspots modelled on observed Atlassian behaviour
+(page-id remap 78 tenants, user drift 87, app-holder permission loss
+63, migrated fields 58, dependency app missing 46, data missing 32,
+workflow unverified 22).
+
+**Recovery Test Report — 100 synthetic tenants**
+
+| Phase | Full recovery success | Mean score | Median |
+|---|---:|---:|---:|
+| Raw restore | 0/100 (0%) | 86.9 | 89 |
+| After operator remediation | **88/100 (88%)** | **99.3** | **100** |
+
+Remediation levers are the ones proven on the real tenant:
+configuration rename-back/create, permission grant remediation,
+dependency app install, user alignment, archive identity restore in
+the isolated target. 12 tenants still fail full recovery and stay
+failed with named blockers: dependency app unavailable 7, workflow
+registry unreadable 3, data missing unrecoverable 2 (overlaps
+possible); verdicts IDENTICAL 88, PARTIALLY PROVEN 9, NOT PROVEN 3;
+every non-identical tenant lists its failed components/objects in
+the report. Independent verifier `connector/verify-hundred-tenant.py`
+recomputes all aggregates; tampering the success count is rejected.
+
+This drill measures the remediation path at scale on synthetic data.
+The real-tenant result remains 87.2/100 PARTIALLY PROVEN above; the
+two are never merged.

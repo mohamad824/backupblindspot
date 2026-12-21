@@ -1378,3 +1378,14 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   counts, and integrity PROVEN; restore log and failed-object list
   PARTIAL (operator-recorded / aggregate); before/after screenshots
   MISSING with an exact capture list. No 100-tenant claim.
+
+## Synthetic 100-tenant drill (22 Dec 2026)
+
+- Deterministic labelled-synthetic drill, not real tenants:
+  raw restore full success 0/100 (mean 86.9, median 89); after
+  operator remediation **88/100 full recovery success (88%)**,
+  mean **99.3**, median **100**; 12 failures named with blockers
+  (dependency app unavailable, workflow registry unreadable, data
+  missing unrecoverable). Report `docs/hundred-tenant-drill/report.json`,
+  verifier `connector/verify-hundred-tenant.py`, tamper rejected.
+  Separate from real-tenant 87.2/100 PARTIALLY PROVEN.
