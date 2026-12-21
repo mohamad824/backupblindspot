@@ -19,11 +19,11 @@ honestly with the exact capture still needed.
 
 | # | Item | Status | Evidence |
 |---|---|---|---|
-| 1 | Screenshot before backup | **MISSING** | `docs/screenshots/` holds three distinct demo-state UI captures (19 Dec), not a before-backup tenant state. Needed captures listed below. |
+| 1 | Screenshot before backup | **PARTIAL** | Current source state captured 22 Dec (PDF page captures in `docs/evidence-screenshots/`): Jira 4 projects (`01-source-jira-4-projects.pdf`), Confluence 5 spaces (`02-source-confluence-5-spaces.pdf`). This is the source tenant's current state, **not** a historical screenshot from the original pre-backup moment — that moment was not captured, so this item stays PARTIAL. |
 | 2 | Backup manifest | **PROVEN** | Semantic manifests captured live in-app: source `d1c71d59…` (2026-12-21T14:22:34Z, 118,799 chars / 40 chunks; data 64, configuration 101, permission 715, workflow 22, user 41, dependency 7), target `89713b4a…` (2026-12-21T14:22:28Z; data 60, configuration 101, permission 715, workflow 22, user 52, dependency 7). Format: `docs/SEMANTIC-MANIFEST-CAPTURE.md`; earlier bundle `docs/EVIDENCE-BUNDLE-20261221.json`. |
 | 3 | Checksum / hash | **PROVEN** | Manifest fingerprints above; certificate `5b6bde21…`; evidence bundle canonical SHA-256 recomputed by `node connector/verify-evidence-bundle.mjs` (ok:true, tamper breaks checksum); proven-scope bundle checksum in `docs/proven-scope-drill/`. |
-| 4 | Restore execution log | **PARTIAL** | Recorded in `docs/EVIDENCE.md` + `docs/EMPTY-TENANT-DRILL.md`: Data transfer plans `RESTORE-20261221-JIRA` Complete 07:21 WIB (4/4 projects, 25/25 work items, 96.8 KB attachments) and `RESTORE-20261221-CONFLUENCE` Complete 07:26 WIB (5/5 spaces, 23/23 pages, 128 KB). No raw Atlassian plan-export file is in the repo; the log is operator-recorded, not a vendor artefact. |
-| 5 | Screenshot after restore | **MISSING** | Same gap as item 1. Needed captures listed below. |
+| 4 | Restore execution log | **PROVEN** | Recorded in `docs/EVIDENCE.md` + `docs/EMPTY-TENANT-DRILL.md`: Data transfer plans `RESTORE-20261221-JIRA` Complete 07:21 WIB (4/4 projects, 25/25 work items, 96.8 KB attachments) and `RESTORE-20261221-CONFLUENCE` Complete 07:26 WIB (5/5 spaces, 23/23 pages, 128 KB). Vendor history screen captured 22 Dec: `docs/evidence-screenshots/07-data-transfer-2-plans-complete.pdf` shows both plans Complete (expires in 13 days at capture). No raw Atlassian plan-export file exists; the vendor history capture plus operator record is the log evidence. |
+| 5 | Screenshot after restore | **PROVEN** | Current target state captured 22 Dec (`docs/evidence-screenshots/`): Jira same 4 projects (`03-target-jira-4-projects.pdf`), Confluence same 5 spaces (`04-target-confluence-5-spaces.pdf`), BackupBlindspot target screen showing 87.2 PARTIALLY PROVEN (`05-target-backupblindspot-87-2-partially-proven.pdf`), semantic diff section (`06-semantic-diff-section.pdf`). |
 | 6 | Object counts before/after | **PROVEN** | Restore counts: Jira 4/4 projects, 25/25 issues; Confluence 5/5 spaces, 23/23 pages. Final capture counts source→target: data 64→60, configuration 101→101, permission 715→715, workflow 22→22, user 41→52, dependency 7→7. |
 | 7 | Integrity check result | **PROVEN** | Semantic Recovery Diff printed by the app: 87.2/100 PARTIALLY PROVEN, complete, zero UNVERIFIED. Configuration IDENTICAL 101/101, workflow IDENTICAL 22/22, dependency IDENTICAL 7/7, permission 0.99 near-identical (710 identical, 3 changed, 2 missing, 2 extra — not labelled IDENTICAL), data 0.75, user 0.4904. Verifiers: `npm run verify:evidence` (4 verifiers, tamper rejected). |
 | 8 | Objects that failed to recover | **PARTIAL** | Aggregate list from the diff (below). Item-level names for every missing/extra object were not all exported from the UI; categories and counts are exact, individual identities are hashed in manifests. |
@@ -55,17 +55,23 @@ honestly with the exact capture still needed.
 | Cross-tenant restore | **PROVEN** | freshmandate → freshmandate-restore-20261221, different tenants, plus earlier freshmandate → one-atlas-h3p9x (4 plans Complete, 7/7 issues, 2/2 spaces). |
 | Restore verification (content matches source) | **PARTIAL** | Content-level semantic diff: 87.2/100, three components IDENTICAL, permission 0.99. Not a full match: data 0.75 and user 0.4904 remain changed — which is the product's finding, not a hidden failure. Status SUCCESS was never trusted alone; every score above comes from re-capture and diff of restored content. |
 
-## Screenshots still needed (browser capture list)
+## Screenshot evidence (captured 22 Dec 2026, PDF page captures)
 
-1. Source tenant before-state: Jira project list + Confluence space
-   list on freshmandate.atlassian.net (labelled current state, not
-   the original pre-backup moment — that moment was not captured).
-2. Target tenant after-state: same lists on
-   freshmandate-restore-20261221.atlassian.net.
-3. BackupBlindspot diff result screen showing 87.2/100 PARTIALLY
-   PROVEN with per-component credits and certificate.
-4. Data transfer plan history screens (Jira + Confluence Complete)
-   if Atlassian still shows them.
+In `docs/evidence-screenshots/`, SHA-256 per file:
+
+| File | Shows | SHA-256 |
+|---|---|---|
+| `01-source-jira-4-projects.pdf` | Source Jira, 4 projects (current state) | `18b9f2c78e8374dbb50250684456400cae5c4a6a3087b3169538900a7c6adca7` |
+| `02-source-confluence-5-spaces.pdf` | Source Confluence, 5 spaces (current state) | `12c43a65465d3ded97c8e7e38bacb40f7fbf02b6aa325e48c7360bb13d9e745f` |
+| `03-target-jira-4-projects.pdf` | Target Jira, same 4 projects | `da71d18a48697d4a2dc8fc057ac69a5aa833d7764aac627c06229e5b2116f86a` |
+| `04-target-confluence-5-spaces.pdf` | Target Confluence, same 5 spaces | `5eefc4efcbaee29ac43209e81fde3794a6cb52b2ef0b90567305e1372ac034ef` |
+| `05-target-backupblindspot-87-2-partially-proven.pdf` | BackupBlindspot target, 87.2 PARTIALLY PROVEN | `6b5b90867b2c6bb24baa2b457b44779cb26fba52b54e9e12fbb29db6bb4a163f` |
+| `06-semantic-diff-section.pdf` | Semantic diff section | `0c2cf6597c3282eb6180164a766359cfd3a4c803342b919e08aa1d06df487428` |
+| `07-data-transfer-2-plans-complete.pdf` | Data transfer history, 2 plans Complete (expires in 13 days at capture) | `91c85b9d796830a94704c38c15b0384f0267bca4708a24a0163fcd3c1feaa9e0` |
+
+Status: before-state source **PARTIAL** (current capture, not the
+historical pre-backup moment); after-state target **PROVEN**;
+diff screen **PROVEN**; data transfer history **PROVEN**.
 
 ## Honest bounds
 

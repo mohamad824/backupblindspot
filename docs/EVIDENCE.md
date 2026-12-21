@@ -1375,9 +1375,12 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 
 - `docs/JUDGE-EVIDENCE-PACK.md` maps the external 8-item per-tenant
   checklist and 6-test matrix to real artefacts: manifest, hash,
-  counts, and integrity PROVEN; restore log and failed-object list
-  PARTIAL (operator-recorded / aggregate); before/after screenshots
-  MISSING with an exact capture list. No 100-tenant claim.
+  counts, and integrity PROVEN; failed-object list PARTIAL
+  (aggregate). Screenshot PDFs captured 22 Dec in
+  `docs/evidence-screenshots/` (SHA-256 listed in the pack):
+  before-state source PARTIAL (current capture, not the historical
+  pre-backup moment), after-state target, diff screen, and data
+  transfer history (2 plans Complete) PROVEN. No 100-tenant claim.
 
 ## Synthetic 100-tenant drill (22 Dec 2026)
 

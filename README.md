@@ -11,7 +11,7 @@ Not a backup app. Not a restore tool. Not a monitoring dashboard.
 
 ## Latest evidence (21 Dec 2026)
 
-One-screen summary for judges; full record in docs/EVIDENCE.md, judge checklist audit + synthetic 100-tenant drill (88/100 full success after remediation, mean 99.3) in docs/JUDGE-EVIDENCE-PACK.md,
+One-screen summary for judges; full record in docs/EVIDENCE.md, judge checklist audit + synthetic 100-tenant drill (88/100 full success after remediation, mean 99.3) in docs/JUDGE-EVIDENCE-PACK.md, screenshot evidence (source/target/diff/data-transfer PDFs with SHA-256) in docs/evidence-screenshots/,
 check map in docs/TESTING.md.
 
 - **Empty-target restore (live):** freshmandate.atlassian.net →
