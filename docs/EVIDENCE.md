@@ -746,3 +746,6 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   claimed. Next: Forge-login deploy (minor) + invoke capture on source
   and target installations, record component outcomes as observed.
 - Tests 225/225.
+
+## Live semantic score upper bound (21 Dec 2026)
+- Live source/target captures (freshmandate → freshmandate-restore-20261221) give a Recovery Completeness Score **upper bound of 51.1/100**. This is an upper bound, not a proven exact score: workflow and dependency remain UNVERIFIED, so verdict remains **RECOVERY NOT PROVEN**. Recorded-real fixture remains 25/100.
