@@ -4,7 +4,7 @@ Pipeline (.github/workflows/audit.yml): fresh npm ci, full test suite,
 check:docs, Gitleaks, OSV-Scanner, Trivy, Semgrep, zizmor, actionlint,
 CodeQL, OWASP ZAP baseline on push/PR.
 
-Current state 20 Dec 2026: policy v5, 23 rules, 13 modules, **218/218 tests**
+Current state 20 Dec 2026: policy v5, 23 rules, 13 modules, **225/225 tests**
 pass locally (Semantic Recovery Diff + Recovery Evidence Certificate added
 20 Dec 2026; recorded-real fixture score 25/100 RECOVERY NOT PROVEN, pure
 clean/empty Atlassian tenant restore NOT PROVEN). Production v3.16.0 /

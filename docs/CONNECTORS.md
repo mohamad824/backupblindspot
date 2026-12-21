@@ -93,7 +93,7 @@ export.json. Second independent verifier: connector/verify-evidence.py
 - Still NOT proven: real vendor/Atlassian restore, other-organization
   validation. Not submitted.
 
-## Provenance labels + usage metrics + live-tenant snapshot (19 Dec 2026, v3.13.0, 218/218 tests)
+## Provenance labels + usage metrics + live-tenant snapshot (19 Dec 2026, v3.13.0, 225/225 tests)
 - Every check result carries a provenance label in the UI banner and in
   Rovo/MCP output: DEMO-SCENARIO (synthetic judge data, NOT production
   evidence), SIGNED DEMO (labelled demo connector, live inventory), or
@@ -188,3 +188,14 @@ recovery remains NOT PROVEN (docs/REAL-EXPORT-RESTORE-BLINDSPOT.md).
   (`productionEvidence = false`, `restoreProven = false`). Pure
   clean/empty Atlassian tenant restore remains NOT PROVEN.
   Detail: docs/SEMANTIC-MANIFEST-CAPTURE.md.
+- Forge transport (21 Dec 2026, repo-only, not yet deployed): resolver
+  `semanticCapture` captures this installation via `api.asApp()` (install
+  on source + target, one role per installation; stored latest pair in
+  KVS, manifest JSON returned for cross-tenant carry-over) and
+  `semanticCaptureDiff` diffs stored/payload pairs over the same shared
+  core (`src/semantic-capture.js`). No new scopes/modules, installation
+  link unchanged; components the held scopes cannot read fail closed
+  `present: false` named. Mock-proven only (7 tests,
+  `test/semantic-capture-forge.test.js`); production remains v3.16.0
+  until a Forge-login deploy + live invocation on both installations —
+  no live Forge capture is claimed yet.

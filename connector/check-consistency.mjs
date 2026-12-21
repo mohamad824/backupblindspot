@@ -173,6 +173,21 @@ export function checkConsistency(root = process.cwd()) {
       ['TENANT-TRIAL-EVIDENCE', tenantTrial], ['frontend', frontend]])
     if (/KAN-7 \+ KAN-8|two-issue vendor|two Jira issues/.test(text))
       problems.push(`${name} regressed to two-issue KAN-7+KAN-8 claim (truth: deleted KAN-7 restored as KAN-8)`);
+  // Forge asApp semantic capture must stay wired + honestly labelled:
+  // resolvers present, no live-capture claim before deploy/invocation,
+  // and the capture doc keeps the NOT PROVEN boundary.
+  const captureDoc = read('docs/SEMANTIC-MANIFEST-CAPTURE.md');
+  for (const [name, text] of [['README', readme],
+      ['SEMANTIC-MANIFEST-CAPTURE', captureDoc], ['frontend', frontend]])
+    for (const claim of ['semanticCapture', 'asApp'])
+      if (!text.includes(claim))
+        problems.push(`${name} missing Forge semantic capture claim: ${claim}`);
+  if (!index.includes("resolver.define('semanticCapture'") ||
+      !index.includes("resolver.define('semanticCaptureDiff'"))
+    problems.push('index lost semanticCapture/semanticCaptureDiff resolvers');
+  if (!/no live capture is claimed/i.test(captureDoc) ||
+      !captureDoc.includes('NOT PROVEN'))
+    problems.push('SEMANTIC-MANIFEST-CAPTURE lost no-live-claim boundary');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

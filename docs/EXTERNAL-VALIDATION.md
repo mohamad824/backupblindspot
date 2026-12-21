@@ -103,7 +103,7 @@ fail-closed behaviour).
    npm ci && npm test && npm run check:docs
    ```
 
-   Expected: `npm test` reports 218/218 passing; `npm run check:docs`
+   Expected: `npm test` reports 225/225 passing; `npm run check:docs`
    prints `{"ok": true, "problems": [], "version": "3.16.0",
    "testClaim": "206", "screenshots": 3}` (pretty-printed).
 

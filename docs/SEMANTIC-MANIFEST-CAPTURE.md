@@ -9,14 +9,59 @@ token, emits one semantic manifest per site in the exact shape
 diffs them per component — **data, configuration, permission, workflow,
 user, dependency**.
 
-**No live capture is claimed.** This connector was built and proven against
-mock Atlassian sites only (`test/capture-semantic-manifests.test.js`, 12
-tests). Without operator env credentials the CLI refuses to run and writes
-nothing. A live run happens only when an operator supplies tokens for two
-real sites; until then, live source/target capture is **NOT PROVEN**, and
-pure clean/empty Atlassian tenant restore remains **NOT PROVEN**.
+**No live capture is claimed.** Both transports were built and proven
+against mock Atlassian sites / a mock asApp transport only (connector 12
+tests, Forge transport 7 tests). Without operator env credentials the CLI
+refuses to run and writes nothing; the Forge capture path is implemented
+in repo but not yet deployed or live-invoked (production remains
+v3.16.0). Until a live run is observed on real sites, live source/target
+capture is **NOT PROVEN**, and pure clean/empty Atlassian tenant restore
+remains **NOT PROVEN**.
 
-## Run it (operator, with real tokens)
+## Forge transport — live capture via resolver asApp (21 Dec 2026, repo-only)
+
+The same shared core (`src/semantic-capture.js`) also runs inside Forge:
+resolver `semanticCapture` in `src/index.js` captures **this installation**
+live via `api.asApp()` (Jira + Confluence), and `semanticCaptureDiff`
+diffs two captured manifests. **Install the app on the source site and on
+the target site**: capture `role: "source"` in the source installation and
+`role: "target"` in the target installation — a Forge app cannot read
+another tenant, and nothing here pretends otherwise. Capturing both roles
+in one installation is the before/after path for a restore into the same
+site (labelled `sameTenant`, not cross-tenant restore proof).
+
+- Identity gate: invoking principal + invocation cloudId required; no
+  cloudId, no manifest. `capture.liveCapture: true`,
+  `origin: "forge-asapp-capture"`, operator recorded as principal hash.
+- **No new scopes, no new modules, installation link unchanged**
+  (minor-only surface; adding scopes such as `read:jira-user` would be a
+  major version with admin re-consent, deliberately not done). A
+  component the held scopes cannot read fails closed `present: false`
+  with the HTTP status named (e.g. user registry without
+  `read:jira-user`), so the diff marks it UNVERIFIED with zero credit.
+  Which components read successfully asApp is only known after a live
+  invocation; the mock tests prove the fail-closed behaviour, not the
+  live scope outcome.
+- Bounds: page cap 50 × 100, item cap 5,000 per component — exhaustive
+  within the caps or `present: false`, never truncated-as-complete.
+  Latest capture per role is stored in KVS
+  (`semantic-manifest:latest:<role>`) when ≤200 KB; the manifest JSON is
+  also returned (`includeManifest`, default true) for cross-tenant
+  carry-over into the other installation's `semanticCaptureDiff` payload
+  or `connector/semantic-recovery-diff.mjs`. UI buttons capture
+  source/target and diff the stored pair.
+- Diff guards: identical manifests and the same capture (same cloudId +
+  same capturedAt) are refused; payload manifests are shape/size
+  validated (≤1 MB, keyed items) before diffing. Certificate is
+  ephemeral-signed with `productionEvidence: false`.
+- Status: implemented + mock-proven (`test/semantic-capture-forge.test.js`,
+  7 tests incl. scope-denied fail-closed scoring 65/100 and a
+  scopes-unchanged wiring guard), **not yet deployed** — Forge CLI was
+  `NOT_LOGGED_IN` in the build environment, production remains v3.16.0.
+  Deploy (minor, no scope change) then invoke capture on both
+  installations to claim live capture; until then it is NOT PROVEN live.
+
+## Run it (connector transport) (operator, with real tokens)
 
 ```bash
 BB_SOURCE_EMAIL=you@example.com BB_SOURCE_TOKEN=<api-token> \
@@ -79,7 +124,7 @@ becoming a second copy of tenant content.
   `capture.componentStatus`, and its partial items are discarded. The diff
   classifies it UNVERIFIED with zero credit, never IDENTICAL.
 - **Dependency never faked.** Marketplace apps, automation rules and IdP
-  configuration cannot be listed through an Atlassian API token, so the
+  configuration cannot be listed through these APIs, so the
   observable subset is never promoted to a complete registry. Dependency
   becomes present only with an operator inventory file per side
   (`--source-dependencies` / `--target-dependencies`):
@@ -122,4 +167,10 @@ closed, exhaustive pagination beyond one page (205 issues, 150 users),
 identity/credential failure emitting no manifest, self-diff refused by URL
 and by cloudId, secret/content non-leakage, malformed operator inventory
 rejected, manifest round-trip through the diff, and CLI refusing without
-env token before writing anything.
+env token before writing anything. Forge transport
+(`test/semantic-capture-forge.test.js`, 7, mock asApp): readable
+registries present with dependency UNVERIFIED and no content leakage,
+scope-denied user/workflow fail-closed named (diff 65/100, UNVERIFIED zero
+credit), identity gate + item cap, operator inventory completion/rejection,
+identical/same-capture refusal with same-tenant before/after labelled,
+untrusted payload validation, and resolver/scopes-unchanged wiring guard.

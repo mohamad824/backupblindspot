@@ -1,0 +1,203 @@
+// Live semantic capture via Forge asApp transport (src/semantic-capture.js
+// shared core + src/index.js semanticCapture/semanticCaptureDiff wiring).
+// HONEST SCOPE: mock asApp transport only — no live site was captured by
+// these tests. Live capture happens when the deployed app is invoked in a
+// source and a target installation; until that is observed, live Forge
+// capture is implemented + mock-proven, not live-proven.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  captureManifestWithTransport, diffSemanticManifests, summarizeManifest,
+  validateManifestInput, CaptureError,
+} from '../src/semantic-capture.js';
+
+const NOW = '2026-12-21T01:00:00.000Z';
+const LATER = '2026-12-21T02:00:00.000Z';
+
+// Mock asApp transport: getJira/getConfluence(path) -> JSON, throwing a
+// CaptureError naming HTTP status like src/index.js forgeGet does when a
+// scope is not held (failPaths) — the scope-denied path is the point.
+function mockTransport({ failPaths = [], pageId = '99' } = {}) {
+  const routes = [
+    ['/rest/api/3/project/search', () => ({ total: 1, values: [
+      { key: 'KAN', name: 'Kanban Secret', projectTypeKey: 'software',
+        style: 'classic', lead: { accountId: 'user-1' } }] })],
+    ['/wiki/api/v2/spaces/1/permissions', () => ({ results: [
+      { principal: { type: 'group', id: 'jira-users' },
+        operation: { key: 'read', targetType: 'space' } }], _links: {} })],
+    ['/wiki/api/v2/spaces', () => ({ results: [
+      { id: '1', key: 'DOC', name: 'Docs Secret', type: 'global',
+        status: 'current' }], _links: {} })],
+    ['/wiki/api/v2/pages', () => ({ results: [
+      { id: pageId, title: 'Home Secret', spaceId: '1', status: 'current',
+        version: { number: 3 } }], _links: {} })],
+    ['/rest/api/3/search', () => ({ total: 1, issues: [
+      { key: 'KAN-1', fields: { summary: 'Secret summary',
+        status: { name: 'Done' }, priority: { name: 'Low' },
+        resolution: { name: 'Done' }, project: { key: 'KAN' },
+        created: '2026-12-01T00:00:00.000+0000',
+        assignee: { accountId: 'user-1' }, reporter: { accountId: 'user-1' },
+        attachment: [] } }] })],
+    ['/rest/api/3/priority', () => [{ name: 'Low', isDefault: false }]],
+    ['/rest/api/3/resolution', () => [{ name: 'Done' }]],
+    ['/rest/api/3/issuetype', () => [{ name: 'Task', subtask: false,
+      hierarchyLevel: 0 }]],
+    ['/rest/api/3/field', () => [{ name: 'Summary', custom: false,
+      schema: { type: 'string' } }]],
+    ['/rest/api/3/project/KAN/permissionscheme', () => ({ id: 10,
+      name: 'Default' })],
+    ['/rest/api/3/permissionscheme/10', () => ({ permissions: [
+      { permission: 'BROWSE_PROJECTS',
+        holder: { type: 'group', parameter: 'jira-users' } }] })],
+    ['/rest/api/3/permissionscheme', () => ({ permissionSchemes: [
+      { id: 10, name: 'Default' }] })],
+    ['/rest/api/3/role', () => [{ id: 10002, name: 'Administrators' }]],
+    ['/rest/api/3/workflow/search', () => ({ total: 1, values: [
+      { name: 'wf', statuses: [{ name: 'Done' }], isDefault: true }] })],
+    ['/rest/api/3/status', () => [{ name: 'Done',
+      statusCategory: { key: 'done' } }]],
+    ['/rest/api/3/users/search', () => [
+      { accountId: 'user-1', accountType: 'atlassian', active: true,
+        displayName: 'Operator Secret', emailAddress: 'op@example.com' }]],
+    ['/rest/api/3/group/bulk', () => ({ total: 1,
+      values: [{ name: 'jira-users' }] })],
+    ['/rest/api/3/webhook', () => ({ values: [] })],
+    ['/rest/api/3/applicationrole', () => []],
+  ];
+  const get = async path => {
+    const fail = failPaths.find(f => path.startsWith(f));
+    if (fail)
+      throw new CaptureError(`capture ${fail} HTTP 403 asApp (scope not ` +
+        'held or app lacks access); refusing partial registry');
+    const hit = routes.find(([prefix]) => path.startsWith(prefix));
+    if (!hit) throw new CaptureError(`capture ${path} HTTP 404 asApp`);
+    return hit[1]();
+  };
+  return { getJira: get, getConfluence: get };
+}
+
+const capture = (over = {}) => captureManifestWithTransport({
+  ...mockTransport(over.transport),
+  cloudId: 'cloud-source', role: 'source', capturedAt: NOW,
+  liveCapture: true, origin: 'forge-asapp-capture',
+  label: 'source manifest (Forge asApp, this installation)',
+  pageCap: 50, pageSize: 100, itemCap: 5000, ...over.args,
+});
+
+test('forge capture: readable registries present, dependency UNVERIFIED by construction', async () => {
+  const m = await capture();
+  assert.equal(m.capture.liveCapture, true);
+  assert.equal(m.origin, 'forge-asapp-capture');
+  assert.equal(m.capture.cloudId, 'cloud-source');
+  for (const c of ['data', 'configuration', 'permission', 'workflow', 'user'])
+    assert.equal(m.components[c].present, true, c);
+  assert.equal(m.components.dependency.present, false);
+  assert.match(m.capture.componentStatus.dependency.failure,
+    /no operator dependency inventory/);
+  assert.equal(m.capture.complete, false);
+  const text = JSON.stringify(m);
+  for (const secret of ['Secret summary', 'Kanban Secret', 'Docs Secret',
+      'Home Secret', 'Operator Secret', 'op@example.com', 'user-1'])
+    assert.ok(!text.includes(secret), `leaked ${secret}`);
+  const s = summarizeManifest(m);
+  assert.match(s.manifestHash, /^[0-9a-f]{64}$/);
+  assert.equal(s.components.find(c => c.component === 'data').count, 4);
+});
+
+test('forge capture: scope-denied components fail closed named, diff UNVERIFIED zero credit', async () => {
+  const denied = { failPaths: ['/rest/api/3/users/search',
+    '/rest/api/3/group/bulk', '/rest/api/3/workflow/search'] };
+  const source = await capture({ transport: denied });
+  assert.equal(source.components.user.present, false);
+  assert.equal(source.components.workflow.present, false);
+  assert.match(source.capture.componentStatus.user.failure, /HTTP 403/);
+  assert.equal(source.components.data.present, true);
+  const target = await capture({ transport: denied,
+    args: { cloudId: 'cloud-target', role: 'target', capturedAt: LATER,
+      targetKind: 'atlassian-tenant' } });
+  const { diff, sameTenant } = diffSemanticManifests(source, target);
+  assert.equal(sameTenant, false);
+  // data 30 + configuration 15 + permission 20 identical; user/workflow/
+  // dependency UNVERIFIED zero credit. Never laundered to 100.
+  assert.equal(diff.score, 65);
+  assert.equal(diff.complete, false);
+  assert.deepEqual(diff.unverifiedComponents.sort(),
+    ['dependency', 'user', 'workflow']);
+});
+
+test('forge capture: identity gate and item cap refuse/truncate never', async () => {
+  await assert.rejects(capture({ args: { cloudId: null } }),
+    /cloudId unavailable; refusing manifest/);
+  const capped = await capture({ args: { itemCap: 2 } });
+  assert.equal(capped.components.data.present, false);
+  assert.match(capped.capture.componentStatus.data.failure,
+    /exceeds capture item cap 2; refusing truncated registry/);
+});
+
+test('forge capture: operator dependency inventory completes, malformed rejected', async () => {
+  const m = await capture({ args: { operatorDependencies: {
+    complete: true, method: 'operator CMDB export (mock)',
+    items: [{ id: 'app:example', fields: { kind: 'app' } }] } } });
+  assert.equal(m.components.dependency.present, true);
+  assert.equal(m.capture.complete, true);
+  assert.match(m.capture.componentStatus.dependency.method,
+    /operator-declared complete inventory/);
+  await assert.rejects(capture({ args: { operatorDependencies: {
+    complete: false, method: 'x', items: [] } } }), /complete: true/);
+});
+
+test('capture diff guards: identical/same-capture refused, same-tenant before/after labelled', async () => {
+  const source = await capture();
+  assert.throws(() => diffSemanticManifests(source, source),
+    /manifests are identical/);
+  const sameCapture = await capture({ args: { role: 'target' } });
+  assert.throws(() => diffSemanticManifests(source, sameCapture),
+    /same capture/);
+  const after = await capture({ args: { role: 'target', capturedAt: LATER },
+    transport: { pageId: '12345' } });
+  const { diff, sameTenant } = diffSemanticManifests(source, after);
+  assert.equal(sameTenant, true);
+  const data = diff.components.find(c => c.component === 'data');
+  assert.equal(data.status, 'CHANGED'); // page id remap is a finding
+  assert.throws(
+    () => diffSemanticManifests(source, after, { refuseSameTenant: true }),
+    /share one cloudId/);
+});
+
+test('capture diff: untrusted manifest payload validated before diff', () => {
+  assert.throws(() => validateManifestInput(null, 'source'),
+    /components object/);
+  assert.throws(() => validateManifestInput(
+    { components: { data: { present: true, items: [{ fields: {} }] } } },
+    'target'), /unkeyed item/);
+  assert.throws(() => validateManifestInput(
+    { components: { data: { present: 'yes', items: [] } } }, 'source'),
+    /malformed/);
+});
+
+test('forge wiring: resolvers asApp, manifest scopes/modules unchanged (no major)', () => {
+  const index = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  assert.match(index, /resolver\.define\('semanticCapture'/);
+  assert.match(index, /resolver\.define\('semanticCaptureDiff'/);
+  assert.match(index, /api\.asApp\(\)\.requestJira/);
+  assert.match(index, /api\.asApp\(\)\.requestConfluence/);
+  assert.match(index, /semantic-manifest:latest:/);
+  const manifest = readFileSync(
+    new URL('../manifest.yml', import.meta.url), 'utf8');
+  const scopes = manifest.split('scopes:')[1].split('app:')[0]
+    .match(/- [\w:.-]+/g).map(s => s.slice(2));
+  assert.deepEqual(scopes, [
+    'read:chat:rovo', 'read:jira-work', 'write:jira-work',
+    'read:confluence-content.all', 'read:confluence-content.summary',
+    'read:confluence-user', 'read:space:confluence',
+    'read:page:confluence', 'search:confluence', 'storage:app',
+    'read:graph:user:atlassian', 'read:graph:team:atlassian',
+    'read:graph:issue:jira', 'read:graph:page:confluence',
+    'read:graph:goal:atlassian',
+  ]);
+  const frontend = readFileSync(
+    new URL('../src/frontend/index.jsx', import.meta.url), 'utf8');
+  assert.match(frontend, /Live semantic capture/);
+  assert.match(frontend, /semanticCaptureDiff/);
+});

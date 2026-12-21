@@ -33,6 +33,8 @@ const App = () => {
   const [drift, setDrift] = useState(null);
   const [usage, setUsage] = useState(null);
   const [recoveryDiff, setRecoveryDiff] = useState(null);
+  const [capture, setCapture] = useState(null);
+  const [captureDiff, setCaptureDiff] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { view.getContext().then(c => setModuleKey(c.moduleKey || '')); }, []);
   const run = async (key, payload) => { setBusy(true);
@@ -194,6 +196,69 @@ const App = () => {
                     tenant restore.</Text>
                 </Stack>
               )}
+            </Stack>
+          )}
+          <Heading size="medium">Live semantic capture — this site, as the app (asApp)</Heading>
+          <Text>Capture this installation's semantic manifest live via official
+            Jira/Confluence APIs as the app: data, configuration, permission,
+            workflow, user, dependency. Install BackupBlindspot on the source
+            site AND the target site — capture “source” in the source
+            installation and “target” in the target installation (a Forge app
+            cannot read another tenant), or capture both roles here for a
+            before/after restore into this same site. No new scopes: a
+            component the held scopes cannot read fails closed present:false
+            with the failure named and diffs as UNVERIFIED, never identical;
+            dependency stays UNVERIFIED without an operator inventory
+            (Marketplace apps/automation/IdP cannot be listed). Content and
+            account ids are hashed. Capture is not a backup or restore and
+            does not by itself prove recovery.</Text>
+          <Inline space="space.100" shouldWrap>
+            <Button isDisabled={busy} onClick={async () => { setBusy(true);
+              try { setCapture(await invoke('semanticCapture', { role: 'source', includeManifest: false })); }
+              finally { setBusy(false); } }}>
+              Capture source manifest (this site, asApp)
+            </Button>
+            <Button isDisabled={busy} onClick={async () => { setBusy(true);
+              try { setCapture(await invoke('semanticCapture', { role: 'target', includeManifest: false })); }
+              finally { setBusy(false); } }}>
+              Capture target manifest (this site, asApp)
+            </Button>
+            <Button isDisabled={busy} onClick={async () => { setBusy(true);
+              try { setCaptureDiff(await invoke('semanticCaptureDiff', {})); }
+              finally { setBusy(false); } }}>
+              Diff stored source vs target captures
+            </Button>
+          </Inline>
+          {capture?.error && <Text>Capture refused: {capture.error}</Text>}
+          {capture?.summary && (
+            <Stack space="space.050">
+              <Text>Captured {capture.role} manifest {String(capture.summary.manifestHash).slice(0, 16)}…
+                {' '}at {capture.summary.capturedAt}, liveCapture={String(capture.summary.liveCapture)},
+                {' '}complete={String(capture.summary.complete)}, stored={String(capture.stored)}
+                {capture.storeNote ? ` (${capture.storeNote})` : ''}. {capture.note}</Text>
+              {capture.summary.components.map(c => (
+                <Text key={c.component}>{c.present ? '✓' : '✗'} {c.component}
+                  {' '}[{c.present ? `present, ${c.count} item(s)` : 'present:false — UNVERIFIED in any diff'}]
+                  {c.failure ? ` — ${c.failure}` : ''}</Text>
+              ))}
+            </Stack>
+          )}
+          {captureDiff?.error && <Text>Capture diff refused: {captureDiff.error}</Text>}
+          {captureDiff?.diff && (
+            <Stack space="space.050">
+              <SectionMessage appearance="warning"
+                title={`Live capture diff score ${captureDiff.diff.score}/100 — ${captureDiff.diff.verdict}`}>
+                <Text>{captureDiff.pairSource}; sameTenant={String(captureDiff.sameTenant)}.
+                  {' '}{captureDiff.note}</Text>
+              </SectionMessage>
+              {captureDiff.diff.components.map(c => (
+                <Text key={c.component}>{c.status === 'IDENTICAL' ? '✓' : '✗'} {c.component}
+                  {' '}[{c.status}, weight {c.weight}, credit {c.credit}] {c.reason}</Text>
+              ))}
+              <Text>Recovery Evidence Certificate {String(captureDiff.certificate.certificateHash).slice(0, 16)}…
+                {' '}target {captureDiff.certificate.targetKind}, productionEvidence=
+                {String(captureDiff.certificate.productionEvidence)} (ephemeral examiner
+                key, private key discarded).</Text>
             </Stack>
           )}
           {chain && (chain.count !== undefined || chain.error) &&

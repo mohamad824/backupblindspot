@@ -724,3 +724,25 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 
 ## Empty-site restore proven (21 Dec 2026)
 - Site freshmandate-restore-20261221.atlassian.net: Jira 4/4 projects, 25/25 issues; Confluence 5/5 spaces, 23/23 pages restored. Empty-target restore PROVEN for this scope; semantic/dependency components beyond counts remain scoped honestly, fixture 25/100 unchanged.
+
+## Live semantic capture via Forge resolver asApp (21 Dec 2026, repo-only)
+- Shared capture core extracted to `src/semantic-capture.js`; connector
+  (`capture-semantic-manifests.mjs`, operator token) and Forge resolver
+  (`semanticCapture`/`semanticCaptureDiff` in `src/index.js`, `api.asApp()`)
+  run the identical component capture/diff logic — no transport drift.
+  Install on source + target, one role per installation; stored latest
+  pair in KVS, manifest JSON returned for cross-tenant carry-over; UI
+  capture/diff buttons added.
+- **No new scopes/modules, installation link unchanged** (minor-only);
+  components the held scopes cannot read fail closed `present: false`
+  with HTTP status named (UNVERIFIED, zero credit). Dependency stays
+  UNVERIFIED without an operator inventory. Identical/same-capture
+  self-diff refused; same-tenant before/after labelled `sameTenant`.
+- Mock-proven only: `test/semantic-capture-forge.test.js` 7 tests (incl.
+  scope-denied diff 65/100, scopes-unchanged guard); connector suite
+  still 12/12 after the core extraction. **Not deployed**: Forge CLI
+  `NOT_LOGGED_IN` in the build environment (no `FORGE_EMAIL`/
+  `FORGE_API_TOKEN`), production remains v3.16.0, no live capture
+  claimed. Next: Forge-login deploy (minor) + invoke capture on source
+  and target installations, record component outcomes as observed.
+- Tests 225/225.

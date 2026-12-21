@@ -1,4 +1,6 @@
-// Semantic manifest capture for source AND target Atlassian sites.
+// Semantic manifest capture for source AND target Atlassian sites
+// (operator-token transport; component capture itself lives in the shared
+// core src/semantic-capture.js, also used by the Forge asApp resolver).
 //
 // The Semantic Recovery Diff (src/core/semantic-recovery-diff.js) compares a
 // source manifest (before) against a restored manifest (after) per component
@@ -67,64 +69,22 @@
 // IDENTICAL), 3 capture succeeded but diff incomplete (changed / missing /
 // unverified components named), 1 usage or identity/capture error (no
 // manifest claim is emitted).
-import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { normalizeSiteUrl } from './capture-empty-target.mjs';
-import { DIFF_COMPONENTS, semanticRecoveryDiff }
-  from '../src/core/semantic-recovery-diff.js';
+import {
+  CAPTURE_SCHEMA, COMPONENT_SCOPES, NOT_CAPTURED, CaptureError,
+  captureManifestWithTransport, diffSemanticManifests, hashRef,
+  validateOperatorDependencies,
+} from '../src/semantic-capture.js';
 
-export const CAPTURE_SCHEMA = 'backupblindspot.semantic-manifest-capture/v1';
-const PAGE_CAP = 200;
-const PAGE_SIZE = 100;
+export { CAPTURE_SCHEMA, COMPONENT_SCOPES, NOT_CAPTURED,
+  validateOperatorDependencies };
 
-const hashRef = v => createHash('sha256').update(String(v)).digest('hex');
-const hashOrNull = v => (v == null || v === '' ? null : hashRef(v));
-const sorted = list => [...list].sort();
-const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-
-// Declared scope per component. present:true means "complete within this
-// scope", and the scope travels inside the manifest so a reader can see
-// exactly what an IDENTICAL classification does and does not cover.
-export const COMPONENT_SCOPES = {
-  data: 'Jira projects + issues (key, summary hash, status, priority, ' +
-    'resolution, project, created, assignee/reporter account hashes, ' +
-    'attachment metadata) and Confluence spaces + pages (id, title hash, ' +
-    'space, status, version number); comments, worklogs, page bodies and ' +
-    'attachment binaries are not captured',
-  configuration: 'Jira priorities, resolutions, issue types and field ' +
-    'definitions (name, custom flag, schema type); screens, field ' +
-    'configurations, notification schemes and global settings are not captured',
-  permission: 'Jira permission schemes with normalized grants and ' +
-    'project association, plus Confluence space permissions; issue-level ' +
-    'security schemes are not captured',
-  workflow: 'Jira workflows (name, status names, default flag) and the ' +
-    'status registry (name, status category); transitions, validators, ' +
-    'conditions and post-functions are not captured',
-  user: 'Jira users (account-id hash, account type, active flag, display-' +
-    'name/email hashes) and group names; group membership and product ' +
-    'access grants are not captured',
-  dependency: 'complete only with an operator-supplied dependency ' +
-    'inventory; Marketplace apps, automation rules and IdP configuration ' +
-    'cannot be listed through an Atlassian API token',
-};
-
-export const NOT_CAPTURED = [
-  'issue comments and worklogs',
-  'Confluence page bodies and attachment binaries',
-  'screens, field configurations, notification schemes, global settings',
-  'issue-level security schemes',
-  'workflow transitions, validators, conditions and post-functions',
-  'group membership and product access grants',
-  'Marketplace app data, automation rules and IdP configuration ' +
-    '(dependency component stays UNVERIFIED without an operator inventory)',
-];
-
-class CaptureError extends Error {}
-
-// One site's API reader. Every list reader is exhaustive or throws; the
-// component wrapper turns a throw into present:false for that component.
-function siteReader({ siteUrl, email, token, fetchFn }) {
+// One site's API reader over fetch + Basic auth. Throws CaptureError with
+// the path and status named; the shared core turns component-level throws
+// into present:false with that failure recorded.
+function siteGet({ siteUrl, email, token, fetchFn }) {
   const base = normalizeSiteUrl(siteUrl);
   const auth = 'Basic ' + Buffer.from(`${email}:${token}`).toString('base64');
   const get = async (path, { authenticated = true } = {}) => {
@@ -147,114 +107,7 @@ function siteReader({ siteUrl, email, token, fetchFn }) {
     catch { throw new CaptureError(`capture ${path} returned non-JSON; ` +
       'refusing partial registry'); }
   };
-
-  // startAt/total pagination (Jira project search, issue search, workflow
-  // search, group bulk). The reported total must be reached exactly.
-  const pagedTotal = async (label, pathFor, rowsOf) => {
-    const rows = []; let total = null;
-    for (let startAt = 0, page = 0; page < PAGE_CAP; page += 1) {
-      const json = await get(pathFor(startAt));
-      const batch = rowsOf(json);
-      if (!Array.isArray(batch) || typeof json?.total !== 'number')
-        throw new CaptureError(`incomplete capture: ${label} page shape unexpected`);
-      total = json.total;
-      rows.push(...batch);
-      if (rows.length >= total) break;
-      if (batch.length === 0)
-        throw new CaptureError(`incomplete capture: ${label} pagination ended before total`);
-      startAt += batch.length;
-      if (page === PAGE_CAP - 1)
-        throw new CaptureError(`incomplete capture: ${label} pagination cap reached`);
-    }
-    if (rows.length !== total)
-      throw new CaptureError(`incomplete capture: ${label} ${rows.length} rows vs total ${total}`);
-    return rows;
-  };
-
-  // Cursor pagination (Confluence v2 spaces/pages/space permissions).
-  const pagedCursor = async (label, pathFor, rowsOf) => {
-    const rows = []; let cursor = null;
-    for (let page = 0; page < PAGE_CAP; page += 1) {
-      const json = await get(pathFor(cursor));
-      const batch = rowsOf(json);
-      if (!Array.isArray(batch))
-        throw new CaptureError(`incomplete capture: ${label} page shape unexpected`);
-      rows.push(...batch);
-      const m = String(json?._links?.next || '').match(/[?&]cursor=([^&]+)/);
-      if (!m) break;
-      const next = decodeURIComponent(m[1]);
-      if (next === cursor)
-        throw new CaptureError(`incomplete capture: ${label} cursor repeated`);
-      cursor = next;
-      if (page === PAGE_CAP - 1)
-        throw new CaptureError(`incomplete capture: ${label} pagination cap reached`);
-    }
-    return rows;
-  };
-
-  // Short-page pagination for bare-array endpoints (users search). An exact
-  // multiple of the page size costs one extra empty page; that is the only
-  // way this endpoint signals the end, and guessing earlier would truncate.
-  const pagedArray = async (label, pathFor) => {
-    const rows = [];
-    for (let startAt = 0, page = 0; page < PAGE_CAP; page += 1) {
-      const json = await get(pathFor(startAt));
-      if (!Array.isArray(json))
-        throw new CaptureError(`incomplete capture: ${label} page shape unexpected`);
-      rows.push(...json);
-      if (json.length < PAGE_SIZE) break;
-      startAt += json.length;
-      if (page === PAGE_CAP - 1)
-        throw new CaptureError(`incomplete capture: ${label} pagination cap reached`);
-    }
-    return rows;
-  };
-
-  return { base, get, pagedTotal, pagedCursor, pagedArray };
-}
-
-// Items must be keyable and unique: a duplicate semantic id means the
-// registry cannot be diffed item-by-item, so the component fails closed
-// here instead of emitting a manifest the diff would mark UNVERIFIED.
-function finishItems(component, items) {
-  const seen = new Set();
-  for (const item of items) {
-    if (!item?.id || typeof item.id !== 'string')
-      throw new CaptureError(`${component}: item without a semantic id`);
-    if (seen.has(item.id))
-      throw new CaptureError(`${component}: duplicate semantic id ${item.id}`);
-    seen.add(item.id);
-  }
-  return items.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-}
-
-const requireField = (component, row, field) => {
-  const v = row?.[field];
-  if (v == null || v === '')
-    throw new CaptureError(`${component}: row missing required ${field}`);
-  return v;
-};
-
-// Operator dependency inventory: the only path to a present dependency
-// component. Validated strictly; a malformed or incomplete declaration is
-// rejected, never repaired into a claim.
-export function validateOperatorDependencies(input, role) {
-  if (input == null) return null;
-  if (!isObj(input) || input.complete !== true ||
-      typeof input.method !== 'string' || !input.method.trim() ||
-      !Array.isArray(input.items))
-    throw new CaptureError(`${role} dependency inventory must be ` +
-      '{ complete: true, method: "<how inventoried>", items: [...] }; ' +
-      'an incomplete declaration cannot make dependency present');
-  const items = input.items.map((item, i) => {
-    if (!isObj(item) || typeof item.id !== 'string' || !item.id.trim() ||
-        !isObj(item.fields))
-      throw new CaptureError(`${role} dependency item ${i} must be ` +
-        '{ id: "<stable id>", fields: {...} }');
-    return { id: item.id.trim(), fields: item.fields };
-  });
-  return { method: input.method.trim(),
-    items: finishItems('dependency', items) };
+  return { base, get };
 }
 
 export async function captureSemanticManifest({
@@ -267,8 +120,10 @@ export async function captureSemanticManifest({
       '(BB_SOURCE_EMAIL/BB_SOURCE_TOKEN, BB_TARGET_EMAIL/BB_TARGET_TOKEN, ' +
       'or ATLASSIAN_EMAIL/ATLASSIAN_API_TOKEN); none is created here and ' +
       'no live capture is claimed without them');
-  const dependencies = validateOperatorDependencies(operatorDependencies, role);
-  const api = siteReader({ siteUrl, email, token, fetchFn });
+  // Validate the operator inventory before any fetch, so a malformed
+  // declaration fails fast instead of after two site captures.
+  validateOperatorDependencies(operatorDependencies, role);
+  const api = siteGet({ siteUrl, email, token, fetchFn });
 
   // Identity gate: site identity from the site, credential proven live.
   // Failure here emits nothing.
@@ -282,351 +137,16 @@ export async function captureSemanticManifest({
     throw new CaptureError(`${role} /myself carried no accountId; ` +
       'credential not proven, refusing manifest');
 
-  // Shared core lists, fetched once; a failure is cached and re-thrown to
-  // every component that depends on the list, so each affected component
-  // is absent with the same named cause.
-  const cache = new Map();
-  const once = (name, load) => {
-    if (!cache.has(name)) cache.set(name, load());
-    return cache.get(name);
-  };
-  const projects = () => once('projects', () => api.pagedTotal('projects',
-    startAt => `/rest/api/3/project/search?startAt=${startAt}&maxResults=${PAGE_SIZE}`,
-    j => j.values));
-  const spaces = () => once('spaces', () => api.pagedCursor('spaces',
-    cursor => cursor
-      ? `/wiki/api/v2/spaces?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(cursor)}`
-      : `/wiki/api/v2/spaces?limit=${PAGE_SIZE}`,
-    j => j.results));
-
-  const captureData = async () => {
-    const [projectRows, spaceRows] = await Promise.all([projects(), spaces()]);
-    const spaceKeyById = new Map(spaceRows.map(s =>
-      [String(requireField('data', s, 'id')), requireField('data', s, 'key')]));
-    const issueRows = await api.pagedTotal('issues',
-      startAt => '/rest/api/3/search?jql=&startAt=' + startAt +
-        `&maxResults=${PAGE_SIZE}&fields=summary,status,priority,resolution,` +
-        'project,created,assignee,reporter,attachment',
-      j => j.issues);
-    const pageRows = await api.pagedCursor('pages',
-      cursor => cursor
-        ? `/wiki/api/v2/pages?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(cursor)}`
-        : `/wiki/api/v2/pages?limit=${PAGE_SIZE}`,
-      j => j.results);
-    const items = [
-      ...projectRows.map(p => ({
-        id: `project:${requireField('data', p, 'key')}`,
-        fields: { kind: 'project', nameHash: hashOrNull(p.name),
-          projectTypeKey: p.projectTypeKey ?? null, style: p.style ?? null,
-          leadHash: hashOrNull(p.lead?.accountId) },
-      })),
-      ...spaceRows.map(s => ({
-        id: `space:${requireField('data', s, 'key')}`,
-        fields: { kind: 'space', nameHash: hashOrNull(s.name),
-          type: s.type ?? null, status: s.status ?? null },
-      })),
-      ...issueRows.flatMap(issue => {
-        const key = requireField('data', issue, 'key');
-        const f = issue.fields || {};
-        const attachments = Array.isArray(f.attachment) ? f.attachment : [];
-        return [{
-          id: `issue:${key}`,
-          fields: { kind: 'issue', summaryHash: hashOrNull(f.summary),
-            status: f.status?.name ?? null,
-            priority: f.priority?.name ?? null,
-            resolution: f.resolution?.name ?? null,
-            projectKey: f.project?.key ?? null,
-            created: f.created ?? null,
-            assigneeHash: hashOrNull(f.assignee?.accountId),
-            reporterHash: hashOrNull(f.reporter?.accountId) },
-        }, ...attachments.map(a => ({
-          id: `attachment:${requireField('data', a, 'id')}`,
-          fields: { kind: 'attachment', issueKey: key,
-            filenameHash: hashOrNull(a.filename), size: a.size ?? null,
-            mimeType: a.mimeType ?? null },
-        }))];
-      }),
-      ...pageRows.map(p => ({
-        id: `page:${requireField('data', p, 'id')}`,
-        fields: { kind: 'page', titleHash: hashOrNull(p.title),
-          spaceKey: spaceKeyById.get(String(p.spaceId)) ?? null,
-          status: p.status ?? null,
-          versionNumber: p.version?.number ?? null },
-      })),
-    ];
-    return finishItems('data', items);
-  };
-
-  const captureConfiguration = async () => {
-    const [priorities, resolutions, issueTypes, fields] = await Promise.all([
-      api.get('/rest/api/3/priority'),
-      api.get('/rest/api/3/resolution'),
-      api.get('/rest/api/3/issuetype'),
-      api.get('/rest/api/3/field'),
-    ]);
-    for (const [name, rows] of [['priorities', priorities],
-        ['resolutions', resolutions], ['issue types', issueTypes],
-        ['fields', fields]])
-      if (!Array.isArray(rows))
-        throw new CaptureError(`incomplete capture: ${name} shape unexpected`);
-    return finishItems('configuration', [
-      ...priorities.map(p => ({
-        id: `priority:${requireField('configuration', p, 'name')}`,
-        fields: { kind: 'priority', name: p.name,
-          isDefault: p.isDefault ?? null },
-      })),
-      ...resolutions.map(r => ({
-        id: `resolution:${requireField('configuration', r, 'name')}`,
-        fields: { kind: 'resolution', name: r.name },
-      })),
-      ...issueTypes.map(t => ({
-        id: `issuetype:${requireField('configuration', t, 'name')}`,
-        fields: { kind: 'issuetype', name: t.name,
-          subtask: t.subtask ?? null,
-          hierarchyLevel: t.hierarchyLevel ?? null },
-      })),
-      ...fields.map(f => ({
-        id: `field:${requireField('configuration', f, 'name')}` +
-          (f.custom ? ':custom' : ':system'),
-        fields: { kind: 'field', name: f.name, custom: f.custom ?? null,
-          schemaType: f.schema?.type ?? null,
-          schemaItems: f.schema?.items ?? null,
-          schemaCustom: f.schema?.custom ?? null },
-      })),
-    ]);
-  };
-
-  const capturePermission = async () => {
-    const [projectRows, spaceRows, schemeList, roleRows] = await Promise.all([
-      projects(), spaces(),
-      api.get('/rest/api/3/permissionscheme'),
-      api.get('/rest/api/3/role'),
-    ]);
-    if (!Array.isArray(schemeList?.permissionSchemes))
-      throw new CaptureError('incomplete capture: permission schemes shape unexpected');
-    if (!Array.isArray(roleRows))
-      throw new CaptureError('incomplete capture: project roles shape unexpected');
-    const roleNameById = new Map(roleRows.map(r =>
-      [String(requireField('permission', r, 'id')),
-        requireField('permission', r, 'name')]));
-    // Project -> scheme association, every project or the component fails:
-    // a scheme registry without its associations cannot prove who sees what.
-    const schemeNameById = new Map(schemeList.permissionSchemes.map(s =>
-      [String(requireField('permission', s, 'id')),
-        requireField('permission', s, 'name')]));
-    const projectKeysByScheme = new Map();
-    for (const p of projectRows) {
-      const key = requireField('permission', p, 'key');
-      const scheme = await api.get(
-        `/rest/api/3/project/${encodeURIComponent(key)}/permissionscheme`);
-      if (scheme?.id == null)
-        throw new CaptureError(`permission: project ${key} scheme association missing`);
-      const name = schemeNameById.get(String(scheme.id)) ?? scheme.name;
-      if (!name)
-        throw new CaptureError(`permission: project ${key} references unknown scheme ${scheme.id}`);
-      if (!projectKeysByScheme.has(name)) projectKeysByScheme.set(name, []);
-      projectKeysByScheme.get(name).push(key);
-    }
-    const normalizeGrant = grant => {
-      const holder = grant?.holder || {};
-      const type = holder.type ?? 'unknown';
-      // Account ids are hashed; project-role ids are mapped to role names
-      // (ids differ across tenants, names are the semantic identity);
-      // group names and other parameters are already semantic.
-      const value = holder.accountId ? `account:${hashRef(holder.accountId)}`
-        : type === 'projectRole' && holder.parameter != null
-          ? `role:${roleNameById.get(String(holder.parameter)) ?? `id:${holder.parameter}`}`
-          : String(holder.parameter ?? holder.value ?? '');
-      return `${requireField('permission', grant, 'permission')}|${type}|${value}`;
-    };
-    const schemeItems = [];
-    for (const s of schemeList.permissionSchemes) {
-      const detail = await api.get(
-        `/rest/api/3/permissionscheme/${encodeURIComponent(s.id)}?expand=permissions`);
-      if (!Array.isArray(detail?.permissions))
-        throw new CaptureError(`permission: scheme ${s.name} grants not readable`);
-      schemeItems.push({
-        id: `permission-scheme:${s.name}`,
-        fields: { kind: 'permission-scheme', name: s.name,
-          grants: sorted(detail.permissions.map(normalizeGrant)),
-          projectKeys: sorted(projectKeysByScheme.get(s.name) || []) },
-      });
-    }
-    const spaceItems = [];
-    for (const s of spaceRows) {
-      const spaceId = requireField('permission', s, 'id');
-      const spaceKey = requireField('permission', s, 'key');
-      const rows = await api.pagedCursor(`space ${spaceKey} permissions`,
-        cursor => `/wiki/api/v2/spaces/${encodeURIComponent(spaceId)}/permissions` +
-          `?limit=${PAGE_SIZE}` +
-          (cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''),
-        j => j.results);
-      for (const row of rows) {
-        const principalType = row?.principal?.type ?? 'unknown';
-        const principalHash = hashOrNull(row?.principal?.id);
-        const operation = row?.operation?.key ?? null;
-        const targetType = row?.operation?.targetType ?? null;
-        if (!operation)
-          throw new CaptureError(`permission: space ${spaceKey} permission row missing operation`);
-        spaceItems.push({
-          id: `space-permission:${spaceKey}:${operation}:${targetType ?? ''}:` +
-            `${principalType}:${principalHash ?? 'none'}`,
-          fields: { kind: 'space-permission', spaceKey, operation,
-            targetType, principalType, principalHash },
-        });
-      }
-    }
-    return finishItems('permission', [...schemeItems, ...spaceItems]);
-  };
-
-  const captureWorkflow = async () => {
-    const [workflowRows, statusRows] = await Promise.all([
-      api.pagedTotal('workflows',
-        startAt => `/rest/api/3/workflow/search?startAt=${startAt}&maxResults=${PAGE_SIZE}`,
-        j => j.values),
-      api.get('/rest/api/3/status'),
-    ]);
-    if (!Array.isArray(statusRows))
-      throw new CaptureError('incomplete capture: statuses shape unexpected');
-    return finishItems('workflow', [
-      ...workflowRows.map(w => ({
-        id: `workflow:${requireField('workflow', w, 'name')}`,
-        fields: { kind: 'workflow', name: w.name,
-          statusNames: sorted((Array.isArray(w.statuses) ? w.statuses : [])
-            .map(s => requireField('workflow', s, 'name'))),
-          isDefault: w.isDefault ?? null },
-      })),
-      ...statusRows.map(s => ({
-        id: `status:${requireField('workflow', s, 'name')}`,
-        fields: { kind: 'status', name: s.name,
-          statusCategory: s.statusCategory?.key ?? null },
-      })),
-    ]);
-  };
-
-  const captureUser = async () => {
-    const [userRows, groupRows] = await Promise.all([
-      api.pagedArray('users',
-        startAt => `/rest/api/3/users/search?startAt=${startAt}&maxResults=${PAGE_SIZE}`),
-      api.pagedTotal('groups',
-        startAt => `/rest/api/3/group/bulk?startAt=${startAt}&maxResults=${PAGE_SIZE}`,
-        j => j.values),
-    ]);
-    return finishItems('user', [
-      ...userRows.map(u => ({
-        id: `user:${hashRef(requireField('user', u, 'accountId'))}`,
-        fields: { kind: 'user', accountType: u.accountType ?? null,
-          active: u.active ?? null,
-          displayNameHash: hashOrNull(u.displayName),
-          emailHash: hashOrNull(u.emailAddress) },
-      })),
-      ...groupRows.map(g => ({
-        id: `group:${requireField('user', g, 'name')}`,
-        fields: { kind: 'group', name: g.name },
-      })),
-    ]);
-  };
-
-  // Observable dependency subset. Recorded for the operator, never promoted
-  // to a complete registry on its own (see header). A read failure here is
-  // named in the provenance; it does not fabricate completeness either way.
-  const observedDependencies = [];
-  const observedFailures = [];
-  try {
-    const webhooks = await api.get('/rest/api/3/webhook');
-    if (!Array.isArray(webhooks?.values))
-      throw new CaptureError('webhooks shape unexpected');
-    for (const w of webhooks.values)
-      observedDependencies.push({
-        id: `webhook:${requireField('dependency', w, 'name')}`,
-        fields: { kind: 'webhook', name: w.name,
-          events: sorted(Array.isArray(w.events) ? w.events : []),
-          urlHash: hashOrNull(w.url), enabled: w.enabled ?? null },
-      });
-  } catch (e) { observedFailures.push(`webhooks: ${e.message}`); }
-  try {
-    const roles = await api.get('/rest/api/3/applicationrole');
-    if (!Array.isArray(roles))
-      throw new CaptureError('application roles shape unexpected');
-    for (const r of roles)
-      observedDependencies.push({
-        id: `application-role:${requireField('dependency', r, 'key')}`,
-        fields: { kind: 'application-role', key: r.key,
-          name: r.name ?? null,
-          groups: sorted(Array.isArray(r.groups) ? r.groups : []) },
-      });
-  } catch (e) { observedFailures.push(`application roles: ${e.message}`); }
-  // Duplicate observable ids (two webhooks, one name) keep both rows visible
-  // in provenance but can never join a present component.
-  const observedIds = observedDependencies.map(i => i.id);
-  const observedDuplicates = sorted([...new Set(observedIds
-    .filter((id, i) => observedIds.indexOf(id) !== i))]);
-
-  const loaders = { data: captureData, configuration: captureConfiguration,
-    permission: capturePermission, workflow: captureWorkflow,
-    user: captureUser };
-  const components = {};
-  const componentStatus = {};
-  for (const name of DIFF_COMPONENTS) {
-    if (name === 'dependency') {
-      if (dependencies && !observedDuplicates.length) {
-        const items = finishItems('dependency',
-          [...observedDependencies, ...dependencies.items]);
-        components.dependency = { present: true, items };
-        componentStatus.dependency = { present: true, count: items.length,
-          scope: COMPONENT_SCOPES.dependency,
-          method: `operator-declared complete inventory (${dependencies.method}) ` +
-            'plus API-observed webhooks/application roles; operator items ' +
-            'are declared, not API-verified' };
-      } else {
-        components.dependency = { present: false, items: [] };
-        componentStatus.dependency = { present: false, count: null,
-          scope: COMPONENT_SCOPES.dependency,
-          failure: dependencies
-            ? `observed dependency ids duplicate (${observedDuplicates.join(', ')}); ` +
-              'refusing to merge into a present registry'
-            : 'no operator dependency inventory supplied; Marketplace apps, ' +
-              'automation rules and IdP configuration cannot be listed ' +
-              'through an Atlassian API token, so dependency recovery is ' +
-              'UNVERIFIED (observable subset in capture.observedDependencies)' };
-      }
-      continue;
-    }
-    try {
-      const items = await loaders[name]();
-      components[name] = { present: true, items };
-      componentStatus[name] = { present: true, count: items.length,
-        scope: COMPONENT_SCOPES[name] };
-    } catch (e) {
-      // Partial items are discarded with the throw; only the named failure
-      // survives, so the diff sees UNVERIFIED instead of a truncated list.
-      components[name] = { present: false, items: [] };
-      componentStatus[name] = { present: false, count: null,
-        scope: COMPONENT_SCOPES[name], failure: e.message };
-    }
-  }
-
-  const complete = DIFF_COMPONENTS.every(n => componentStatus[n].present);
-  return {
-    label: label || `${role} manifest (${api.base})`,
-    origin: liveCapture ? 'atlassian-api-capture' : 'atlassian-api-capture (mock/unproven transport)',
-    ...(targetKind ? { targetKind } : {}),
-    components,
-    capture: {
-      schema: CAPTURE_SCHEMA, role, siteUrl: api.base, cloudId,
-      capturedAt, liveCapture: liveCapture === true,
-      operatorAccountHash: hashRef(myself.accountId),
-      method: 'connector/capture-semantic-manifests.mjs: official Atlassian ' +
-        'REST APIs, exhaustive pagination per component; a component that ' +
-        'cannot be read completely is present:false with the failure named',
-      complete, componentStatus, observedDependencies, observedFailures,
-      notCaptured: NOT_CAPTURED,
-      productionEvidence: false, restoreProven: false,
-      note: 'Manifest capture proves what the APIs reported at capture ' +
-        'time within each declared component scope. It is not a backup, ' +
-        'not a restore, and not recovery proof.',
-    },
-  };
+  return captureManifestWithTransport({
+    getJira: path => api.get(path),
+    getConfluence: path => api.get(path),
+    cloudId, operatorAccountHash: hashRef(myself.accountId),
+    role, label, targetKind, capturedAt, liveCapture,
+    operatorDependencies, siteUrl: api.base,
+    method: 'connector/capture-semantic-manifests.mjs: official Atlassian ' +
+      'REST APIs, exhaustive pagination per component; a component that ' +
+      'cannot be read completely is present:false with the failure named',
+  });
 }
 
 // Capture both sides and diff them. Refuses a self-diff before any fetch
@@ -647,10 +167,8 @@ export async function captureSemanticManifestPair({
   const targetManifest = await captureSemanticManifest({
     ...target, role: 'target', fetchFn: pick('target'),
     capturedAt, liveCapture });
-  if (sourceManifest.capture.cloudId === targetManifest.capture.cloudId)
-    throw new CaptureError('source and target share one cloudId ' +
-      `(${sourceManifest.capture.cloudId}); refusing a self-diff`);
-  const diff = semanticRecoveryDiff(sourceManifest, targetManifest);
+  const { diff } = diffSemanticManifests(sourceManifest, targetManifest,
+    { refuseSameTenant: true });
   return { sourceManifest, targetManifest, diff,
     report: {
       schema: CAPTURE_SCHEMA, capturedAt, liveCapture: liveCapture === true,

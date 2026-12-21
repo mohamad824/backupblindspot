@@ -30,6 +30,10 @@ import { buildRecoveryCertificate, signRecoveryCertificate }
 import { recordedRealDiff, RECORDED_REAL_LABEL }
   from './core/recovery-diff-fixture.js';
 import { remediationPlan } from './core/recovery-remediation.js';
+import { captureManifestWithTransport, diffSemanticManifests,
+  summarizeManifest, validateManifestInput, hashRef, CaptureError }
+  from './semantic-capture.js';
+import { buildRoute } from './forge-route.js';
 import { emptyUsageDay, recordUsage, summarizeUsage } from './core/usage-metrics.js';
 
 const nowIso = () => new Date().toISOString();
@@ -517,5 +521,144 @@ resolver.define('semanticRecoveryDiff', async ({ context }) => {
       + '(priority migrated, page id remapped). Pure clean/empty Atlassian '
       + 'tenant restore remains NOT PROVEN. Verify the certificate '
       + 'independently with connector/verify-recovery-certificate.mjs/.py.' };
+});
+// Live semantic capture via Forge asApp (this installation only). Install
+// the app on the source site AND the target site; capture role=source in
+// the source installation and role=target in the target installation (or
+// both roles in one installation for a before/after restore into the same
+// site). A Forge app cannot read another tenant: cross-tenant diffs carry
+// the manifest JSON (returned here, includeManifest) to the other side's
+// semanticCaptureDiff payload or to connector/semantic-recovery-diff.mjs.
+// No new scopes: components the held scopes cannot read (e.g. user
+// registry without read:jira-user) fail closed present:false with the
+// HTTP failure named, so the diff marks them UNVERIFIED, never IDENTICAL.
+// Dependency likewise stays UNVERIFIED without an operator inventory.
+const CAPTURE_ROLES = ['source', 'target'];
+const CAPTURE_TARGET_KINDS = ['atlassian-tenant', 'vendor-tenant',
+  'isolated-empty', 'undeclared'];
+export const semanticManifestKey = role => `semantic-manifest:latest:${role}`;
+const KVS_MANIFEST_BYTE_CAP = 200_000;
+async function forgeGet(request, path) {
+  const res = await request(buildRoute(route, path));
+  if (!res.ok)
+    throw new CaptureError(`capture ${path.split('?')[0]} HTTP ${res.status} ` +
+      'asApp (scope not held or app lacks access); refusing partial registry');
+  try { return await res.json(); }
+  catch { throw new CaptureError(`capture ${path.split('?')[0]} returned ` +
+    'non-JSON asApp; refusing partial registry'); }
+}
+resolver.define('semanticCapture', async ({ payload, context }) => {
+  const principal = principalOf(context);
+  const tenantId = tenantOf(context);
+  if (!principal) return refused('Forbidden: no trusted principal.');
+  if (!tenantId)
+    return refused('Forbidden: invocation tenant (cloudId) unavailable; ' +
+      'refusing manifest without site identity.');
+  const role = payload?.role;
+  if (!CAPTURE_ROLES.includes(role))
+    return refused("role must be 'source' or 'target' (capture source in " +
+      'the source installation, target in the target installation).');
+  const targetKind = payload?.targetKind ?? null;
+  if (targetKind !== null && !CAPTURE_TARGET_KINDS.includes(targetKind))
+    return refused(`targetKind must be one of ${CAPTURE_TARGET_KINDS.join(', ')}.`);
+  let manifest;
+  try {
+    manifest = await captureManifestWithTransport({
+      getJira: path => forgeGet(r => api.asApp().requestJira(r), path),
+      getConfluence: path => forgeGet(r => api.asApp().requestConfluence(r), path),
+      cloudId: tenantId, operatorAccountHash: hashRef(principal),
+      role, targetKind: role === 'target' ? targetKind : null,
+      capturedAt: nowIso(), liveCapture: true,
+      operatorDependencies: payload?.operatorDependencies ?? null,
+      origin: 'forge-asapp-capture',
+      label: `${role} manifest (Forge asApp, this installation)`,
+      method: 'Forge resolver semanticCapture: api.asApp() official ' +
+        'Jira/Confluence REST APIs in this installation, exhaustive ' +
+        'pagination per component within held scopes; a component that ' +
+        'cannot be read completely is present:false with the failure named',
+      // Resolver time/size bounds: exhaustive within these caps or absent.
+      pageCap: 50, pageSize: 100, itemCap: 5000,
+    });
+  } catch (e) {
+    return refused(`Semantic capture refused: ${e.message}`);
+  }
+  const summary = summarizeManifest(manifest);
+  let stored = false; let storeNote = null;
+  const bytes = JSON.stringify(manifest).length;
+  if (bytes <= KVS_MANIFEST_BYTE_CAP) {
+    try {
+      await kvs.set(semanticManifestKey(role),
+        { manifest, manifestHash: summary.manifestHash, storedAt: nowIso() });
+      stored = true;
+    } catch (e) { storeNote = `KVS store failed: ${e.message}`; }
+  } else {
+    storeNote = `manifest ${bytes} bytes exceeds KVS store cap ` +
+      `${KVS_MANIFEST_BYTE_CAP}; returned but not stored — diff it via ` +
+      'payload/CLI instead of the stored pair';
+  }
+  return { role, stored, storeNote, summary,
+    ...(payload?.includeManifest === false ? {} : { manifest }),
+    note: 'Live asApp capture of THIS installation only. Capture the ' +
+      'other side in its own installation (install on source + target), ' +
+      'then diff the stored pair here or carry the manifest JSON across. ' +
+      'Components present:false are UNVERIFIED in any diff, never ' +
+      'identical. Capture is not a backup/restore and not recovery proof.' };
+});
+// Diff two captured manifests: payload pair (cross-tenant carry-over) or
+// the stored latest source+target pair in this installation. Same capture
+// refused; same tenant at two times labelled sameTenant (before/after),
+// not cross-tenant restore proof. Certificate is ephemeral-signed and
+// productionEvidence stays false.
+resolver.define('semanticCaptureDiff', async ({ payload, context }) => {
+  if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
+  let sourceManifest; let targetManifest; let pairSource;
+  const hasPayloadPair = payload?.sourceManifest || payload?.targetManifest;
+  try {
+    if (hasPayloadPair) {
+      if (!payload.sourceManifest || !payload.targetManifest)
+        return refused('Provide both sourceManifest and targetManifest, or neither (stored pair).');
+      for (const [m, role] of [[payload.sourceManifest, 'source'],
+          [payload.targetManifest, 'target']]) {
+        if (JSON.stringify(m).length > 1_000_000)
+          return refused(`${role} manifest payload exceeds 1MB cap.`);
+        validateManifestInput(m, role);
+      }
+      sourceManifest = payload.sourceManifest;
+      targetManifest = payload.targetManifest;
+      pairSource = 'payload manifests (captured in their own installations, carried over)';
+    } else {
+      const [s, t] = await Promise.all([
+        kvs.get(semanticManifestKey('source')).catch(() => null),
+        kvs.get(semanticManifestKey('target')).catch(() => null),
+      ]);
+      if (!s?.manifest || !t?.manifest)
+        return refused('Stored pair incomplete: ' +
+          `${!s?.manifest ? 'no stored source capture (run semanticCapture role=source) ' : ''}` +
+          `${!t?.manifest ? 'no stored target capture (run semanticCapture role=target)' : ''}` +
+          '— or pass sourceManifest+targetManifest captured in the other installation.');
+      sourceManifest = s.manifest; targetManifest = t.manifest;
+      pairSource = 'stored latest source+target captures in this installation';
+    }
+    const { diff, sameTenant, source, target } =
+      diffSemanticManifests(sourceManifest, targetManifest);
+    const { publicKey, privateKey } = generateConnectorKeyPair();
+    const certificate = signRecoveryCertificate(buildRecoveryCertificate({
+      diff, sourceManifest, restoredManifest: targetManifest,
+      issuedAt: nowIso(),
+      issuer: 'ephemeral examiner key (Forge semanticCaptureDiff; private key discarded)',
+    }), privateKey);
+    return { pairSource, sameTenant, source, target, diff, certificate,
+      publicKey, remediation: remediationPlan(diff),
+      note: (sameTenant
+        ? 'Same-tenant before/after diff (same cloudId, different capture times): not cross-tenant restore proof. '
+        : 'Cross-tenant diff (different cloudIds): each side captured in its own installation. ')
+        + 'An IDENTICAL diff is scoped to the captured registries; '
+        + 'present:false components are UNVERIFIED with zero credit. '
+        + 'Pure clean/empty Atlassian tenant restore is not proven by '
+        + 'capture+diff alone. Verify the certificate independently with '
+        + 'connector/verify-recovery-certificate.mjs/.py.' };
+  } catch (e) {
+    return refused(`Semantic capture diff refused: ${e.message}`);
+  }
 });
 export const handler = resolver.getDefinitions();
