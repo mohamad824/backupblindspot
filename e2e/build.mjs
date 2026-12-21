@@ -3,7 +3,7 @@
 // aliasing only @forge/react and @forge/bridge to the semantic-DOM mocks in
 // e2e/mocks. Everything else (React, all UI copy and logic) is production code.
 import { build } from 'esbuild';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -24,14 +24,5 @@ await build({
   define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'info',
 });
-await writeFile(join(here, 'dist/index.html'), `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<title>BackupBlindspot — local e2e harness (not Atlassian)</title></head>
-<body>
-<p data-testid="harness-banner">LOCAL E2E HARNESS — real frontend + real core,
-mocked Forge chrome. Not live Atlassian evidence.</p>
-<div id="root"></div>
-<script src="/bundle.js"></script>
-</body></html>
-`);
+await copyFile(join(here, 'index.html'), join(here, 'dist/index.html'));
 console.log('e2e harness built: e2e/dist/index.html + bundle.js');
