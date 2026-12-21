@@ -31,7 +31,7 @@ import { recordedRealDiff, RECORDED_REAL_LABEL }
   from './core/recovery-diff-fixture.js';
 import { remediationPlan } from './core/recovery-remediation.js';
 import { captureManifestWithTransport, diffSemanticManifests,
-  summarizeManifest, validateManifestInput, hashRef, CaptureError }
+  summarizeManifest, validateManifestInput, hashRef, CaptureError, compactManifest, expandCompactManifest, chunkString }
   from './semantic-capture.js';
 import { buildRoute } from './forge-route.js';
 import { emptyUsageDay, recordUsage, summarizeUsage } from './core/usage-metrics.js';
@@ -584,19 +584,17 @@ resolver.define('semanticCapture', async ({ payload, context }) => {
   }
   const summary = summarizeManifest(manifest);
   let stored = false; let storeNote = null;
-  const bytes = JSON.stringify(manifest).length;
-  if (bytes <= KVS_MANIFEST_BYTE_CAP) {
-    try {
-      await kvs.set(semanticManifestKey(role),
-        { manifest, manifestHash: summary.manifestHash, storedAt: nowIso() });
-      stored = true;
-    } catch (e) { storeNote = `KVS store failed: ${e.message}`; }
-  } else {
-    storeNote = `manifest ${bytes} bytes exceeds KVS store cap ` +
-      `${KVS_MANIFEST_BYTE_CAP}; returned but not stored — diff it via ` +
-      'payload/CLI instead of the stored pair';
-  }
-  return { role, stored, storeNote, summary,
+  const json = JSON.stringify(manifest); const bytes = json.length;
+  try {
+    const chunks = chunkString(json);
+    for (let i=0;i<chunks.length;i++)
+      await kvs.set(`${semanticManifestKey(role)}:chunk:${i}`, chunks[i]);
+    await kvs.set(semanticManifestKey(role),
+      { chunked:true, chunks:chunks.length, bytes, manifestHash:summary.manifestHash, storedAt:nowIso() });
+    stored = true; storeNote = `chunked ${chunks.length} KVS chunks`;
+  } catch(e){ storeNote = `KVS chunk store failed: ${e.message}`; }
+  const compact = compactManifest(manifest);
+  return { role, stored, storeNote, summary, compact, compactBytes: JSON.stringify(compact).length,
     ...(payload?.includeManifest === false ? {} : { manifest }),
     note: 'Live asApp capture of THIS installation only. Capture the ' +
       'other side in its own installation (install on source + target), ' +
@@ -612,9 +610,16 @@ resolver.define('semanticCapture', async ({ payload, context }) => {
 resolver.define('semanticCaptureDiff', async ({ payload, context }) => {
   if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
   let sourceManifest; let targetManifest; let pairSource;
-  const hasPayloadPair = payload?.sourceManifest || payload?.targetManifest;
+  const hasPayloadPair = payload?.sourceManifest || payload?.targetManifest || payload?.sourceCompact || payload?.targetCompact;
   try {
     if (hasPayloadPair) {
+      if (payload.sourceCompact || payload.targetCompact) {
+        if (!payload.sourceCompact || !payload.targetCompact)
+          return refused('Provide both compact manifests.');
+        sourceManifest = expandCompactManifest(typeof payload.sourceCompact==='string'?JSON.parse(payload.sourceCompact):payload.sourceCompact);
+        targetManifest = expandCompactManifest(typeof payload.targetCompact==='string'?JSON.parse(payload.targetCompact):payload.targetCompact);
+        pairSource = 'compact cross-tenant manifests (id+fieldHash)';
+      } else {
       if (!payload.sourceManifest || !payload.targetManifest)
         return refused('Provide both sourceManifest and targetManifest, or neither (stored pair).');
       for (const [m, role] of [[payload.sourceManifest, 'source'],
@@ -625,18 +630,25 @@ resolver.define('semanticCaptureDiff', async ({ payload, context }) => {
       }
       sourceManifest = payload.sourceManifest;
       targetManifest = payload.targetManifest;
-      pairSource = 'payload manifests (captured in their own installations, carried over)';
+      pairSource = 'payload manifests (captured in their own installations, carried over)'; }
     } else {
       const [s, t] = await Promise.all([
         kvs.get(semanticManifestKey('source')).catch(() => null),
         kvs.get(semanticManifestKey('target')).catch(() => null),
       ]);
-      if (!s?.manifest || !t?.manifest)
+      const load = async rec => {
+        if (rec?.manifest) return rec.manifest;
+        if (!rec?.chunked) return null;
+        let json=''; for(let i=0;i<rec.chunks;i++){const c=await kvs.get(`${semanticManifestKey(rec===s?'source':'target')}:chunk:${i}`); if(typeof c!=='string') return null; json+=c;}
+        return JSON.parse(json);
+      };
+      const sMan = await load(s); const tMan = await load(t);
+      if (!sMan || !tMan)
         return refused('Stored pair incomplete: ' +
-          `${!s?.manifest ? 'no stored source capture (run semanticCapture role=source) ' : ''}` +
-          `${!t?.manifest ? 'no stored target capture (run semanticCapture role=target)' : ''}` +
+          `${!sMan ? 'no stored source capture (run semanticCapture role=source) ' : ''}` +
+          `${!tMan ? 'no stored target capture (run semanticCapture role=target)' : ''}` +
           '— or pass sourceManifest+targetManifest captured in the other installation.');
-      sourceManifest = s.manifest; targetManifest = t.manifest;
+      sourceManifest = sMan; targetManifest = tMan;
       pairSource = 'stored latest source+target captures in this installation';
     }
     const { diff, sameTenant, source, target } =

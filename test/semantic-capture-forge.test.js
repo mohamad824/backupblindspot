@@ -202,3 +202,10 @@ test('forge wiring: resolvers asApp, manifest scopes/modules unchanged (no major
   assert.match(frontend, /Live semantic capture/);
   assert.match(frontend, /semanticCaptureDiff/);
 });
+
+test('compact manifest + chunking roundtrip', async () => {
+  const { compactManifest, expandCompactManifest, chunkString } = await import('../src/semantic-capture.js');
+  const m={label:'s',components:{data:{present:true,items:[{id:'KAN-1',status:'Done'}]},configuration:{present:false,items:[]},permission:{present:false,items:[]},workflow:{present:false,items:[]},user:{present:false,items:[]},dependency:{present:false,items:[]}},capture:{cloudId:'a',role:'source',capturedAt:'t'}};
+  const c=compactManifest(m); assert.equal(expandCompactManifest(c).components.data.items[0].id,'KAN-1');
+  assert.equal(chunkString('abcdef',2).join(''),'abcdef');
+});

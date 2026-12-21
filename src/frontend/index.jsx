@@ -224,12 +224,12 @@ const App = () => {
             does not by itself prove recovery.</Text>
           <Inline space="space.100" shouldWrap>
             <Button isDisabled={busy} onClick={async () => { setBusy(true);
-              try { const r=await invoke('semanticCapture', { role: 'source', includeManifest: true }); setCapture(r); if(r.manifest) setManifestJson(JSON.stringify(r.manifest)); }
+              try { const r=await invoke('semanticCapture', { role: 'source', includeManifest: true }); setCapture(r); if(r.compact) setManifestJson(JSON.stringify(r.compact)); }
               finally { setBusy(false); } }}>
               Capture source manifest (this site, asApp)
             </Button>
             <Button isDisabled={busy} onClick={async () => { setBusy(true);
-              try { const r=await invoke('semanticCapture', { role: 'target', includeManifest: true }); setCapture(r); if(r.manifest) setManifestJson(JSON.stringify(r.manifest)); }
+              try { const r=await invoke('semanticCapture', { role: 'target', includeManifest: true }); setCapture(r); if(r.compact) setManifestJson(JSON.stringify(r.compact)); }
               finally { setBusy(false); } }}>
               Capture target manifest (this site, asApp)
             </Button>
@@ -243,10 +243,10 @@ const App = () => {
           <TextArea value={manifestJson} onChange={e => setManifestJson(e.target.value)} placeholder="This site manifest JSON (filled after capture)" />
           <TextArea value={otherManifestJson} onChange={e => setOtherManifestJson(e.target.value)} placeholder="Other site manifest JSON" />
           <Button isDisabled={busy} onClick={async () => { setBusy(true);
-            try { setCaptureDiff(await invoke('semanticCaptureDiff', { sourceManifest: JSON.parse(manifestJson), targetManifest: JSON.parse(otherManifestJson) })); }
+            try { setCaptureDiff(await invoke('semanticCaptureDiff', { sourceCompact: JSON.parse(otherManifestJson), targetCompact: JSON.parse(manifestJson) })); }
             catch(e) { setCaptureDiff({ error: String(e.message || e) }); }
             finally { setBusy(false); } }}>
-            Diff pasted source vs target manifests (cross-tenant)
+            Diff compact other-source vs this-target (cross-tenant)
           </Button>
           {capture?.error && <Text>Capture refused: {capture.error}</Text>}
           {capture?.summary && (

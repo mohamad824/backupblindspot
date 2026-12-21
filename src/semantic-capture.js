@@ -43,6 +43,7 @@
 import { createHash } from 'node:crypto';
 import { DIFF_COMPONENTS, semanticRecoveryDiff, manifestHash }
   from './core/semantic-recovery-diff.js';
+import { canonical } from './core/engine.js';
 
 export const CAPTURE_SCHEMA = 'backupblindspot.semantic-manifest-capture/v1';
 export const hashRef = v => createHash('sha256').update(String(v)).digest('hex');
@@ -628,6 +629,29 @@ export async function captureManifestWithTransport({
     },
   };
 }
+
+
+// Compact cross-tenant transfer: item id + truncated field hash only.
+// Full manifest stays chunked in KVS; compact code is ~10x smaller so a
+// browser agent can carry it between installations without clipboard.
+export function compactManifest(manifest){
+  const components={};
+  for(const name of DIFF_COMPONENTS){
+    const c=manifest.components?.[name];
+    components[name]=c?.present?{p:1,i:c.items.map(it=>{const{id,...rest}=it;return[id,hashRef(canonical(rest)).slice(0,16)]})}:{p:0,i:[]};
+  }
+  return {v:2,label:manifest.label,origin:manifest.origin,targetKind:manifest.targetKind||null,
+    capture:{cloudId:manifest.capture?.cloudId,role:manifest.capture?.role,capturedAt:manifest.capture?.capturedAt,liveCapture:manifest.capture?.liveCapture,complete:manifest.capture?.complete,componentStatus:manifest.capture?.componentStatus},
+    components};
+}
+export function expandCompactManifest(compact){
+  if(!compact||compact.v!==2) throw new CaptureError('compact manifest v2 required');
+  const components={};
+  for(const name of DIFF_COMPONENTS){const c=compact.components?.[name];
+    components[name]={present:c?.p===1,items:(c?.i||[]).map(([id,h])=>({id,fieldHash:h}))};}
+  return {label:compact.label,origin:compact.origin,targetKind:compact.targetKind,components,capture:compact.capture};
+}
+export const chunkString=(str,size=80000)=>{const out=[];for(let i=0;i<str.length;i+=size)out.push(str.slice(i,i+size));return out.length?out:[''];};
 
 // Compact per-manifest summary for UI/resolver responses (no item bodies).
 export function summarizeManifest(manifest) {
