@@ -778,3 +778,16 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   Verdict remains **RECOVERY NOT PROVEN**, fixture 25/100
   unchanged, live upper bound 51.1/100 unchanged pending
   recapture with workflow present.
+
+## Evidence bundle + README sync (21 Dec 2026)
+- Verifiable bundle `docs/EVIDENCE-BUNDLE-20261221.json`: empty-target
+  restore (Jira 4/4 + 25/25, Confluence 5/5 + 23/23), source/target
+  manifest fingerprint prefixes + capture timestamps, semantic
+  verification per component (data/configuration/permission/workflow
+  manual/user/dependency; comment/relation identity UNVERIFIED),
+  score upper bound 51.1/100, verdict RECOVERY NOT PROVEN, canonical
+  SHA-256 inside the bundle; `node connector/verify-evidence-bundle.mjs`
+  recomputes it (ok:true). Tampering any field breaks the checksum.
+- README evidence snapshot updated to 21 Dec 2026 and test claims
+  aligned to 226/226 across README/CONNECTORS/ATLASSIAN-INTEGRATION/
+  AUDIT-REPORT/EXTERNAL-VALIDATION; `check:docs` ok, testClaim 226.

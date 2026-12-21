@@ -1,0 +1,86 @@
+{
+  "bundle": "BackupBlindspot empty-target restore + semantic verification evidence",
+  "generatedAt": "2026-12-21T07:00:00Z",
+  "date": "2026-12-21",
+  "source": {
+    "site": "freshmandate.atlassian.net",
+    "jiraProjects": 4,
+    "jiraWorkItems": 25,
+    "confluenceSpaces": 5,
+    "confluencePages": 23,
+    "manifestFingerprintPrefix": "5716307a984c6417",
+    "captureAt": "2026-12-21T02:54:35.233Z",
+    "complete": false
+  },
+  "target": {
+    "site": "freshmandate-restore-20261221.atlassian.net",
+    "preState": "verified empty: no first project/space",
+    "jiraPlan": "RESTORE-20261221-JIRA Complete 07:21 WIB, 4/4 projects, 25/25 work items, attachments 96.8 KB",
+    "confluencePlan": "RESTORE-20261221-CONFLUENCE Complete 07:26 WIB, 5/5 spaces, 23/23 pages, attachments 128 KB",
+    "manifestFingerprintPrefix": "2db0813e3a95c331",
+    "captureAt": "2026-12-21T02:55:27.074Z",
+    "complete": false
+  },
+  "semanticVerification": {
+    "method": "live Forge asApp semantic capture, compact manifest diff (id+fieldHash16), weighted Recovery Completeness Score; not counts only",
+    "data": {
+      "source": 62,
+      "target": 60,
+      "identical": 37,
+      "changed": 1,
+      "missing": 24,
+      "extra": 22,
+      "note": "missing/extra largely page-ID remap; KAN-9/KAN-10 absent in target"
+    },
+    "configuration": {
+      "source": 101,
+      "target": 88,
+      "identical": 80,
+      "missing": 21,
+      "extra": 8,
+      "note": "extra = 8 '(migrated)' fields; 3 source resolutions missing"
+    },
+    "permission": {
+      "source": 585,
+      "target": 325,
+      "identical": 322,
+      "changed": 3,
+      "missing": 260,
+      "extra": 0
+    },
+    "workflow": {
+      "apiCapture": "UNVERIFIED Authentication Required both tenants",
+      "manualVerification": "IDENTICAL structure: SVS2 active workflow + KAN/SAM1/SRT2 team-managed workflows, statuses/transitions match; metadata ID/Last Updated/migrated note differ; operator-attested, not API capture"
+    },
+    "user": {
+      "source": 40,
+      "target": 49,
+      "note": "item-level identity not fully verified; score uses upper bound"
+    },
+    "dependency": {
+      "source": 7,
+      "target": 4,
+      "note": "operator inventory docs/DEPENDENCY-INVENTORY-20261221.json; missing target apps = real blindspot"
+    },
+    "commentsAttachmentsRelationsMetadata": "attachment bytes transferred (96.8 KB Jira / 128 KB Confluence); field hashes cover issue/page metadata; comment/relation-level identity NOT separately proven live — UNVERIFIED, zero credit claimed",
+    "scoreUpperBound": 51.1,
+    "scoreMax": 100,
+    "fixtureScore": 25,
+    "verdict": "RECOVERY NOT PROVEN"
+  },
+  "alert": {
+    "liveTestIssue": "KAN-11",
+    "scope": "alert issue creation path proven; live drift/scheduled alert delivery NOT proven"
+  },
+  "tests": "226/226",
+  "notProven": [
+    "RECOVERABLE",
+    "complete semantic recovery",
+    "workflow API capture",
+    "dependency recovery (apps missing in target)",
+    "live drift alert delivery",
+    "other-organization validation",
+    "sustained use"
+  ],
+  "canonicalSha256": "d263b48ff7234966965efed793dde101e321fe086f5d9b21e4a2627d34b385aa"
+}
