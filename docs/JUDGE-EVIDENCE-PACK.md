@@ -9,8 +9,9 @@ Attester provisioned, 8 empty extra groups deleted after default
 group move; honest ceiling 93.7; dead-ends: Chat Notifications /
 Microsoft Teams system app users missing, development app users
 changed, projectRole ID mismatch, page-ID collision. Billing
-warning: target Standard trial 2 licensed seats, next billing
-4 Jan 2027 — cancel/downgrade before then, no payment made). Scope: one real
+resolved 22 Dec 2026: target Standard trial downgraded to Free
+without payment, 4 Jan 2027 billing gone; Rewind Backups
+uninstalled from both tenants, no active subscription). Scope: one real
 source tenant (`freshmandate.atlassian.net`) restored to one real
 initially-empty target tenant
 (`freshmandate-restore-20261221.atlassian.net`), plus a separate

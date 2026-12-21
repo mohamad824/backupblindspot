@@ -994,9 +994,12 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   operator omission.
 - Rewind Backups for Jira free trial installed on the target
   21 Dec 2026, trial ends 20 Jan 2027, no payment entered.
+  (Resolved 22 Dec 2026: uninstalled from both tenants, no active
+  subscription.)
 - Atlassian Standard trial started on the target site, ends
   4 Jan 2027, no payment entered now; it must be cancelled before it
-  ends to avoid charges.
+  ends to avoid charges. (Resolved 22 Dec 2026: downgraded to Free,
+  billing date gone.)
 - Raw restore score stays 51.1/100 upper bound, verdict RECOVERY NOT
   PROVEN until the app cross-tenant diff over fresh captures proves
   the remediation score. Tests 263/263.
@@ -1117,6 +1120,7 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   KB + CONFCLOUD-75205), no API sets them, so 22 remapped pages stay
   CHANGED and 100/100 IDENTICAL is not reachable cross-tenant today.
   Target Standard trial ends 4 Jan 2027; cancel before it ends.
+  (Resolved 22 Dec 2026: downgraded to Free.)
 - Code step in this change (no tenant touched): default-group
   sitename normalization extended to user group names and
   permission-scheme `group` holders (custom verbatim, collision
@@ -1449,8 +1453,9 @@ live evidence, never deleted to chase score); permission-scheme
 projectRole IDs differ cross-tenant; Confluence page-ID collision
 on recreate.
 
-**Billing warning (operator action required):** the target
-tenant Standard trial shows **2 licensed seats** with next
-billing **4 Jan 2027**. Cancel or downgrade the trial before
-that date to avoid charges; no payment was entered for the
-alignment steps.
+**Billing resolved 22 Dec 2026:** the target Standard trial was
+downgraded to **Free** without payment; the 4 Jan 2027 billing
+date is gone and no payment information exists. Rewind Backups
+for Jira was uninstalled from both source and target tenants the
+same day; billing shows only a Reactivate option, no active
+subscription, plan, price, cycle, or next bill date.

@@ -174,9 +174,11 @@ check map in docs/TESTING.md.
   impossible today). Named dead-ends: Chat Notifications /
   Microsoft Teams system app users still missing on target,
   development app users changed (kept for live evidence, not
-  deleted). **Billing warning:** the target Standard trial shows
-  2 licensed seats with next billing **4 Jan 2027** — cancel or
-  downgrade before that date; no payment has been made. Full
+  deleted). **Billing resolved 22 Dec 2026:** the target Standard trial was
+  downgraded to **Free** without payment; the 4 Jan 2027 billing
+  date is gone, Jira/Confluence Free, no payment information.
+  Rewind Backups was uninstalled from both tenants the same day,
+  with no active subscription. Full
   tenant stays PARTIALLY PROVEN, not RECOVERABLE; the narrow
   PRV1/PRV drill stays separately RECOVERABLE — PROVEN BY DRILL.
 - **Proven narrow-scope operator drill (21 Dec 2026):** the engine

@@ -16,10 +16,10 @@ Status at writing, all labelled, none merged:
   labelled scope only (`docs/proven-scope-drill/`). It does not widen to
   the full tenant; its bundle recorded the full tenant at 69.5/100 at
   drill time.
-- Target site Atlassian Standard trial ends **4 Jan 2027**, no payment
-  entered; it must be cancelled before it ends to avoid charges. Any
-  admin remediation below that needs Standard features must finish, or
-  be re-planned, before that date.
+- Target Standard trial was downgraded to **Free** on 22 Dec 2026
+  without payment; the 4 Jan 2027 billing date is gone. Rewind
+  Backups was uninstalled from both tenants the same day with no
+  active subscription.
 
 ## The three gates for "full tenant proven"
 
@@ -274,8 +274,8 @@ Needs parent browser/admin, exact next steps in order:
 5. Data: freeze source, identify the 4 missing issue keys from the
    diff, restore/recreate exactly those on target, accept CHANGED for
    recreated issues. Re-capture + diff.
-6. Before **4 Jan 2027**: cancel the target Standard trial (or finish
-   every step that needs it). No payment method is entered.
+6. Done 22 Dec 2026: target Standard trial downgraded to Free, no
+   payment method entered, 4 Jan 2027 billing date gone.
 7. Only if a future identity-preserving restore makes all six
    components IDENTICAL: run the signed full-tenant drill (gate 2) with
    production evidence (gate 3) and let the engine decide. Until then
@@ -576,6 +576,6 @@ system app users missing on target; development app users changed
 (kept for evidence); permission-scheme projectRole ID mismatch;
 page-ID collision. No hash normalization was used.
 
-**Billing warning:** target Standard trial = 2 licensed seats,
-next billing **4 Jan 2027** — cancel or downgrade before then;
-no payment made.
+**Billing resolved 22 Dec 2026:** target downgraded to Free
+without payment, 4 Jan 2027 billing gone; Rewind Backups
+uninstalled from both tenants, no active subscription.
