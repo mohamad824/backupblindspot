@@ -23,6 +23,7 @@ function tenant({ holders = HOLDERS, human = true, postStatus = 200,
   }]));
   const permsOf = space => space.assignments.flatMap(a =>
     (a.principalId === HUMAN.principalId ? OPS.slice(0, 3)
+      : a.opsCount != null ? OPS.slice(0, a.opsCount)
       : duplicateOp ? [...OPS, OPS[0]] : OPS)
       // Real v2 shape: permissions principal.type is lowercase
       // ("user"/"group") while role-assignments principalType is
@@ -49,9 +50,18 @@ function tenant({ holders = HOLDERS, human = true, postStatus = 200,
     if (postLands) {
       const id = path.match(/spaces\/(\d+)\//)[1];
       const space = [...state.values()].find(s => s.id === id);
-      for (const entry of body)
-        space.assignments.push({ principalType: entry.principal.principalType,
+      for (const entry of body) {
+        // POST is Atlassian's "set space role assignments": re-setting
+        // an existing assignment materializes its operation grants
+        // instead of duplicating the row.
+        const existing = space.assignments.find(a =>
+          a.principalId === entry.principal.principalId &&
+          a.roleId === entry.roleId);
+        if (existing) delete existing.opsCount;
+        else space.assignments.push({
+          principalType: entry.principal.principalType,
           principalId: entry.principal.principalId, roleId: entry.roleId });
+      }
     }
     return { status: 200, bodyText: '{"results":[]}' };
   };
@@ -270,4 +280,74 @@ test('duplicate operation rows dedupe to the unique 26 set, raw rise verified', 
   assert.equal(report.attempts[0].expectedPermissionRise, 27);
   assert.equal(report.attempts[0].permissionCountAfter -
     report.attempts[0].permissionCountBefore, 27);
+});
+
+test('live v6.2.0 shape: assignment rows exist, operation grants absent -> missing by operation set', async () => {
+  const plan = await exportRolePlan({
+    get: tenant({ holders: FOUR, duplicateOp: true }).get,
+    cloudId: 'source-cloud' });
+  // Target: all 4 assignment rows present in every space (the v6.2.0
+  // read: existing 4 / missing 0), but the 2 app holders have ZERO
+  // operation grants — capture source 715 vs target 455, 260 missing.
+  const target = tenant({ duplicateOp: true, holders: [
+    ...HOLDERS.map(h => ({ ...h, opsCount: 0 })),
+    ...FOUR.slice(2),
+  ] });
+  const report = await applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'test-one' });
+  assert.equal(report.classification, 'operation-set');
+  assert.equal(report.testPassed, true);
+  assert.equal(report.missingBefore, 10);
+  assert.equal(report.assignmentPresentWithoutOperations, 10);
+  assert.deepEqual(report.missingCandidateHashes,
+    HOLDERS.map(h => hashRef(h.principalId)).sort());
+  assert.deepEqual(report.existingCandidateHashes,
+    FOUR.slice(2).map(h => hashRef(h.principalId)).sort());
+  assert.equal(report.attempts[0].assignmentPresentBefore, true);
+  assert.equal(report.attempts[0].targetOperationsBefore, 0);
+  assert.equal(report.attempts[0].expectedOperations, 26);
+  assert.equal(report.attempts[0].operationsAfter, 26);
+  assert.equal(report.attempts[0].permissionCountAfter -
+    report.attempts[0].permissionCountBefore, 27);
+  const all = await applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'all',
+    testGate: async hash => hash === plan.planHash });
+  assert.equal(all.applied, 9);
+  assert.equal(all.remainingMissing, 0);
+  assert.ok(all.attempts.every(a => a.verified));
+});
+
+test('complete operation set everywhere is existing, never re-granted', async () => {
+  const plan = await exportRolePlan({
+    get: tenant({ holders: FOUR }).get, cloudId: 'source-cloud' });
+  const target = tenant({ holders: FOUR });
+  await assert.rejects(applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'test-one' }),
+    /missing candidate holders 0 != expected 2.*already existing 4.*operation set/);
+  assert.equal(target.posts.length, 0);
+});
+
+test('partial operation set refuses, zero POSTs', async () => {
+  const plan = await exportRolePlan({
+    get: tenant({ holders: FOUR }).get, cloudId: 'source-cloud' });
+  // One holder absent, one holder with only half its operations:
+  // grantable count is 1, partial 1 -> refused, nothing guessed.
+  const target = tenant({ holders: [
+    { ...HOLDERS[0], opsCount: 0 },
+    { ...HOLDERS[1], opsCount: 13 },
+    ...FOUR.slice(2),
+  ] });
+  await assert.rejects(applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'test-one' }),
+    /missing candidate holders 1 != expected 2.*partial 1/);
+  assert.equal(target.posts.length, 0);
+  // Complete in one space, absent in the rest is also partial.
+  const mixed = tenant({ holders: [
+    ...HOLDERS.map(h => ({ ...h, opsCount: 0 })), ...FOUR.slice(2)] });
+  delete mixed.state.get('FIN').assignments
+    .find(a => a.principalId === HOLDERS[0].principalId).opsCount;
+  await assert.rejects(applyRolePlan({ get: mixed.get, post: mixed.post,
+    plan, targetCloudId: 'target-cloud', mode: 'test-one' }),
+    /partial 1/);
+  assert.equal(mixed.posts.length, 0);
 });

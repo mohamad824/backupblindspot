@@ -387,3 +387,19 @@ Browser rerun: export in source (expect candidateCount 4), carry
 plan to target, test-one (expect missing holders 2, existing
 holders 2, one verified landing), apply-all, then capture + diff.
 Above 85 stays PROJECTED — NOT PROVEN until that diff prints it.
+
+## Operation-set classification fix (21 Dec 2026, after 6.2.0 test)
+
+Live 6.2.0 test-one refused: existing 4 / missing 0 by assignment
+existence, while capture showed source 715 vs target 455 permission
+items (260 grants missing). The assignment rows exist in the target;
+their operation grants do not. Classification now compares each
+candidate's unique operation set per space against the source set:
+missing = set absent in every space, existing = full set everywhere
+(never re-granted), mixed = partial (refused outside the recorded
+test-one landing). Exactly 2 missing required, zero POSTs otherwise.
+Browser rerun: export in source (candidateCount 4), carry plan to
+target, test-one (expect missing holders 2, existing holders 2,
+assignmentPresentWithoutOperations 10, one verified landing +27 raw
+rows / 26 unique), apply-all (remaining 9), then capture + diff.
+Above 85 stays PROJECTED — NOT PROVEN until that diff prints it.

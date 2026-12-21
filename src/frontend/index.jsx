@@ -341,8 +341,10 @@ const App = () => {
             here to the TARGET, test ONE holder in ONE space, and apply all
             only after the re-read proves the exact principal + role landed
             with the unique 26-operation set. The source plan carries every
-            pattern candidate (live: 4 holders); the target reads its own
-            assignments and grants only candidates missing in every target
+            pattern candidate (live: 4 holders); the target classifies
+            candidates by operation set (an assignment row can exist
+            without its operation grants — proven live) and grants only
+            candidates whose operation set is missing in every target
             space — that missing set must be exactly 2, or apply refuses. Apply runs as you: you must hold permission
             to manage roles in the space. Fail-closed: first failure stops,
             no substitute holder, no hash normalization. Plan JSON contains

@@ -1301,3 +1301,35 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   Permission-remediation tests 14/14, full suite 281/281.
   Above 85 remains PROJECTED — NOT PROVEN until the browser
   test-one/apply-all + capture + app diff prints it.
+
+## Permission remediation operation-set classification (21 Dec 2026)
+
+- Live test-one on app 6.2.0 refused before any grant: target read
+  pattern candidates 4, already existing 4, partial 0, missing 0 —
+  while fresh capture in the same run showed source permission 715
+  vs target 455 items, exactly the 260 app-holder grants still
+  missing. Diagnosis: the role-assignment ROW exists in the target
+  for both app holders, but its operation grants do not.
+  Assignment existence is therefore the wrong classification.
+- Fix: target classification joins role assignments with space
+  permissions and compares each candidate's unique operation set
+  per space against the source set. Missing = operation set absent
+  in every target space (assignment row may exist); existing = full
+  set in every space, never re-granted; anything mixed = partial
+  and refuses test-one (recorded test-one landing is the only
+  partial allowed, behind the test gate in apply-all). Missing set
+  must be exactly 2 or apply refuses with counts, zero POSTs.
+- POST `/wiki/api/v2/spaces/{id}/role-assignments` is Atlassian's
+  set-space-role-assignments operation; test-one re-sets one holder
+  in one space and re-read must prove unique 26-operation set with
+  +27 raw rows. If Atlassian conflicts with the pre-existing row,
+  the exact HTTP error is recorded as a dead-end; nothing is forced
+  and no substitute holder or hash normalization is used.
+- Regression tests: live v6.2.0 shape (4 assignment rows, 2 holders
+  zero operations) selects exactly the missing pair, test-one
+  verifies +27 raw / 26 unique, apply-all grants remaining 9;
+  complete operation set everywhere refused as existing with zero
+  POSTs; partial operation set (half set, or complete in one space
+  only) refused with zero POSTs. Permission-remediation tests
+  17/17, full suite 284/284. Above 85 remains PROJECTED — NOT
+  PROVEN until browser test-one/apply-all + capture + app diff.
