@@ -282,3 +282,68 @@ Needs parent browser/admin, exact next steps in order:
    the verdict stays **RECOVERY NOT PROVEN** at whatever verified score
    the ladder reaches, and the raw 51.1/100 upper bound stays the raw
    restore record.
+
+## Update 21 Dec 2026 evening: 70.4 verified, PARTIALLY PROVEN tier, ladder above 85
+
+Verified live diff on app 5.5.0: **70.4/100** (data 0.75 with 22
+page identityMap half credits, configuration 0.7921, permission
+0.553, workflow IDENTICAL, dependency IDENTICAL, user UNVERIFIED
+credit 0). User was UNVERIFIED only because the target holds both
+tenant default groups (`jira-users-freshmandate-restore-20261221`
+and `jira-users-freshmandate`) and capture refused the merged
+registry; app 5.7.0 dedupes genuine default groups (custom/literal
+collisions still fail closed) and adds the explicit
+**RECOVERY PARTIALLY PROVEN** tier: semantic diff complete (zero
+UNVERIFIED) at score >= 70, changed/missing named, not RECOVERABLE.
+Below 70 or any UNVERIFIED stays RECOVERY NOT PROVEN; the PRV1/PRV
+drill stays RECOVERABLE — PROVEN BY DRILL 100/100, stated separately.
+
+Labelled ladder above 85 (PROJECTED — NOT PROVEN until each fresh
+capture + app diff verifies it; no Atlassian admin API token is
+available in the agent environment, so the admin rungs need parent
+browser/admin):
+
+| Rung | Change | Projected total |
+|---|---|---:|
+| Verified (app 5.5.0) | data identityMap live, user UNVERIFIED | **70.4** |
+| App 5.7.0 diff | user readable again + default groups paired | ~75-76 PARTIALLY PROVEN |
+| Admin additive | configuration IDENTICAL (0.7921 -> 1, +3.1) | ~79 |
+| Admin/API | 260 app-holder grants recreated exactly (permission -> IDENTICAL, +8.9) | ~88 |
+| Admin | user registry aligned exactly (+~4.9) | ~92.8 |
+| Ceiling | 4 missing issues + 1 changed resolved as far as Atlassian allows | ~94.8 |
+
+Exact parent browser/admin steps, in order:
+
+1. **Diff on 5.7.0 first.** Capture source + target in the app,
+   chunk-transfer, cross-tenant diff. Record score, verdict tier,
+   per-component counts, and the configuration missing/extra item
+   names exactly as listed (`field:<name>:...`, `resolution:<name>`,
+   etc.) — names are not guessed here because the diff lists are the
+   only source.
+2. **Configuration additive fix on target** from those exact names:
+   rename each "(migrated)" field back to its source name where
+   renameable (Jira admin -> Issues -> Custom fields); otherwise
+   create the missing item under the exact source name and delete
+   the migrated copy only after confirming nothing references it;
+   create the 3 missing resolutions + 10 other missing items with
+   exact source names (Resolutions / Priorities / Issue types /
+   Fields). Re-capture + diff; success = configuration IDENTICAL.
+3. **Permission one-holder/one-space test before all 260:** pick one
+   space; `GET /wiki/api/v2/spaces/{spaceId}/role-assignments` on
+   source and target; record exact `principalType`/`principalId`/
+   `roleId` for Chat Notifications and Microsoft Teams for
+   Confluence Cloud. Install both apps on target if absent first.
+   `POST /wiki/api/v2/spaces/{spaceId}/role-assignments` on target
+   with ONE holder's exact source principal + roleId. If accepted
+   and the re-capture shows that holder's grants identical, repeat
+   for the second holder and the remaining 4 spaces. If rejected,
+   or target principal ids differ from source, record the exact
+   error/hashes as dead-end evidence and stop — principal-hash
+   normalization is refused.
+4. **User alignment:** align installed app set exactly (same apps,
+   production environment) on both tenants; compare diff
+   missing/extra user hashes in Atlassian admin; deactivate/remove
+   target-only provisioned users, provision missing source users
+   with the same Atlassian accounts, fix active/name/email drift.
+5. Re-capture + diff after each rung; claim only the score the app
+   diff prints. Above 85 requires rungs 2+3 both verified.
