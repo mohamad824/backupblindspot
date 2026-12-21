@@ -1229,7 +1229,7 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   pattern identification, wrong candidate count refused, test-one
   +26 verified, all-mode gate + 10/10 apply, API refusal dead-end,
   not-landed dead-end, lookalike principal ids never substituted,
-  same-tenant/tampered plan refused. Tests 275/275.
+  same-tenant/tampered plan refused. Tests 278/278.
 - Projection if all 260 land exact: permission IDENTICAL, total
   ~87-88/100 — PROJECTED — NOT PROVEN until fresh capture + app
   diff prints it. Above 85 is not claimed before that diff.
@@ -1241,3 +1241,30 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   freshmandate-restore-20261221.atlassian.net upgraded to major 6
   Up-to-date per `forge install list` (Jira + Confluence). Two old
   sites remain major 3 Outdated, not upgraded.
+
+## Permission remediation operations-join fix (21 Dec 2026)
+
+- First live export on app 6.0.0 dead-ended before any grant:
+  candidateCount 0 (expected 2), 5 spaces, permissionCount 147 per
+  space, 6 assignments per space, `operations: []` on all 30
+  assignments; target refused `candidate app holders 0 != expected 2`.
+  No assignment was attempted; score stays 78.5/100 PARTIALLY PROVEN.
+- Root cause: Atlassian v2 casing differs per endpoint.
+  Role-assignments carry `principal.principalType` "USER"/"GROUP"
+  (uppercase); space permissions carry `principal.type`
+  "user"/"group" (lowercase, Atlassian's published
+  SpacePermissionAssignment example). The operations join keyed on
+  the raw type string, so it never matched.
+- Fix: join key lowercases the principal TYPE only; principal ids
+  stay byte-exact, original principalType is preserved in the POST
+  body, candidate gate unchanged (same role every space, >=20
+  operations every space, exactly 2 or refused, never name-guessed).
+  Export now fails closed with a typed diagnosis when permission
+  rows exist but join to zero assignments, and the plan carries
+  join diagnostics (principal types seen, joined operation count).
+- Regression fixture now uses the real v2 casing; new tests: USER
+  assignments join user permissions with exactly 2 candidates and
+  +26 test-one, empty join refused with diagnosis, GROUP/group
+  holders join. Permission-remediation tests 11/11, full suite
+  278/278. Above 85 remains PROJECTED — NOT PROVEN until the
+  browser test-one/apply-all + capture + app diff prints it.

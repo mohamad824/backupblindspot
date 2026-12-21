@@ -361,3 +361,13 @@ no substitute holder). New read/write space-permission scopes make
 this a major Forge version needing admin upgrade approval on both
 installations. If all 260 grants land exact, projected total
 ~87-88/100 (PROJECTED — NOT PROVEN until capture + diff).
+
+Update (21 Dec 2026, later): first live export on app 6.0.0
+dead-ended with candidateCount 0 / operations [] on all assignments
+(permissionCount 147/space) — Atlassian v2 principal-type casing
+differs per endpoint (role-assignments "USER"/"GROUP" vs space
+permissions "user"/"group"), so the operations join never matched.
+Fixed by lowercasing the type in the join key only (ids byte-exact,
+POST type preserved, candidate gate unchanged, empty join now
+refused with diagnosis). Re-run export -> test-one -> apply-all ->
+capture -> diff; above 85 stays PROJECTED until that diff.

@@ -110,10 +110,22 @@ export async function readSpacePermissions(get, spaceId, pageSize = 100) {
   });
 }
 
+// Atlassian v2 casing differs per endpoint (proven live 21 Dec 2026,
+// app 6.0.0 export: candidateCount 0, operations [] on all 30
+// assignments, permissionCount 147/space): role-assignments carry
+// principal.principalType "USER"/"GROUP" (uppercase), while space
+// permissions carry principal.type "user"/"group" (lowercase, per
+// Atlassian's published SpacePermissionAssignment example). Joining
+// on the raw type string therefore never matches. The join key
+// lowercases the TYPE only; principal ids stay byte-exact and the
+// original principalType is preserved for the POST body.
+export const principalKey = (principalType, principalId) =>
+  `${String(principalType).toLowerCase()}:${principalId}`;
+
 const opsByPrincipal = permissions => {
   const map = new Map();
   for (const p of permissions) {
-    const key = `${p.principalType}:${p.principalId}`;
+    const key = principalKey(p.principalType, p.principalId);
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(`${p.operation}:${p.targetType}`);
   }
@@ -133,20 +145,30 @@ export async function exportRolePlan({ get, cloudId,
   if (!spaces.length) throw new RemediationError('no spaces readable');
   const planSpaces = [];
   const holderSpaces = new Map(); // principalKey -> {roleIds:Set, spaces:Map}
+  let totalPermissions = 0; let joinedOperations = 0;
+  const permissionPrincipalTypes = new Set();
+  const assignmentPrincipalTypes = new Set();
   for (const space of spaces) {
     const [assignments, permissions] = await Promise.all([
       readRoleAssignments(get, space.id),
       readSpacePermissions(get, space.id),
     ]);
     const ops = opsByPrincipal(permissions);
+    totalPermissions += permissions.length;
+    for (const p of permissions) permissionPrincipalTypes.add(p.principalType);
+    for (const a of assignments) {
+      assignmentPrincipalTypes.add(a.principalType);
+      joinedOperations +=
+        (ops.get(principalKey(a.principalType, a.principalId)) || []).length;
+    }
     planSpaces.push({ key: space.key, id: space.id,
       permissionCount: permissions.length,
       assignments: assignments.map(a => ({ ...a,
         principalHash: hashRef(a.principalId),
-        operations: ops.get(`${a.principalType}:${a.principalId}`) || [],
+        operations: ops.get(principalKey(a.principalType, a.principalId)) || [],
       })).sort((x, y) => x.principalHash < y.principalHash ? -1 : 1) });
     for (const a of assignments) {
-      const key = `${a.principalType}:${a.principalId}`;
+      const key = principalKey(a.principalType, a.principalId);
       if (!holderSpaces.has(key))
         holderSpaces.set(key, { ...a, roleIds: new Set(), perSpace: new Map() });
       const h = holderSpaces.get(key);
@@ -155,6 +177,16 @@ export async function exportRolePlan({ get, cloudId,
         (ops.get(key) || []).length);
     }
   }
+  // Fail closed with the diagnosis instead of a silent candidate 0:
+  // permission rows exist but none join to any role assignment means
+  // the endpoint shapes drifted again; guessing holders is refused.
+  if (totalPermissions > 0 && joinedOperations === 0)
+    throw new RemediationError(
+      `operations join empty: ${totalPermissions} permission rows ` +
+      `(principal types ${[...permissionPrincipalTypes].sort().join('/')}) ` +
+      `joined to 0 role assignments (principal types ` +
+      `${[...assignmentPrincipalTypes].sort().join('/')}); ` +
+      'refusing to guess candidate holders');
   const candidates = [...holderSpaces.values()]
     .filter(h => h.roleIds.size === 1 &&
       h.perSpace.size === spaces.length &&
@@ -168,6 +200,9 @@ export async function exportRolePlan({ get, cloudId,
   const plan = { schema: ROLE_PLAN_SCHEMA, sourceCloudId: cloudId,
     capturedAt, expectedHolders, minOps, spaces: planSpaces,
     candidateAppHolders: candidates,
+    diagnostics: { totalPermissions, joinedOperations,
+      permissionPrincipalTypes: [...permissionPrincipalTypes].sort(),
+      assignmentPrincipalTypes: [...assignmentPrincipalTypes].sort() },
     note: 'Operator-only: contains principal ids (account ids, not ' +
       'secrets). Candidate app holders are pattern-identified (same ' +
       'role in every space, >= minOps operations in every space), ' +
@@ -219,7 +254,7 @@ export async function applyRolePlan({ get, post, plan, targetCloudId,
   const targetSpaces = await listSpaces(get);
   const targetByKey = new Map(targetSpaces.map(s => [s.key, s]));
   const candidateKeys = new Set(plan.candidateAppHolders.map(
-    h => `${h.principalType}:${h.principalId}`));
+    h => principalKey(h.principalType, h.principalId)));
   const missing = [];
   const alreadyPresent = [];
   const spaceState = new Map();
@@ -233,9 +268,9 @@ export async function applyRolePlan({ get, post, plan, targetCloudId,
     ]);
     spaceState.set(planSpace.key, { target, assignments, permissions });
     const present = new Set(assignments.map(
-      a => `${a.principalType}:${a.principalId}:${a.roleId}`));
+      a => `${principalKey(a.principalType, a.principalId)}:${a.roleId}`));
     for (const a of planSpace.assignments) {
-      const key = `${a.principalType}:${a.principalId}`;
+      const key = principalKey(a.principalType, a.principalId);
       if (!candidateKeys.has(key)) continue;
       const entry = { spaceKey: planSpace.key, targetSpaceId: target.id,
         principalType: a.principalType, principalId: a.principalId,
@@ -288,10 +323,11 @@ export async function applyRolePlan({ get, post, plan, targetCloudId,
       readSpacePermissions(get, entry.targetSpaceId),
     ]);
     const landed = assignmentsAfter.some(a =>
-      a.principalType === entry.principalType &&
-      a.principalId === entry.principalId && a.roleId === entry.roleId);
+      principalKey(a.principalType, a.principalId) ===
+        principalKey(entry.principalType, entry.principalId) &&
+      a.roleId === entry.roleId);
     const opsAfter = (opsByPrincipal(permissionsAfter)
-      .get(`${entry.principalType}:${entry.principalId}`) || []);
+      .get(principalKey(entry.principalType, entry.principalId)) || []);
     attempt.permissionCountAfter = permissionsAfter.length;
     attempt.operationsAfter = opsAfter.length;
     attempt.expectedOperations = entry.expectedOperations.length;

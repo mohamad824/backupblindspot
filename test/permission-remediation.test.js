@@ -23,8 +23,11 @@ function tenant({ holders = HOLDERS, human = true, postStatus = 200,
   }]));
   const permsOf = space => space.assignments.flatMap(a =>
     (a.principalId === HUMAN.principalId ? OPS.slice(0, 3) : OPS)
-      .map(o => ({ principal: { type: a.principalType, id: a.principalId },
-        operation: o })));
+      // Real v2 shape: permissions principal.type is lowercase
+      // ("user"/"group") while role-assignments principalType is
+      // uppercase ("USER"/"GROUP") — the live 6.0.0 dead-end.
+      .map(o => ({ principal: { type: a.principalType.toLowerCase(),
+          id: a.principalId }, operation: o })));
   const get = async path => {
     if (path.startsWith('/wiki/api/v2/spaces?'))
       return { results: [...state.values()].map(s => ({ id: s.id, key: s.key })) };
@@ -150,4 +153,45 @@ test('same-tenant plan and tampered plan refused', async () => {
   tampered.candidateAppHolders[0].principalId = 'someone-else';
   assert.throws(() => validateRolePlan(tampered, 'target-cloud'),
     /hash mismatch/);
+});
+
+test('real v2 casing: USER assignments join user permissions, exactly 2 candidates', async () => {
+  const plan = await sourcePlan();
+  assert.equal(plan.candidateAppHolders.length, 2);
+  assert.ok(plan.spaces.every(sp => sp.assignments
+    .filter(a => a.principalId !== HUMAN.principalId)
+    .every(a => a.operations.length === 26)));
+  assert.deepEqual(plan.diagnostics.permissionPrincipalTypes, ['user']);
+  assert.deepEqual(plan.diagnostics.assignmentPrincipalTypes, ['USER']);
+  assert.ok(plan.diagnostics.joinedOperations > 0);
+  // POST body keeps the original uppercase principalType.
+  const target = tenant({ holders: [] });
+  const report = await applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'test-one' });
+  assert.equal(report.testPassed, true);
+  assert.equal(target.posts[0].body[0].principal.principalType, 'USER');
+});
+
+test('operations join empty fails closed with diagnosis, no guessing', async () => {
+  const base = tenant();
+  const get = async path => {
+    const json = await base.get(path);
+    if (path.includes('/permissions'))
+      return { results: json.results.map(r => ({ ...r,
+        principal: { type: r.principal.type, id: 'unrelated-' + r.principal.id } })) };
+    return json;
+  };
+  await assert.rejects(exportRolePlan({ get, cloudId: 'source-cloud' }),
+    /operations join empty.*refusing to guess/);
+});
+
+test('group holder joins across GROUP/group casing', async () => {
+  const groupHolders = [
+    { principalType: 'GROUP', principalId: 'group-app-a', roleId: 'admin' },
+    { principalType: 'GROUP', principalId: 'group-app-b', roleId: 'admin' },
+  ];
+  const plan = await exportRolePlan({
+    get: tenant({ holders: groupHolders }).get, cloudId: 'source-cloud' });
+  assert.equal(plan.candidateAppHolders.length, 2);
+  assert.deepEqual(plan.diagnostics.permissionPrincipalTypes, ['group', 'user']);
 });
