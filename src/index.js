@@ -34,6 +34,7 @@ import { captureManifestWithTransport, diffSemanticManifests,
   summarizeManifest, validateManifestInput, hashRef, CaptureError, compactManifest, expandCompactManifest, chunkString }
   from './semantic-capture.js';
 import { buildRoute } from './forge-route.js';
+import { validateOperatorInventory } from './core/manifest-transfer.js';
 import { emptyUsageDay, recordUsage, summarizeUsage } from './core/usage-metrics.js';
 
 const nowIso = () => new Date().toISOString();
@@ -557,6 +558,31 @@ async function forgeGet(request, path) {
   catch { throw new CaptureError(`capture ${path.split('?')[0]} returned ` +
     'non-JSON asApp; refusing partial registry'); }
 }
+// Operator dependency inventory, stored per installation in KVS so each
+// site declares its own Marketplace apps/automation/IdP (Forge cannot
+// list them). Operator-declared, not API-verified; validated fail-closed.
+export const OPERATOR_INVENTORY_KEY = 'operator-dependency-inventory';
+resolver.define('getOperatorInventory', async ({ context }) => {
+  if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
+  const saved = await kvs.get(OPERATOR_INVENTORY_KEY).catch(() => null);
+  return { inventory: saved?.inventory ?? null, savedAt: saved?.savedAt ?? null,
+    note: saved ? 'Per-installation operator inventory loaded from KVS.'
+      : 'No operator inventory saved for this installation yet; dependency capture stays UNVERIFIED until one is saved.' };
+});
+resolver.define('saveOperatorInventory', async ({ payload, context }) => {
+  if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
+  let inventory;
+  try {
+    inventory = validateOperatorInventory(
+      typeof payload?.inventory === 'string'
+        ? JSON.parse(payload.inventory) : payload?.inventory);
+  } catch (e) { return refused(`Operator inventory refused: ${e.message}`); }
+  const savedAt = nowIso();
+  await kvs.set(OPERATOR_INVENTORY_KEY, { inventory, savedAt });
+  return { saved: true, savedAt, items: inventory.items.length,
+    ids: inventory.items.map(i => i.id),
+    note: 'Operator-declared inventory saved for THIS installation only; not API-verified.' };
+});
 resolver.define('semanticCapture', async ({ payload, context }) => {
   const principal = principalOf(context);
   const tenantId = tenantOf(context);
@@ -571,6 +597,18 @@ resolver.define('semanticCapture', async ({ payload, context }) => {
   const targetKind = payload?.targetKind ?? null;
   if (targetKind !== null && !CAPTURE_TARGET_KINDS.includes(targetKind))
     return refused(`targetKind must be one of ${CAPTURE_TARGET_KINDS.join(', ')}.`);
+  let operatorDependencies = payload?.operatorDependencies ?? null;
+  try {
+    if (operatorDependencies)
+      operatorDependencies = validateOperatorInventory(operatorDependencies);
+    else {
+      const saved = await kvs.get(OPERATOR_INVENTORY_KEY).catch(() => null);
+      if (saved?.inventory)
+        operatorDependencies = validateOperatorInventory(saved.inventory);
+    }
+  } catch (e) {
+    return refused(`Operator inventory refused: ${e.message}`);
+  }
   let manifest;
   try {
     manifest = await captureManifestWithTransport({
@@ -580,7 +618,7 @@ resolver.define('semanticCapture', async ({ payload, context }) => {
       cloudId: tenantId, operatorAccountHash: hashRef(principal),
       role, targetKind: role === 'target' ? targetKind : null,
       capturedAt: nowIso(), liveCapture: true,
-      operatorDependencies: payload?.operatorDependencies ?? null,
+      operatorDependencies,
       origin: 'forge-asapp-capture',
       label: `${role} manifest (Forge asApp, this installation)`,
       method: 'Forge resolver semanticCapture: api.asApp() official ' +

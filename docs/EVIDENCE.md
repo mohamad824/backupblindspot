@@ -943,7 +943,7 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   + `GET /rest/api/3/project/{key}/statuses` (status registry tried,
   derived from project statuses with honest scope note when unreadable).
   Global workflow registry, transitions, validators, conditions and
-  post-functions are NOT captured. Mock-proven, tests 254/254,
+  post-functions are NOT captured. Mock-proven, tests 257/257,
   check:docs ok, forge lint clean, deployed production v5.2.0
   (no scope change, major 5), installations freshmandate +
   freshmandate-restore-20261221 Up-to-date. Live re-capture still
@@ -962,3 +962,41 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   the exact score per component. Expected if workflow identical and
   dependency 6/7: roughly 51.1 + 15 (workflow) + partial dependency
   credit; the diff decides, not this estimate.
+
+## Manifest chunk transfer + operator inventory UI (21 Dec 2026)
+
+- Blocker found live: Forge UI Kit (native render) has no file
+  download/upload, browser clipboard was blocked, and the ~50k compact
+  manifest TextArea was truncated by DOM observation (~4k), so the
+  app cross-tenant diff could not run. Fix: numbered 3,000-char chunk
+  export (Previous/Next chunk) and chunk import (Append chunk, exact
+  reassembly, incomplete JSON refused) in the UI;
+  `src/core/manifest-transfer.js` + regression tests. Equivalent file
+  path for browser transfer between tenants.
+- Operator dependency inventory is now editable and saved per
+  installation in KVS (`saveOperatorInventory`/`getOperatorInventory`,
+  validated fail-closed); capture uses the saved inventory. The
+  21 Dec 2026 preset declares BackupBlindspot, FreshMandate,
+  LastDayProof, Rewind Backups for Jira (trial), automation
+  none-declared, IdP Atlassian Cloud native — six operator items plus
+  the API-observed application-role item read dependency 7, matching
+  source. Operator-declared, not API-verified.
+- Live capture after workflow fix: source complete=true data 64,
+  configuration 101, permission 585, workflow 22, user 41,
+  dependency 7; target complete=true data 60, configuration 88,
+  permission 325, workflow 22, user 54, dependency 4 (stale hardcoded
+  target inventory, now fixed by the inventory UI/preset).
+- Permission 260 missing, exact cause: 2 Confluence app holders
+  (Chat Notifications, Microsoft Teams for Confluence Cloud) × 26
+  operations × 5 spaces. App holders cannot be added manually in the
+  Confluence permissions UI ("No options"), so these grants cannot be
+  recreated by hand; they are a real restore blindspot, not an
+  operator omission.
+- Rewind Backups for Jira free trial installed on the target
+  21 Dec 2026, trial ends 20 Jan 2027, no payment entered.
+- Atlassian Standard trial started on the target site, ends
+  4 Jan 2027, no payment entered now; it must be cancelled before it
+  ends to avoid charges.
+- Raw restore score stays 51.1/100 upper bound, verdict RECOVERY NOT
+  PROVEN until the app cross-tenant diff over fresh captures proves
+  the remediation score. Tests 257/257.

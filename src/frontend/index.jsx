@@ -40,6 +40,24 @@ const App = () => {
   const [registered, setRegistered] = useState(null);
   const [manifestJson, setManifestJson] = useState('');
   const [otherManifestJson, setOtherManifestJson] = useState('');
+  const [inventoryJson, setInventoryJson] = useState('');
+  const [inventoryStatus, setInventoryStatus] = useState(null);
+  const [chunkIndex, setChunkIndex] = useState(0);
+  const [importChunk, setImportChunk] = useState('');
+  const [importCount, setImportCount] = useState(0);
+  const CHUNK = 3000;
+  const manifestChunks = manifestJson
+    ? Array.from({ length: Math.ceil(manifestJson.length / CHUNK) },
+      (_, i) => manifestJson.slice(i * CHUNK, (i + 1) * CHUNK)) : [];
+  const INVENTORY_20261221 = { complete: true,
+    method: 'Operator inventory 21 Dec 2026: admin connected apps + known installs; automation none declared, IdP Atlassian Cloud native. Operator-declared, not API-verified.',
+    items: [
+      { id: 'app:backupblindspot', fields: { kind: 'marketplace-app', name: 'BackupBlindspot', status: 'installed' } },
+      { id: 'app:freshmandate', fields: { kind: 'marketplace-app', name: 'FreshMandate', status: 'installed' } },
+      { id: 'app:lastdayproof', fields: { kind: 'marketplace-app', name: 'LastDayProof', status: 'installed' } },
+      { id: 'app:rewind-backups-jira', fields: { kind: 'marketplace-app', name: 'Rewind Backups for Jira', status: 'trial' } },
+      { id: 'automation:none-declared', fields: { kind: 'automation', status: 'none-declared' } },
+      { id: 'idp:atlassian-cloud', fields: { kind: 'idp', name: 'Atlassian Cloud native', status: 'active' } }] };
   useEffect(() => { view.getContext().then(c => setModuleKey(c.moduleKey || '')); }, []);
   const run = async (key, payload) => { setBusy(true);
     try { setResult(await invoke(key, payload)); } finally { setBusy(false); } };
@@ -223,14 +241,39 @@ const App = () => {
             (Marketplace apps/automation/IdP cannot be listed). Content and
             account ids are hashed. Capture is not a backup or restore and
             does not by itself prove recovery.</Text>
+          <Heading size="small">Operator dependency inventory (this installation)</Heading>
+          <Text>Forge cannot list Marketplace apps, automation or IdP. Declare
+            them here per installation; saved in app storage and used by every
+            capture on this site. Operator-declared, not API-verified. The
+            21 Dec 2026 preset (BackupBlindspot, FreshMandate, LastDayProof,
+            Rewind trial, automation none-declared, Atlassian Cloud IdP) plus
+            the API-observed application-role item reads dependency 7.</Text>
+          <TextArea value={inventoryJson} onChange={e => setInventoryJson(e.target.value)}
+            placeholder="Operator inventory JSON {complete, method, items[]}" />
+          <Inline space="space.100" shouldWrap>
+            <Button isDisabled={busy} onClick={() => setInventoryJson(JSON.stringify(INVENTORY_20261221))}>
+              Fill 21 Dec 2026 inventory preset (6 operator items)
+            </Button>
+            <Button isDisabled={busy} onClick={async () => setInventoryStatus(
+              await invoke('saveOperatorInventory', { inventory: inventoryJson }))}>
+              Save inventory for this installation
+            </Button>
+            <Button isDisabled={busy} onClick={async () => { const r =
+              await invoke('getOperatorInventory', {});
+              if (r.inventory) setInventoryJson(JSON.stringify(r.inventory));
+              setInventoryStatus(r); }}>
+              Load saved inventory
+            </Button>
+          </Inline>
+          {inventoryStatus && <Text>Inventory: {JSON.stringify(inventoryStatus)}</Text>}
           <Inline space="space.100" shouldWrap>
             <Button isDisabled={busy} onClick={async () => { setBusy(true);
-              try { const r=await invoke('semanticCapture', { role: 'source', includeManifest: true, operatorDependencies: {complete:true,method:'Operator inventory 21 Dec 2026 admin connected apps',items:[{id:'app:backupblindspot',fields:{kind:'marketplace-app',status:'installed'}},{id:'app:freshmandate',fields:{kind:'marketplace-app',status:'installed'}},{id:'app:lastdayproof',fields:{kind:'marketplace-app',status:'installed'}},{id:'app:rewind-backups-jira',fields:{kind:'marketplace-app',status:'trial'}},{id:'automation:none-declared',fields:{kind:'automation',status:'none-declared'}},{id:'idp:atlassian-cloud',fields:{kind:'idp',status:'active'}}]} }); setCapture(r); if(r.compact) setManifestJson(JSON.stringify(r.compact)); }
+              try { const r=await invoke('semanticCapture', { role: 'source', includeManifest: true, operatorDependencies: inventoryJson ? JSON.parse(inventoryJson) : undefined }); setCapture(r); if(r.compact) setManifestJson(JSON.stringify(r.compact)); }
               finally { setBusy(false); } }}>
               Capture source manifest (this site, asApp)
             </Button>
             <Button isDisabled={busy} onClick={async () => { setBusy(true);
-              try { const r=await invoke('semanticCapture', { role: 'target', includeManifest: true, operatorDependencies: {complete:true,method:'Operator inventory 21 Dec 2026 restore site',items:[{id:'app:backupblindspot',fields:{kind:'marketplace-app',status:'installed'}},{id:'automation:none-declared',fields:{kind:'automation',status:'none-declared'}},{id:'idp:atlassian-cloud',fields:{kind:'idp',status:'active'}}]} }); setCapture(r); if(r.compact) setManifestJson(JSON.stringify(r.compact)); }
+              try { const r=await invoke('semanticCapture', { role: 'target', includeManifest: true, operatorDependencies: inventoryJson ? JSON.parse(inventoryJson) : undefined }); setCapture(r); if(r.compact) setManifestJson(JSON.stringify(r.compact)); }
               finally { setBusy(false); } }}>
               Capture target manifest (this site, asApp)
             </Button>
@@ -240,7 +283,42 @@ const App = () => {
               Diff stored source vs target captures
             </Button>
           </Inline>
-          <Text>Cross-tenant diff: copy this site manifest JSON, paste the other site manifest, then diff.</Text>
+          <Text>Cross-tenant diff: UI Kit has no file download/upload and
+            clipboard can be blocked, so transfer the compact manifest as
+            numbered 3,000-character chunks. Export: after capture, read
+            chunk 1..N below one at a time. Import: on the other site,
+            paste each chunk and press Append chunk in order, then diff.
+            Reassembly is exact; incomplete JSON is refused.</Text>
+          {manifestChunks.length > 0 && (
+            <Stack space="space.050">
+              <Text>Export chunk {Math.min(chunkIndex + 1, manifestChunks.length)}
+                {' '}of {manifestChunks.length} ({manifestJson.length} chars total)</Text>
+              <TextArea value={manifestChunks[Math.min(chunkIndex, manifestChunks.length - 1)]}
+                onChange={() => {}} placeholder="Export chunk" />
+              <Inline space="space.100" shouldWrap>
+                <Button isDisabled={chunkIndex <= 0}
+                  onClick={() => setChunkIndex(chunkIndex - 1)}>Previous chunk</Button>
+                <Button isDisabled={chunkIndex >= manifestChunks.length - 1}
+                  onClick={() => setChunkIndex(chunkIndex + 1)}>Next chunk</Button>
+              </Inline>
+            </Stack>
+          )}
+          <TextArea value={importChunk} onChange={e => setImportChunk(e.target.value)}
+            placeholder="Paste one import chunk here, then Append chunk" />
+          <Inline space="space.100" shouldWrap>
+            <Button isDisabled={!importChunk} onClick={() => {
+              setOtherManifestJson(otherManifestJson + importChunk.replace(/\r?\n$/, ''));
+              setImportCount(importCount + 1); setImportChunk(''); }}>
+              Append chunk
+            </Button>
+            <Button onClick={() => { setOtherManifestJson(''); setImportCount(0); }}>
+              Clear imported manifest
+            </Button>
+          </Inline>
+          <Text>Imported so far: {importCount} chunk(s), {otherManifestJson.length} chars.
+            {' '}{otherManifestJson ? (() => { try { JSON.parse(otherManifestJson);
+              return 'JSON complete — ready to diff.'; }
+              catch { return 'JSON not complete yet — keep appending chunks.'; } })() : ''}</Text>
           <TextArea value={manifestJson} onChange={e => setManifestJson(e.target.value)} placeholder="This site manifest JSON (filled after capture)" />
           <TextArea value={otherManifestJson} onChange={e => setOtherManifestJson(e.target.value)} placeholder="Other site manifest JSON" />
           <Button isDisabled={busy} onClick={async () => { setBusy(true);
