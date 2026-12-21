@@ -36,6 +36,7 @@ import { captureManifestWithTransport, diffSemanticManifests,
 import { buildRoute } from './forge-route.js';
 import { validateOperatorInventory } from './core/manifest-transfer.js';
 import { exportRolePlan, applyRolePlan } from './permission-remediation.js';
+import { gapAnalysis } from './gap-analysis.js';
 import { emptyUsageDay, recordUsage, summarizeUsage } from './core/usage-metrics.js';
 
 const nowIso = () => new Date().toISOString();
@@ -526,7 +527,7 @@ resolver.define('semanticRecoveryDiff', async ({ context }) => {
   // score/verdict and is not embedded in the certificate.
   const remediation = remediationPlan(diff);
   return { label: RECORDED_REAL_LABEL, diff, certificate, publicKey,
-    remediation,
+    remediation, gapAnalysis: gapAnalysis(diff),
     note: 'Recorded-real fixture diff: green restore, score below 100 because '
       + 'permission/workflow/configuration/user/dependency registries were '
       + 'not carried or not proven (UNVERIFIED) and data changed '
@@ -710,6 +711,7 @@ resolver.define('semanticCaptureDiff', async ({ payload, context }) => {
       issuer: 'ephemeral examiner key (Forge semanticCaptureDiff; private key discarded)',
     }), privateKey);
     return { pairSource, sameTenant, source, target, diff, certificate,
+      gapAnalysis: gapAnalysis(diff),
       pageIdentityMap,
       publicKey, remediation: remediationPlan(diff),
       note: (sameTenant
@@ -781,5 +783,37 @@ resolver.define('applySpaceRolePlan', async ({ payload, context }) => {
         : 'Fail-closed report: no substitute holder, no hash ' +
           'normalization. Capture + diff decide the new score.' };
   } catch (e) { return refused(`Role plan apply refused: ${e.message}`); }
+});
+
+// Operator-only user registry export for THIS installation: maps the
+// captured user hash to display name / account type / active flag so the
+// operator can identify missing/extra/changed user hashes from a diff and
+// align app set + provisioning in Atlassian admin. Names stay in this
+// tenant's UI; nothing is published and hashes are never normalized.
+resolver.define('exportUserRegistry', async ({ context }) => {
+  if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
+  try {
+    const users = [];
+    for (let startAt = 0; ; startAt += 50) {
+      const rows = await forgeGet(r => api.asApp().requestJira(r),
+        `/rest/api/3/users/search?startAt=${startAt}&maxResults=50`);
+      if (!Array.isArray(rows)) return refused('User registry shape unexpected.');
+      for (const u of rows) users.push({
+        userHash: hashRef(u.accountId), displayName: u.displayName ?? null,
+        accountType: u.accountType ?? null, active: u.active ?? null,
+        emailVisible: u.emailAddress != null });
+      if (rows.length < 50) break;
+      if (users.length > 5000) return refused('User registry exceeds operator cap.');
+    }
+    const byType = {};
+    for (const u of users) byType[u.accountType || 'unknown'] =
+      (byType[u.accountType || 'unknown'] || 0) + 1;
+    return { users, count: users.length, byType,
+      note: 'Operator-only, this installation only. Match userHash ' +
+        'against diff missing/extra/changed user ids in both tenants, ' +
+        'then align installed app set (same apps, production) and ' +
+        'provisioning in Atlassian admin. App users of apps that must ' +
+        'stay installed cannot be removed; that gap stays CHANGED.' };
+  } catch (e) { return refused(`User registry export refused: ${e.message}`); }
 });
 export const handler = resolver.getDefinitions();

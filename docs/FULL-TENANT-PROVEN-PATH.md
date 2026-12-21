@@ -424,3 +424,67 @@ Remaining gap to the ~94.8 honest ceiling is user alignment
 cross-tenant stays impossible today (page-ID remap, issue
 `created`). Full-tenant verdict remains PARTIALLY PROVEN, not
 RECOVERABLE; PRV1/PRV PROVEN BY DRILL stays a separate scope.
+
+## Chase to the highest score: gap analysis from 87.2 (22 Dec 2026)
+
+Verified base stays **87.2/100 RECOVERY PARTIALLY PROVEN** (app 6.3.0
+diff, certificate `5b6bde21…`). The app now derives the residual gap
+and a labelled projection ladder from any diff (`src/gap-analysis.js`,
+shown under the diff in the UI; arithmetic on verified counts only,
+weights/criteria unchanged, verdict stays PARTIALLY PROVEN below
+100/100 IDENTICAL). An operator-only user registry export in each
+installation maps captured user hashes to display name / account type /
+active flag so missing/extra/changed users can be identified in
+Atlassian admin; hashes are never normalized.
+
+Residuals at 87.2: user 0.4904 (24 identical, 3 changed, 14 missing,
+25 extra; source 41, target 52), permission 0.99 (710/3/2/2, counts
+715=715), data 0.75 (37 identical, 22 page remaps changed, 5 missing,
+1 extra). Configuration/workflow/dependency IDENTICAL.
+
+Labelled rungs (PROJECTED — NOT PROVEN until fresh capture + diff):
+
+| Rung | Δ | Projected |
+|---|---:|---:|
+| Permission residual fixed exactly -> IDENTICAL | +0.2 | 87.4 |
+| User extra removed only | +1.3 | 88.5 |
+| User missing provisioned only (same accounts) | +1.1 | 88.3 |
+| User extra removed + missing provisioned, changed remain | +4.7 | 91.9 |
+| User IDENTICAL (app set + provisioning + drift aligned) | +5.1 | 92.3 |
+| Data missing recreated (CHANGED) + extra removed | +1.2 | 88.4 |
+| All rungs combined = honest ceiling | +6.5 | **93.7** |
+
+Ceiling correction: earlier ~94.8 assumed the missing data items
+could return IDENTICAL. Recreated issues score CHANGED (created
+reset) and page remaps stay CHANGED half credit, so data credit caps
+at (37 + 0.5·27)/64 = 0.789 and the honest ceiling from the verified
+87.2 counts is **93.7/100, PARTIALLY PROVEN** — not 100, not
+RECOVERABLE. Only an identity-preserving Atlassian/vendor restore
+could lift it, which does not exist cross-tenant today.
+
+Exact parent browser/admin steps, in order (re-capture + diff after
+each; claim only the printed score):
+
+1. **Identify users.** In source and target installations, Export user
+   registry; match hashes against the diff user missing/extra/changed
+   ids. Classify each: app user (which app/environment), human,
+   inactive. Align installed app set exactly (same apps, production)
+   on both tenants first — app-set mismatch is the expected main
+   cause; record any same-app accountId mismatch hashes as dead-end
+   evidence, never normalize.
+2. **User alignment.** Deactivate/remove target-only provisioned
+   users that should not exist (never app users of apps that must
+   stay); provision missing source users as the same Atlassian
+   accounts; fix changed active/name/email drift. Re-capture + diff.
+3. **Permission residual.** From gap residuals, read the 3 changed
+   scheme names and 2 missing / 2 extra space-permission ids; fix
+   scheme grants and space rows exactly in admin/API (exact principal,
+   no substitute). Re-capture + diff; success = permission IDENTICAL.
+4. **Data missing.** Freeze source changes; from gap residuals read
+   the 5 missing ids (issue keys readable) and 1 extra; recreate
+   missing items on target with same key/summary/fields (expect
+   CHANGED, created reset), remove the extra only if it is a
+   restore artefact and nothing references it. Re-capture + diff.
+5. Stop at the printed score; if a rung dead-ends (app user cannot be
+   removed, same-app accountId differs, principal rejected), record
+   the exact hashes/error and keep the gap CHANGED.

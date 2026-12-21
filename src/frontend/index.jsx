@@ -47,6 +47,7 @@ const App = () => {
   const [importCount, setImportCount] = useState(0);
   const [rolePlanJson, setRolePlanJson] = useState('');
   const [roleReport, setRoleReport] = useState(null);
+  const [userRegistry, setUserRegistry] = useState(null);
   const CHUNK = 3000;
   const manifestChunks = manifestJson
     ? Array.from({ length: Math.ceil(manifestJson.length / CHUNK) },
@@ -192,6 +193,25 @@ const App = () => {
                   {c.missing?.length ? ` Missing: ${c.missing.join(', ')}` : ''}
                   {c.extra?.length ? ` Extra: ${c.extra.join(', ')}` : ''}</Text>
               ))}
+              {recoveryDiff.gapAnalysis?.ladder && (
+                <Stack space="space.050">
+                  <Heading size="small">Gap analysis — chase to the honest ceiling</Heading>
+                  <Text>Base {recoveryDiff.gapAnalysis.ladder.baseScore}/100,
+                    {' '}honest ceiling {recoveryDiff.gapAnalysis.ladder.honestCeiling}/100.
+                    {' '}{recoveryDiff.gapAnalysis.ladder.ceilingNote}</Text>
+                  {recoveryDiff.gapAnalysis.ladder.rungs.map(r => (
+                    <Text key={r.rung}>{r.rung}: +{r.deltaPoints} pts
+                      {' '}→ {r.projectedTotal}/100 PROJECTED — {r.action}</Text>
+                  ))}
+                  {Object.entries(recoveryDiff.gapAnalysis.residuals).map(([name, g]) => (
+                    <Text key={name}>{name} residual: changed
+                      {' '}{JSON.stringify(Object.fromEntries(Object.entries(g.changed).map(([k, v]) => [k, v.length])))},
+                      {' '}missing {JSON.stringify(Object.fromEntries(Object.entries(g.missing).map(([k, v]) => [k, v.length])))},
+                      {' '}extra {JSON.stringify(Object.fromEntries(Object.entries(g.extra).map(([k, v]) => [k, v.length])))}
+                      {g.listsCapped ? ' (id lists capped at 50, counts exact)' : ''}</Text>
+                  ))}
+                </Stack>
+              )}
               <Text>Recovery Evidence Certificate {String(recoveryDiff.certificate.certificateHash).slice(0, 16)}…
                 {' '}target {recoveryDiff.certificate.targetKind}, productionEvidence=
                 {String(recoveryDiff.certificate.productionEvidence)}, not proven:
@@ -375,6 +395,25 @@ const App = () => {
               Apply all missing app-holder assignments (after test passes)
             </Button>
           </Inline>
+          <Inline space="space.100" shouldWrap>
+            <Button isDisabled={busy} onClick={async () => { setBusy(true);
+              try { setUserRegistry(await invoke('exportUserRegistry', {})); }
+              finally { setBusy(false); } }}>
+              Export user registry (this site, operator-only)
+            </Button>
+          </Inline>
+          {userRegistry?.error && <Text>User registry refused: {userRegistry.error}</Text>}
+          {userRegistry?.users && (
+            <Stack space="space.050">
+              <Text>User registry this site: {userRegistry.count} user(s),
+                {' '}by type {JSON.stringify(userRegistry.byType)}. {userRegistry.note}</Text>
+              {userRegistry.users.map(u => (
+                <Text key={u.userHash}>{String(u.userHash).slice(0, 12)}… {u.displayName}
+                  {' '}[{u.accountType}, active={String(u.active)},
+                  {' '}emailVisible={String(u.emailVisible)}]</Text>
+              ))}
+            </Stack>
+          )}
           {roleReport?.error && <Text>Permission remediation refused: {roleReport.error}</Text>}
           {roleReport?.plan && <Text>Plan exported: {roleReport.candidateCount} candidate
             app holder(s), {roleReport.plan.spaces.length} space(s), plan hash
@@ -428,6 +467,18 @@ const App = () => {
                 <Text key={c.component}>{c.status === 'IDENTICAL' ? '✓' : '✗'} {c.component}
                   {' '}[{c.status}, weight {c.weight}, credit {c.credit}] {c.reason}</Text>
               ))}
+              {captureDiff.gapAnalysis?.ladder && (
+                <Stack space="space.050">
+                  <Heading size="small">Gap analysis — chase to the honest ceiling</Heading>
+                  <Text>Base {captureDiff.gapAnalysis.ladder.baseScore}/100,
+                    {' '}honest ceiling {captureDiff.gapAnalysis.ladder.honestCeiling}/100.
+                    {' '}{captureDiff.gapAnalysis.ladder.ceilingNote}</Text>
+                  {captureDiff.gapAnalysis.ladder.rungs.map(r => (
+                    <Text key={r.rung}>{r.rung}: +{r.deltaPoints} pts
+                      {' '}→ {r.projectedTotal}/100 PROJECTED — {r.action}</Text>
+                  ))}
+                </Stack>
+              )}
               <Text>Recovery Evidence Certificate {String(captureDiff.certificate.certificateHash).slice(0, 16)}…
                 {' '}target {captureDiff.certificate.targetKind}, productionEvidence=
                 {String(captureDiff.certificate.productionEvidence)} (ephemeral examiner
