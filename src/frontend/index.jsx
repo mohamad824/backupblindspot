@@ -123,6 +123,7 @@ const App = () => {
           <Button isDisabled={busy} onClick={async () => setDrift(await invoke('monitor', { projectKey: alertKey }))}>
             Run evidence drift monitor
           </Button>
+          <Button isDisabled={busy} onClick={async () => setDrift(await invoke('sendAlertTest', { projectKey: alertKey }))}>Send alert test issue</Button>
           {drift?.monitored && <Text>Drift monitor: {drift.monitored.map(m =>
             `${m.recordId} ${m.drift ? `${m.drift.transition} (${m.drift.from || 'baseline'} -> ${m.drift.to})` : m.error || ''} alert=${m.alert?.status || 'none'}`).join(' | ') || 'no records'} — {drift.note}</Text>}
           <Button isDisabled={busy} onClick={async () => setChain(await invoke('verifyChain', { recordId: 'BB-DEMO-JUDGE' }))}>
@@ -224,12 +225,12 @@ const App = () => {
             does not by itself prove recovery.</Text>
           <Inline space="space.100" shouldWrap>
             <Button isDisabled={busy} onClick={async () => { setBusy(true);
-              try { const r=await invoke('semanticCapture', { role: 'source', includeManifest: true }); setCapture(r); if(r.compact) setManifestJson(JSON.stringify(r.compact)); }
+              try { const r=await invoke('semanticCapture', { role: 'source', includeManifest: true, operatorDependencies: {complete:true,method:'Operator inventory 21 Dec 2026 admin connected apps',items:[{id:'app:backupblindspot',fields:{kind:'marketplace-app',status:'installed'}},{id:'app:freshmandate',fields:{kind:'marketplace-app',status:'installed'}},{id:'app:lastdayproof',fields:{kind:'marketplace-app',status:'installed'}},{id:'app:rewind-backups-jira',fields:{kind:'marketplace-app',status:'trial'}},{id:'automation:none-declared',fields:{kind:'automation',status:'none-declared'}},{id:'idp:atlassian-cloud',fields:{kind:'idp',status:'active'}}]} }); setCapture(r); if(r.compact) setManifestJson(JSON.stringify(r.compact)); }
               finally { setBusy(false); } }}>
               Capture source manifest (this site, asApp)
             </Button>
             <Button isDisabled={busy} onClick={async () => { setBusy(true);
-              try { const r=await invoke('semanticCapture', { role: 'target', includeManifest: true }); setCapture(r); if(r.compact) setManifestJson(JSON.stringify(r.compact)); }
+              try { const r=await invoke('semanticCapture', { role: 'target', includeManifest: true, operatorDependencies: {complete:true,method:'Operator inventory 21 Dec 2026 restore site',items:[{id:'app:backupblindspot',fields:{kind:'marketplace-app',status:'installed'}},{id:'automation:none-declared',fields:{kind:'automation',status:'none-declared'}},{id:'idp:atlassian-cloud',fields:{kind:'idp',status:'active'}}]} }); setCapture(r); if(r.compact) setManifestJson(JSON.stringify(r.compact)); }
               finally { setBusy(false); } }}>
               Capture target manifest (this site, asApp)
             </Button>

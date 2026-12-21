@@ -471,6 +471,16 @@ export async function scheduledDriftMonitor(event, context) {
     throw e;
   }
 }
+resolver.define('sendAlertTest', async ({ payload, context }) => {
+  const principal = principalOf(context); if (!principal) return refused('Forbidden: no trusted principal.');
+  const projectKey = validAlertProjectKey(payload?.projectKey || 'KAN'); if (!projectKey) return refused('Invalid projectKey.');
+  const res = await api.asUser().requestJira(route`/rest/api/3/issue`, { method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ fields:{ project:{key:projectKey}, issuetype:{name:'Task'},
+      summary:'BackupBlindspot ALERT TEST — delivery proof (labelled test, not drift)',
+      description:{type:'doc',version:1,content:[{type:'paragraph',content:[{type:'text',text:'Labelled alert-delivery test created by BackupBlindspot sendAlertTest resolver. Proves issue creation path only; not a drift event.'}]}]} } }) });
+  const body = await res.json().catch(()=>({}));
+  return { alertTest: res.ok, status: res.status, issueKey: body.key || null, projectKey };
+});
 resolver.define('usageMetrics', async ({ context }) => {
   if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
   const index = (await kvs.get('usage-index').catch(() => null)) || [];
@@ -565,6 +575,7 @@ resolver.define('semanticCapture', async ({ payload, context }) => {
   try {
     manifest = await captureManifestWithTransport({
       getJira: path => forgeGet(r => api.asApp().requestJira(r), path),
+      getJiraUser: path => forgeGet(r => api.asUser().requestJira(r), path),
       getConfluence: path => forgeGet(r => api.asApp().requestConfluence(r), path),
       cloudId: tenantId, operatorAccountHash: hashRef(principal),
       role, targetKind: role === 'target' ? targetKind : null,

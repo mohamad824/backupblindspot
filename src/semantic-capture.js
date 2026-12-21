@@ -222,7 +222,7 @@ export function validateOperatorDependencies(input, role, itemCap = 10000) {
 // recorded when the transport proved an operator (connector /myself, Forge
 // invoking principal) and is a hash either way.
 export async function captureManifestWithTransport({
-  getJira, getConfluence, cloudId, operatorAccountHash = null,
+  getJira, getConfluence, getJiraUser = null, cloudId, operatorAccountHash = null,
   role = 'site', label = null, targetKind = null,
   capturedAt = new Date().toISOString(), liveCapture = false,
   operatorDependencies = null, siteUrl = null, origin = null,
@@ -480,12 +480,25 @@ export async function captureManifestWithTransport({
   };
 
   const captureWorkflow = async () => {
-    const [workflowRows, statusRows] = await Promise.all([
-      api.pagedTotal('workflows',
-        startAt => `/rest/api/3/workflow/search?startAt=${startAt}&maxResults=${pageSize}`,
-        j => j.values),
-      api.get('/rest/api/3/status'),
-    ]);
+    let workflowRows, statusRows;
+    try {
+      [workflowRows, statusRows] = await Promise.all([
+        api.pagedTotal('workflows',
+          startAt => `/rest/api/3/workflow/search?startAt=${startAt}&maxResults=${pageSize}`,
+          j => j.values),
+        api.get('/rest/api/3/status'),
+      ]);
+    } catch (e) {
+      if (!getJiraUser || !/HTTP 401|HTTP 403/.test(e.message)) throw e;
+      // asApp lacks Administer Jira on some tenants; invoking admin user fallback.
+      const u = transportReader({ getJira: getJiraUser, getConfluence, pageCap, pageSize });
+      [workflowRows, statusRows] = await Promise.all([
+        u.pagedTotal('workflows',
+          startAt => `/rest/api/3/workflow/search?startAt=${startAt}&maxResults=${pageSize}`,
+          j => j.values),
+        u.get('/rest/api/3/status'),
+      ]);
+    }
     if (!Array.isArray(statusRows))
       throw new CaptureError('incomplete capture: statuses shape unexpected');
     return finish('workflow', [
