@@ -71,6 +71,12 @@ export const normalizeDefaultAccessGroup = name =>
   String(name).replace(
     /^(jira|confluence|bitbucket|opsgenie|statuspage|compass|atlas|trello|loom)-users-.+$/,
     '$1-users-{site}');
+// A genuine Atlassian default access group: the pattern above with a real
+// sitename suffix. The literal normalized form ('jira-users-{site}') is
+// NOT one — a group actually named that is a custom group borrowing the
+// normalized name, and colliding with it stays fail-closed.
+const isDefaultAccessGroup = name =>
+  normalizeDefaultAccessGroup(name) !== String(name);
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
 // Declared scope per component. present:true means "complete within this
@@ -105,8 +111,10 @@ export const COMPONENT_SCOPES = {
     'access grants are not captured; group names normalize only the ' +
     'sitename suffix of Atlassian default <product>-users-<sitename> ' +
     'access groups (tenant identifier, not a semantic difference); ' +
-    'custom group names and app-user account-id hashes are captured ' +
-    'verbatim, never normalized',
+    'two genuine default groups differing only by tenant suffix ' +
+    'dedupe to one item, any other normalization collision fails ' +
+    'closed; custom group names and app-user account-id hashes are ' +
+    'captured verbatim, never normalized',
   dependency: 'complete only with an operator-supplied dependency ' +
     'inventory; Marketplace apps, automation rules and IdP configuration ' +
     'cannot be listed through these APIs; API-observed application-role ' +
@@ -489,7 +497,10 @@ export async function captureManifestWithTransport({
       schemeItems.push({
         id: `permission-scheme:${s.name}`,
         fields: { kind: 'permission-scheme', name: s.name,
-          grants: sorted(detail.permissions.map(normalizeGrant)),
+          // Dedupe after normalization: both tenant-suffix spellings of
+          // the same default group granting the same permission are one
+          // semantic grant, not two.
+          grants: sorted([...new Set(detail.permissions.map(normalizeGrant))]),
           projectKeys: sorted(projectKeysByScheme.get(s.name) || []) },
       });
     }
@@ -658,21 +669,35 @@ export async function captureManifestWithTransport({
         startAt => `/rest/api/3/group/bulk?startAt=${startAt}&maxResults=${pageSize}`,
         j => j.values),
     ]);
-    // Default-group sitename normalization (see normalizeDefaultAccessGroup)
-    // must never merge two distinct groups into one registry item: a raw
-    // name colliding with another raw name after normalization fails the
-    // component closed instead of hiding an extra group.
+    // Default-group sitename normalization (see normalizeDefaultAccessGroup).
+    // A restored tenant can legitimately hold BOTH its own default group
+    // (jira-users-<target-site>) and the source tenant's default group
+    // carried over by the restore (jira-users-<source-site>): live target
+    // 21 Dec 2026 held exactly that pair, and refusing the merged registry
+    // made the whole user component UNVERIFIED. Both names denote the
+    // same semantic default access group and the captured fields are only
+    // {kind, name}, so two genuine default groups collapsing to one
+    // normalized name dedupe into one registry item. Any other collision
+    // — a custom group, or a group literally named the normalized form —
+    // still fails the component closed instead of hiding an extra group.
     const rawByNormalized = new Map();
-    const groupItems = groupRows.map(g => {
+    const groupItems = [];
+    for (const g of groupRows) {
       const raw = requireField('user', g, 'name');
       const name = normalizeDefaultAccessGroup(raw);
       const prev = rawByNormalized.get(name);
-      if (prev != null && prev !== raw)
+      if (prev != null && prev !== raw) {
+        if (isDefaultAccessGroup(prev) && isDefaultAccessGroup(raw))
+          continue; // same default group, two tenant suffixes: dedupe
         throw new CaptureError(`user: groups ${prev} and ${raw} collide ` +
           `after default-group normalization (${name}); refusing merged registry`);
-      rawByNormalized.set(name, raw);
-      return { id: `group:${name}`, fields: { kind: 'group', name } };
-    });
+      }
+      if (prev == null) {
+        rawByNormalized.set(name, raw);
+        groupItems.push({ id: `group:${name}`,
+          fields: { kind: 'group', name } });
+      }
+    }
     return finish('user', [
       ...userRows.map(u => ({
         id: `user:${hashRef(requireField('user', u, 'accountId'))}`,
@@ -711,8 +736,8 @@ export async function captureManifestWithTransport({
         id: `application-role:${requireField('dependency', r, 'key')}`,
         fields: { kind: 'application-role', key: r.key,
           name: r.name ?? null,
-          groups: sorted((Array.isArray(r.groups) ? r.groups : [])
-            .map(normalizeDefaultAccessGroup)) },
+          groups: sorted([...new Set((Array.isArray(r.groups) ? r.groups : [])
+            .map(normalizeDefaultAccessGroup))]) },
       });
   } catch (e) { observedFailures.push(`application roles: ${e.message}`); }
   // Duplicate observable ids (two webhooks, one name) keep both rows visible

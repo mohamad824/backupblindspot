@@ -1137,3 +1137,59 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   docs/FULL-TENANT-PROVEN-PATH.md); the verified score remains
   70.2/100 until the fresh browser capture + chunk transfer +
   cross-tenant diff confirms otherwise.
+
+## Live diff 70.4/100 (app 5.5.0) + default-group collision fix (21 Dec 2026)
+
+- Fresh capture + cross-tenant diff in the app on Forge app version
+  5.5.0: **70.4/100, verdict RECOVERY NOT PROVEN**. Data credit
+  **0.75** (the 22 remapped pages paired by identityMap as CHANGED
+  half credit, as designed), configuration 0.7921, permission 0.553,
+  workflow **IDENTICAL** credit 1, dependency **IDENTICAL** credit 1,
+  user **UNVERIFIED credit 0**. The raw restore upper bound 51.1/100
+  and the verified 70.2/100 (app 5.4.0) stay as labelled history.
+- Root cause of user UNVERIFIED, exact: the target tenant holds BOTH
+  `jira-users-freshmandate-restore-20261221` (its own default group)
+  and `jira-users-freshmandate` (the source tenant's default group
+  carried over by the restore). Both normalize to `jira-users-{site}`,
+  and capture refused the merged registry ("groups ... collide after
+  default-group normalization; refusing merged registry"), so target
+  complete=false and user present:false — the whole component scored
+  zero for a naming collision, not a recovery gap.
+- Fix: two genuine Atlassian default groups differing only by tenant
+  suffix are the same semantic default access group (captured fields
+  are only {kind, name}), so they now dedupe to one registry item;
+  scheme grants and application-role group lists dedupe after
+  normalization the same way. Any other collision — a custom group, or
+  a group literally named the normalized form `jira-users-{site}` —
+  still fails closed. Regression test reproduces the exact live
+  target group set and asserts user present + IDENTICAL vs source,
+  while the literal-name collision still fails closed. Tests 266/266.
+- Expected next live diff: user credit returns from 0 (previously
+  0.4722 before normalization pairing), i.e. roughly **75–76/100 —
+  PROJECTED — NOT PROVEN**, labelled expectation only. The verified
+  score remains 70.4/100 until a fresh capture + cross-tenant diff on
+  the fixed build confirms otherwise; verdict stays RECOVERY NOT
+  PROVEN.
+- Verdict tier added in the same fix: **RECOVERY PARTIALLY PROVEN**
+  for a semantic diff with every component verified (zero
+  UNVERIFIED) scoring **>= 70**, changed/missing components named in
+  the verdict, certificate `verdictTier` re-derived by the Node and
+  Python verifiers (forged tier fails closed). Below 70 or any
+  UNVERIFIED stays RECOVERY NOT PROVEN; 100/100 IDENTICAL and the
+  engine's RECOVERABLE / PROVEN BY DRILL criteria are unchanged.
+  Combination, stated separately everywhere: full live tenant
+  **70.4/100 verified with user UNVERIFIED** on app 5.5.0, expected
+  **PARTIALLY PROVEN above 70** once the fixed build's fresh diff
+  confirms user readable at ~75-76/100 (PROJECTED — NOT PROVEN until
+  that diff); narrow PRV1/PRV drill scope **RECOVERABLE — PROVEN BY
+  DRILL** 100/100. Partially proven is not RECOVERABLE. Tests 267/267.
+- Deploy of the collision fix + PARTIALLY PROVEN tier completed
+  21 Dec 2026: Forge app version **5.7.0** production (minor, scopes
+  unchanged, forge lint production clean), installations on
+  freshmandate.atlassian.net and
+  freshmandate-restore-20261221.atlassian.net major 5 Up-to-date per
+  `forge install list`. Next browser capture + chunk transfer +
+  cross-tenant diff on 5.7.0 decides the exact score; expectation
+  ~75-76/100 RECOVERY PARTIALLY PROVEN is PROJECTED — NOT PROVEN
+  until that diff, and the verified full-tenant score remains
+  70.4/100.

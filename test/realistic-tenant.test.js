@@ -50,14 +50,14 @@ test('realistic: restore refuses a non-empty target', () => {
   assert.ok(restoreRealisticToEmpty(s, emptyTargetPreState()));
 });
 
-test('realistic: raw empty-target restore 72.1, zero UNVERIFIED, NOT PROVEN', () => {
+test('realistic: raw empty-target restore 72.1, zero UNVERIFIED, PARTIALLY PROVEN tier', () => {
   const r = realisticTenantReport();
   assert.match(r.label, /not live evidence/);
   assert.equal(r.productionEvidence, false);
   assert.equal(r.raw.score, 72.1);
   assert.ok(r.raw.score < 80);
   assert.deepEqual(r.raw.unverifiedComponents, []);
-  assert.match(r.raw.verdict, /RECOVERY NOT PROVEN/);
+  assert.match(r.raw.verdict, /RECOVERY PARTIALLY PROVEN/);
   // Observed transformations, item-level: permission 322/3/260,
   // configuration 80 identical / 21 missing / 8 migrated extra,
   // dependency apps missing, users mapped + 9 extra.
@@ -93,7 +93,7 @@ test('realistic: remediation crosses 80 (91.0) without laundering to 100', () =>
   const r = realisticTenantReport();
   assert.equal(r.remediated.score, 91);
   assert.ok(r.remediated.score >= 80 && r.remediated.score < 100);
-  assert.match(r.remediated.verdict, /RECOVERY NOT PROVEN/);
+  assert.match(r.remediated.verdict, /RECOVERY PARTIALLY PROVEN/);
   for (const name of ['configuration', 'permission', 'user', 'dependency'])
     assert.equal(r.remediated.components[name].status, 'IDENTICAL', name);
   // Live boundary untouched by replica success.

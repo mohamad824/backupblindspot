@@ -201,7 +201,7 @@ export function checkConsistency(root = process.cwd()) {
       'data 64, configuration 101, permission 585',
       '51.1/100', '66.4/100', '72.1 → 91.0',
       'npm run verify:evidence', 'verify-evidence-bundle.mjs',
-      'd263b48f', '9ecb6bfa', 'KAN-11', 'Playwright e2e 7/7',
+      'd263b48f', 'bfbfe038', 'KAN-11', 'Playwright e2e 7/7',
       'RECOVERY NOT PROVEN', 'live 80+'])
     if (!readme.includes(claim))
       problems.push(`README latest-evidence summary missing claim: ${claim}`);
@@ -217,7 +217,7 @@ export function checkConsistency(root = process.cwd()) {
   // Version naming must stay explicit: Forge production app version
   // (Atlassian numbering, major 5) is not the package/source version.
   // Dated production v<pkg> claims are historical deployment records.
-  if (!readme.includes('Forge production app version 5.5.0') ||
+  if (!readme.includes('Forge production app version 5.7.0') ||
       !readme.includes(`package/source version ${pkg.version}`) ||
       !testing.includes('Audit checklist (21 Dec 2026)'))
     problems.push('version-naming distinction or 21 Dec audit table missing');

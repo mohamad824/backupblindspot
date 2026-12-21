@@ -189,6 +189,16 @@ def verify_certificate(cert, pub_b64, expected_prev=None, now_ms=None):
         return fail(f"score {cert.get('score')} not re-derivable (derived {derived})")
     if (cert.get("score") or 0) >= 100 and not complete:
         return fail("certificate claims 100 over an incomplete diff")
+    # Verdict tier re-derived: PARTIALLY PROVEN only for a complete
+    # capture (zero UNVERIFIED) scoring >= 70; never RECOVERABLE.
+    unverified_count = sum(1 for c in comps if c["status"] == "UNVERIFIED")
+    derived_tier = ("IDENTICAL" if complete else
+                    "PARTIALLY_PROVEN" if unverified_count == 0 and derived >= 70
+                    else "NOT_PROVEN")
+    if cert.get("verdictTier") is not None and cert.get("verdictTier") != derived_tier:
+        return fail(f"verdictTier {cert.get('verdictTier')} inconsistent with components (derived {derived_tier})")
+    if "PARTIALLY PROVEN" in str(cert.get("verdict") or "") and derived_tier != "PARTIALLY_PROVEN":
+        return fail("certificate claims PARTIALLY PROVEN without score >= 70 and zero UNVERIFIED components")
     sig = cert.get("signature") if isinstance(cert.get("signature"), dict) else {}
     if sig.get("alg") != "ed25519" or not sig.get("value"):
         return fail("unsigned certificate (hash alone is not proof of examiner)")

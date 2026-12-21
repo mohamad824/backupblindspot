@@ -321,7 +321,33 @@ test('user+permission: default group sitename normalized, custom verbatim, real 
     assert.equal(c.status, 'CHANGED', name);
     assert.ok(c.credit < 1, name);
   }
-  // Two distinct raw groups collapsing after normalization fail the user
+  // Exact live target case (21 Dec 2026, app 5.5.0): the restored tenant
+  // holds BOTH its own default group and the source tenant's default
+  // group carried over by the restore. Both are the same semantic
+  // default access group, so they dedupe to one registry item and the
+  // user component stays present instead of going UNVERIFIED.
+  const restored = await capture({ transport: {
+    groupNames: ['jira-users-freshmandate-restore-20261221',
+      'jira-users-freshmandate',
+      'confluence-users-freshmandate-restore-20261221',
+      'confluence-users-freshmandate', 'finance-approvers'],
+    schemeGroup: 'jira-users-freshmandate-restore-20261221' },
+    args: { cloudId: 'cloud-target', role: 'target', capturedAt: LATER,
+      targetKind: 'atlassian-tenant' } });
+  assert.equal(restored.components.user.present, true);
+  assert.equal(restored.capture.componentStatus.user.present, true);
+  assert.deepEqual(restored.components.user.items
+    .filter(i => i.id.startsWith('group:')).map(i => i.id),
+    ['group:confluence-users-{site}', 'group:finance-approvers',
+      'group:jira-users-{site}']);
+  const restoredDiff = diffSemanticManifests(source, restored).diff;
+  for (const name of ['user', 'permission']) {
+    const c = restoredDiff.components.find(x => x.component === name);
+    assert.equal(c.status, 'IDENTICAL', name);
+    assert.equal(c.credit, 1, name);
+  }
+  // A custom group borrowing the literal normalized name is not a
+  // genuine default group: colliding with it still fails the user
   // component closed instead of merging into one registry item.
   const colliding = await capture({ transport: {
     groupNames: ['jira-users-freshmandate', 'jira-users-{site}'] } });

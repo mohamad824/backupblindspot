@@ -205,6 +205,23 @@ export function completenessScore(components) {
       : 'score capped below 100: at least one component is CHANGED, MISSING or UNVERIFIED' };
 }
 
+// Verdict tiers for a semantic diff. IDENTICAL (100/100) is the only
+// tier that can feed RECOVERABLE, and even then only via the engine's
+// signed-drill gate. PARTIALLY PROVEN is an explicit middle tier: every
+// component was verified (zero UNVERIFIED) and the completeness score
+// is at least 70, with changed/missing components still named — it is
+// NOT RECOVERABLE and never replaces PROVEN BY DRILL. Anything else,
+// including any UNVERIFIED component or a score below 70, stays
+// NOT PROVEN. The tier is re-derived in diffSummaryOk so a forged
+// summary cannot claim it.
+export const PARTIALLY_PROVEN_MIN_SCORE = 70;
+export function verdictTierFor({ score, complete, unverifiedCount }) {
+  if (complete) return 'IDENTICAL';
+  if (unverifiedCount === 0 && score >= PARTIALLY_PROVEN_MIN_SCORE)
+    return 'PARTIALLY_PROVEN';
+  return 'NOT_PROVEN';
+}
+
 export function semanticRecoveryDiff(sourceManifest, restoredManifest, opts = {}) {
   const components = DIFF_COMPONENTS.map(name => diffComponent(name,
     componentOf(sourceManifest, name), componentOf(restoredManifest, name),
@@ -214,6 +231,10 @@ export function semanticRecoveryDiff(sourceManifest, restoredManifest, opts = {}
     .map(c => c.component);
   const missing = components.filter(c => c.status === 'MISSING' ||
     (c.counts?.missing > 0)).map(c => c.component);
+  const changed = components.filter(c => c.status === 'CHANGED' ||
+    c.status === 'MISSING').map(c => c.component);
+  const verdictTier = verdictTierFor({ score, complete,
+    unverifiedCount: unverified.length });
   return {
     schema: 'backupblindspot.semantic-recovery-diff/v1',
     sourceLabel: clean(sourceManifest?.label || 'source manifest'),
@@ -221,10 +242,15 @@ export function semanticRecoveryDiff(sourceManifest, restoredManifest, opts = {}
     targetKind: clean(restoredManifest?.targetKind || opts.targetKind || 'undeclared', 60),
     origin: clean(restoredManifest?.origin || opts.origin || 'undeclared', 80),
     components,
-    score, complete, capReason,
-    verdict: complete
+    score, complete, capReason, verdictTier,
+    verdict: verdictTier === 'IDENTICAL'
       ? 'SEMANTIC DIFF IDENTICAL — every component verified identical before/after'
-      : 'RECOVERY NOT PROVEN — semantic diff incomplete (changed, missing or unverified components named)',
+      : verdictTier === 'PARTIALLY_PROVEN'
+        ? `RECOVERY PARTIALLY PROVEN — semantic diff complete (all ` +
+          `components verified, none UNVERIFIED) at ${score}/100; ` +
+          `changed/missing components named: ${changed.join(', ') || 'none'}; ` +
+          'not RECOVERABLE'
+        : 'RECOVERY NOT PROVEN — semantic diff incomplete (changed, missing or unverified components named)',
     unverifiedComponents: unverified,
     missingComponents: missing,
     note: 'A component absent from an export is UNVERIFIED, not identical. '
@@ -286,7 +312,8 @@ export const diffHash = diff => sha256(canonical(diff ?? null));
 // summary claiming 100 over an UNVERIFIED component is rejected there.
 export function diffSummary(diff) {
   return { schema: diff.schema, score: diff.score, complete: diff.complete,
-    verdict: diff.verdict, targetKind: diff.targetKind, origin: diff.origin,
+    verdict: diff.verdict, verdictTier: diff.verdictTier ?? null,
+    targetKind: diff.targetKind, origin: diff.origin,
     unverifiedComponents: diff.unverifiedComponents,
     missingComponents: diff.missingComponents,
     components: diff.components.map(c => ({ component: c.component,
@@ -324,6 +351,26 @@ export function diffSummaryOk(summary) {
     return fail(`semantic recovery diff score ${summary.score} not re-derivable (derived ${derived.score})`);
   if (summary.score >= 100 && !derived.complete)
     return fail('semantic recovery diff claims 100 over an incomplete diff');
+  // Verdict tier is re-derived, never trusted: PARTIALLY PROVEN requires
+  // zero UNVERIFIED components and score >= 70; a summary claiming it
+  // below that, or carrying a tier inconsistent with its components,
+  // fails closed. Legacy summaries without a tier are checked by their
+  // verdict text the same way.
+  const derivedTier = verdictTierFor({ score: derived.score,
+    complete: derived.complete,
+    unverifiedCount: summary.components
+      .filter(c => c.status === 'UNVERIFIED').length });
+  if (summary.verdictTier != null && summary.verdictTier !== derivedTier)
+    return fail(`semantic recovery diff verdictTier ${summary.verdictTier} ` +
+      `inconsistent with components (derived ${derivedTier})`);
+  const verdictText = String(summary.verdict || '');
+  if (/PARTIALLY PROVEN/.test(verdictText) && derivedTier !== 'PARTIALLY_PROVEN')
+    return fail('semantic recovery diff claims PARTIALLY PROVEN without ' +
+      'a complete diff at score >= 70 and zero UNVERIFIED components');
+  if (derivedTier === 'PARTIALLY_PROVEN' &&
+      !/RECOVERY PARTIALLY PROVEN/.test(verdictText))
+    return fail('semantic recovery diff verdict inconsistent with ' +
+      'PARTIALLY PROVEN tier');
   if (summary.targetKind === 'isolated-empty' &&
       /clean-site restore proven|tenant restore proven/i.test(String(summary.verdict || '')))
     return fail('isolated-empty diff relabelled as clean-site/tenant restore proven');
@@ -363,6 +410,7 @@ export function buildRecoveryCertificate({ diff, sourceManifest, restoredManifes
     restoredManifestHash: manifestHash(restoredManifest),
     diffHash: diffHash(diff),
     score: diff.score, complete: diff.complete, verdict: diff.verdict,
+    verdictTier: diff.verdictTier ?? null,
     components: summary.components,
     unverifiedComponents: diff.unverifiedComponents,
     missingComponents: diff.missingComponents,
@@ -370,6 +418,8 @@ export function buildRecoveryCertificate({ diff, sourceManifest, restoredManifes
     notProven: [
       ...(isTenant ? [] : ['pure clean/empty Atlassian tenant restore']),
       ...(diff.complete ? [] : ['complete semantic recovery (diff incomplete)']),
+      ...(diff.verdictTier === 'PARTIALLY_PROVEN'
+        ? ['RECOVERABLE (partially proven above 70 is not recoverable)'] : []),
       'other-organization validation',
     ],
     statement: CERTIFICATE_STATEMENT,

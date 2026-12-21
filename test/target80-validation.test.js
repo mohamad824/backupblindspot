@@ -22,7 +22,7 @@ test('target80: remediated v2 item-level re-diff crosses 80 (85.4), live v2 stay
   assert.equal(diff.score, 85.4);
   assert.ok(diff.score >= 80);
   assert.equal(diff.complete, false);
-  assert.match(diff.verdict, /RECOVERY NOT PROVEN/);
+  assert.match(diff.verdict, /RECOVERY PARTIALLY PROVEN/);
   const byName = Object.fromEntries(diff.components.map(c => [c.component, c]));
   assert.equal(byName.permission.status, 'IDENTICAL');
   assert.equal(byName.permission.sourceCount, 585);

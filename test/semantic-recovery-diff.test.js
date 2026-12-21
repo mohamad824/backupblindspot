@@ -335,3 +335,52 @@ test('CLI recorded-real emits diff + certificate verifiable independently', () =
     ['connector/semantic-recovery-diff.mjs', '--recorded-real',
      '--claim-clean-site'], { encoding: 'utf8', stdio: 'pipe' }));
 });
+
+test('verdict tiers: PARTIALLY PROVEN only complete >=70 zero UNVERIFIED', () => {
+  const items = (name, n) => Array.from({ length: n }, (_, i) =>
+    ({ id: `${name}-${i}`, fields: { name: `${name}-${i}` } }));
+  const full = Object.fromEntries(DIFF_COMPONENTS.map(n => [n, items(n, 10)]));
+  // >=70, every component present, changed/missing named: PARTIALLY PROVEN.
+  const partial = semanticRecoveryDiff(fullManifest(full),
+    fullManifest({ ...full, data: items('data', 5),
+      permission: items('permission', 8) }));
+  assert.ok(partial.score >= 70, partial.score);
+  assert.equal(partial.verdictTier, 'PARTIALLY_PROVEN');
+  assert.match(partial.verdict, /RECOVERY PARTIALLY PROVEN/);
+  assert.match(partial.verdict, /data/);
+  assert.match(partial.verdict, /not RECOVERABLE/);
+  assert.equal(diffSummaryOk(diffSummary(partial)).ok, true);
+  // Certificate carries the tier and states RECOVERABLE not proven.
+  const cert = buildRecoveryCertificate({ diff: partial,
+    sourceManifest: fullManifest(full),
+    restoredManifest: fullManifest(full),
+    issuedAt: '2026-12-21T12:00:00.000Z' });
+  assert.equal(cert.verdictTier, 'PARTIALLY_PROVEN');
+  assert.ok(cert.notProven.some(s => /RECOVERABLE/.test(s)));
+  // Below 70 stays NOT PROVEN even with zero UNVERIFIED.
+  const low = semanticRecoveryDiff(fullManifest(full), fullManifest(
+    Object.fromEntries(DIFF_COMPONENTS.map(n => [n, items(n, 2)]))));
+  assert.ok(low.score < 70, low.score);
+  assert.equal(low.verdictTier, 'NOT_PROVEN');
+  assert.match(low.verdict, /RECOVERY NOT PROVEN/);
+  // Any UNVERIFIED component stays NOT PROVEN however high the rest score.
+  const unverifiedManifest = fullManifest(full);
+  delete unverifiedManifest.components.user;
+  const unverified = semanticRecoveryDiff(fullManifest(full),
+    unverifiedManifest);
+  assert.equal(unverified.verdictTier, 'NOT_PROVEN');
+  assert.match(unverified.verdict, /RECOVERY NOT PROVEN/);
+  // 100/100 identical is its own tier, never PARTIALLY PROVEN.
+  const identical = semanticRecoveryDiff(fullManifest(full),
+    fullManifest(full));
+  assert.equal(identical.score, 100);
+  assert.equal(identical.verdictTier, 'IDENTICAL');
+  // Forged tier/verdict in a summary fails the gate closed.
+  const forged = diffSummary(low);
+  forged.verdictTier = 'PARTIALLY_PROVEN';
+  forged.verdict = 'RECOVERY PARTIALLY PROVEN — forged';
+  assert.equal(diffSummaryOk(forged).ok, false);
+  const forgedUnverified = diffSummary(unverified);
+  forgedUnverified.verdict = 'RECOVERY PARTIALLY PROVEN — forged';
+  assert.equal(diffSummaryOk(forgedUnverified).ok, false);
+});

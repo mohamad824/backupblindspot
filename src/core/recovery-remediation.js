@@ -115,9 +115,15 @@ function assertDiff(diff) {
     throw new Error(`refusing to plan over an invalid diff: ${gate.reason}`);
   if (diff.complete && !/IDENTICAL/.test(String(diff.verdict || '')))
     throw new Error('diff verdict inconsistent with complete=true');
-  if (!diff.complete && !/RECOVERY NOT PROVEN/.test(String(diff.verdict || '')))
+  // Incomplete diffs carry NOT PROVEN, or PARTIALLY PROVEN only when the
+  // diffSummaryOk gate above re-derived that tier (complete capture,
+  // zero UNVERIFIED, score >= 70). A forged PARTIALLY PROVEN verdict
+  // already failed that gate.
+  if (!diff.complete &&
+      !/RECOVERY (NOT|PARTIALLY) PROVEN/.test(String(diff.verdict || '')))
     throw new Error('diff verdict inconsistent with complete=false: '
-      + 'an incomplete diff must carry RECOVERY NOT PROVEN');
+      + 'an incomplete diff must carry RECOVERY NOT PROVEN or the '
+      + 'gate-derived RECOVERY PARTIALLY PROVEN tier');
   return diff;
 }
 

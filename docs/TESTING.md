@@ -8,7 +8,7 @@ deploys, installs, or touches a live Atlassian tenant.
 
 ```sh
 npm ci
-npm test          # 266/266
+npm test          # 267/267
 npm run check:docs
 ```
 
@@ -155,7 +155,7 @@ installation-link or video change in this audit.
 | 4 | Security scan CodeQL + Semgrep + Gitleaks | PASS (via CI) | GitHub Actions run 50761755213, commit ca3bb95, job `audit`, conclusion success; steps Gitleaks, Semgrep (pinned CLI, blocking), CodeQL init, CodeQL analyze all success (plus OSV-Scanner, Trivy, zizmor, actionlint, OWASP ZAP). Locally none of semgrep/gitleaks/codeql/trivy/osv-scanner/zizmor/actionlint is installed; no global install was made, so local scan is not claimed — CI is the evidence. No findings reported by the green run. |
 | 5 | Live integration | PASS (tunnel not run) | Read-only `forge install list` (21 Dec 2026): production major version 5, Up-to-date on freshmandate.atlassian.net and freshmandate-restore-20261221.atlassian.net (Jira + Confluence); two older sites remain major 3, Outdated app; development installs major 3, Up-to-date. Recorded live evidence unchanged: empty-target restore (4/4 projects, 25/25 work items, 5/5 spaces, 23/23 pages), live capture 21 Dec 14:22–14:23 WIB (receipt `904e5fcf…`, manifest `2dbad318…`), alert issue KAN-11, scheduled Drift Monitor execution 2026-12-20T20:38:33Z (monitored 0), authenticated MCP `tools/list` = exactly 4 tools. `forge tunnel` was NOT run: it targets the development environment, whose scope set predates the manifest (lint approval above), so tunnelling safely would first need a major-version development deploy/approval — out of scope for this no-deploy audit. No new tunnel or live UI click is claimed. |
 | 6 | Playwright e2e: `npm run test:e2e` | PASS | 7 passed (7 specs, real frontend + core over a local harness, labelled not live evidence; live-only check fails closed in the harness). |
-| 7 | Evidence tampering: Node + Python verifiers | PASS | `npm run verify:evidence` exit 0: Node bundle ok:true, canonical SHA-256 `d263b48f…`, verdict RECOVERY NOT PROVEN, score upper bound 51.1; Python replica ok:true, raw 72.1, remediated 91, checksum `9ecb6bfa…`. Tampered copies rejected: Node verifier with score inflated to 100 → ok:false, exit 1; Python verifier with raw score 99.9 → ok:false ("checksum mismatch (tampered)", "raw: score 99.9 != derived 72.1"), exit 1. Originals untouched. |
+| 7 | Evidence tampering: Node + Python verifiers | PASS | `npm run verify:evidence` exit 0: Node bundle ok:true, canonical SHA-256 `d263b48f…`, verdict RECOVERY NOT PROVEN, score upper bound 51.1; Python replica ok:true, raw 72.1, remediated 91, checksum `bfbfe038…`. Tampered copies rejected: Node verifier with score inflated to 100 → ok:false, exit 1; Python verifier with raw score 99.9 → ok:false ("checksum mismatch (tampered)", "raw: score 99.9 != derived 72.1"), exit 1. Originals untouched. |
 
 Honest boundary unchanged: RECOVERY NOT PROVEN, live 80+ score not
 proven, workflow API capture UNVERIFIED, pure clean/empty Atlassian

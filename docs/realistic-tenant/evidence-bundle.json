@@ -50,7 +50,7 @@
   },
   "raw": {
     "score": 72.1,
-    "verdict": "RECOVERY NOT PROVEN — semantic diff incomplete (changed, missing or unverified components named)",
+    "verdict": "RECOVERY PARTIALLY PROVEN — semantic diff complete (all components verified, none UNVERIFIED) at 72.1/100; changed/missing components named: data, configuration, permission, workflow, user, dependency; not RECOVERABLE",
     "components": {
       "data": {
         "status": "CHANGED",
@@ -135,7 +135,7 @@
   },
   "remediated": {
     "score": 91,
-    "verdict": "RECOVERY NOT PROVEN — semantic diff incomplete (changed, missing or unverified components named)",
+    "verdict": "RECOVERY PARTIALLY PROVEN — semantic diff complete (all components verified, none UNVERIFIED) at 91/100; changed/missing components named: data, workflow; not RECOVERABLE",
     "components": {
       "data": {
         "status": "CHANGED",
@@ -225,5 +225,5 @@
     "complete semantic recovery of the live tenant",
     "other-organization validation"
   ],
-  "checksum": "9ecb6bfade535766c9f1a794fb4364a9789c4cdd8e5f4f70d8bf56f2bbb009c0"
+  "checksum": "bfbfe03876aa91f2a4100b6c04db9f7c7333448eeda28ef4c4fa432ccb790047"
 }

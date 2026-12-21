@@ -85,6 +85,17 @@ export function verifyCertificate(cert, publicKeyB64Der, expectedPrevHash, now =
     return fail(`score ${cert.score} not re-derivable (derived ${derived})`);
   if (cert.score >= 100 && !complete)
     return fail('certificate claims 100 over an incomplete diff');
+  // Verdict tier re-derived: PARTIALLY PROVEN only for a complete
+  // capture (zero UNVERIFIED) scoring >= 70; never RECOVERABLE.
+  const unverifiedCount = comps.filter(c => c.status === 'UNVERIFIED').length;
+  const derivedTier = complete ? 'IDENTICAL'
+    : unverifiedCount === 0 && derived >= 70 ? 'PARTIALLY_PROVEN'
+    : 'NOT_PROVEN';
+  if (cert.verdictTier != null && cert.verdictTier !== derivedTier)
+    return fail(`verdictTier ${cert.verdictTier} inconsistent with components (derived ${derivedTier})`);
+  if (/PARTIALLY PROVEN/.test(String(cert.verdict || '')) &&
+      derivedTier !== 'PARTIALLY_PROVEN')
+    return fail('certificate claims PARTIALLY PROVEN without score >= 70 and zero UNVERIFIED components');
   if (signature?.alg !== 'ed25519' || !signature.value)
     return fail('unsigned certificate (hash alone is not proof of examiner)');
   const fp = sha256(Buffer.from(publicKeyB64Der, 'base64'));

@@ -43,8 +43,10 @@ def main(path="docs/realistic-tenant/evidence-bundle.json"):
             problems.append(f"{phase}: score {b[phase]['score']} != derived {derived}")
         if b[phase]["unverifiedComponents"]:
             problems.append(f"{phase}: unverified components remain")
-        if "RECOVERY NOT PROVEN" not in b[phase]["verdict"]:
-            problems.append(f"{phase}: verdict must stay RECOVERY NOT PROVEN")
+        # Replica phases score >=70 with zero UNVERIFIED, so the tier is
+        # PARTIALLY PROVEN (labelled replica, never RECOVERABLE/live).
+        if "RECOVERY PARTIALLY PROVEN" not in b[phase]["verdict"]:
+            problems.append(f"{phase}: verdict must be RECOVERY PARTIALLY PROVEN tier")
     if not b["raw"]["score"] < 80: problems.append("raw restore must stay below 80")
     if not 80 <= b["remediated"]["score"] < 100:
         problems.append("remediated must cross 80 without laundering to 100")

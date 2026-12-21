@@ -145,7 +145,7 @@ test('restore adversarial 4: permission + workflow compared', () => {
   assert.equal(report.raw.components.permission.status, 'CHANGED');
   assert.ok(report.raw.components.permission.credit < 0.6);
   assert.equal(report.raw.score, 72.1);
-  assert.match(report.raw.verdict, /RECOVERY NOT PROVEN/);
+  assert.match(report.raw.verdict, /RECOVERY PARTIALLY PROVEN/);
   // Workflow metadata (id/Last Updated) differs => CHANGED, not identical.
   assert.equal(report.raw.components.workflow.status, 'CHANGED');
   assert.equal(report.raw.components.workflow.counts.changed, 4);
@@ -279,6 +279,6 @@ test('restore adversarial 7: incomplete restore never RECOVERABLE', () => {
   assert.equal(proven.proofLevel, 5);
   const report = realisticTenantReport();
   assert.equal(report.remediated.score, 91);
-  assert.match(report.remediated.verdict, /RECOVERY NOT PROVEN/);
+  assert.match(report.remediated.verdict, /RECOVERY PARTIALLY PROVEN/);
   assert.ok(remediateRealistic(source, restored));
 });
