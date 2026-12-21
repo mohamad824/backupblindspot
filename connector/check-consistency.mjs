@@ -195,7 +195,7 @@ export function checkConsistency(root = process.cwd()) {
       if (!text.includes(claim))
         problems.push(`${name} missing realistic-tenant claim: ${claim}`);
   // Judge one-screen summary must stay present + complete in README.
-  for (const claim of ['Latest evidence (22 Dec 2026)', '90.3/100 RECOVERY PARTIALLY PROVEN', 'ceiling 93.7', 'production v6.6.0', '288/288',
+  for (const claim of ['Latest evidence (22 Dec 2026)', '90.3/100 RECOVERY PARTIALLY PROVEN', 'ceiling 93.7', 'production v6.6.0', '298/298',
       'freshmandate-restore-20261221', '4/4 projects, 25/25 work items',
       '5/5 spaces, 23/23 pages', '904e5fcf', '2dbad318',
       'data 64, configuration 101, permission 585',
