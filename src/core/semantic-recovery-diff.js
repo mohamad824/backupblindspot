@@ -63,7 +63,7 @@ function itemId(item) {
 }
 function itemFields(item) {
   if (isObj(item?.fields)) return item.fields;
-  const { id, key, restoredFrom, ...rest } = item || {};
+  const { id, key, restoredFrom, pagePairKey, ...rest } = item || {};
   return rest;
 }
 const fieldEq = (a, b) => {

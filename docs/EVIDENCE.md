@@ -1094,3 +1094,36 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   `scope_unchanged_since_drill` + `dependency_scope_reconciled`
   and RECOVERABLE falls (tested) — no full-tenant claim. Tests
   263/263.
+
+## Live remediation diff 70.2/100 verified (app 5.4.0) + full-tenant root causes (21 Dec 2026)
+
+- Fresh capture + cross-tenant diff in the app on Forge app version
+  5.4.0: **70.2/100, verdict RECOVERY NOT PROVEN**, complete=true on
+  both sides, source manifest `e51d6f4e…`, target manifest
+  `5be832d0…`, certificate `419a36e6…`. Dependency **IDENTICAL 7/7
+  credit 1** (default-group normalization verified live), workflow
+  **IDENTICAL 22/22 credit 1**, data credit 0.5859, configuration
+  0.7921, permission 0.553, user 0.4722. The earlier "~70.2 if
+  confirmed" projection is replaced by this verified result; the raw
+  restore upper bound 51.1/100 and the first remediation score
+  69.5/100 stay as labelled history, neither replaced.
+- Full analysis in `docs/FULL-TENANT-PROVEN-PATH.md`: the three gates
+  for full-tenant proven (semantic diff 100/100 IDENTICAL all six
+  components; engine 23/23 RECOVERABLE; signed production-evidence
+  drill on the real tenant), per-component root causes with evidence,
+  lawful fix per blocker, labelled projection ladder (PROJECTED —
+  NOT PROVEN) from verified 70.2, and the proven cross-tenant
+  ceiling ~94.8/100: Confluence import mints new page ids (Atlassian
+  KB + CONFCLOUD-75205), no API sets them, so 22 remapped pages stay
+  CHANGED and 100/100 IDENTICAL is not reachable cross-tenant today.
+  Target Standard trial ends 4 Jan 2027; cancel before it ends.
+- Code step in this change (no tenant touched): default-group
+  sitename normalization extended to user group names and
+  permission-scheme `group` holders (custom verbatim, collision
+  fail-closed, manifest scopes documented); page identityMap derived
+  on unique spaceKey+titleHash and wired into the live diff (full +
+  compact transfer), remapped pages CHANGED half credit, never
+  IDENTICAL, duplicates fail closed. App-user/principal hashes, page
+  ids and "(migrated)" names are not normalized. Tests 266/266.
+  A fresh deploy + capture + diff is required before any score above
+  70.2 is claimed; verdict stays RECOVERY NOT PROVEN.

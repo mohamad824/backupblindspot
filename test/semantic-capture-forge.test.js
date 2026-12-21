@@ -18,7 +18,8 @@ const LATER = '2026-12-21T02:00:00.000Z';
 // Mock asApp transport: getJira/getConfluence(path) -> JSON, throwing a
 // CaptureError naming HTTP status like src/index.js forgeGet does when a
 // scope is not held (failPaths) — the scope-denied path is the point.
-function mockTransport({ failPaths = [], pageId = '99', appRoleGroups = null } = {}) {
+function mockTransport({ failPaths = [], pageId = '99', appRoleGroups = null,
+    groupNames = null, schemeGroup = 'jira-users', pages = null } = {}) {
   const routes = [
     ['/rest/api/3/project/search', () => ({ total: 1, values: [
       { key: 'KAN', name: 'Kanban Secret', projectTypeKey: 'software',
@@ -29,7 +30,7 @@ function mockTransport({ failPaths = [], pageId = '99', appRoleGroups = null } =
     ['/wiki/api/v2/spaces', () => ({ results: [
       { id: '1', key: 'DOC', name: 'Docs Secret', type: 'global',
         status: 'current' }], _links: {} })],
-    ['/wiki/api/v2/pages', () => ({ results: [
+    ['/wiki/api/v2/pages', () => ({ results: pages || [
       { id: pageId, title: 'Home Secret', spaceId: '1', status: 'current',
         version: { number: 3 } }], _links: {} })],
     ['/rest/api/3/search/jql', () => ({ total: 1, issues: [
@@ -49,7 +50,7 @@ function mockTransport({ failPaths = [], pageId = '99', appRoleGroups = null } =
       name: 'Default' })],
     ['/rest/api/3/permissionscheme/10', () => ({ permissions: [
       { permission: 'BROWSE_PROJECTS',
-        holder: { type: 'group', parameter: 'jira-users' } }] })],
+        holder: { type: 'group', parameter: schemeGroup } }] })],
     ['/rest/api/3/permissionscheme', () => ({ permissionSchemes: [
       { id: 10, name: 'Default' }] })],
     ['/rest/api/3/role', () => [{ id: 10002, name: 'Administrators' }]],
@@ -63,8 +64,8 @@ function mockTransport({ failPaths = [], pageId = '99', appRoleGroups = null } =
     ['/rest/api/3/users/search', () => [
       { accountId: 'user-1', accountType: 'atlassian', active: true,
         displayName: 'Operator Secret', emailAddress: 'op@example.com' }]],
-    ['/rest/api/3/group/bulk', () => ({ total: 1,
-      values: [{ name: 'jira-users' }] })],
+    ['/rest/api/3/group/bulk', () => ({ total: (groupNames || ['jira-users']).length,
+      values: (groupNames || ['jira-users']).map(name => ({ name })) })],
     ['/rest/api/3/webhook', () => ({ values: [] })],
     ['/rest/api/3/applicationrole', () => appRoleGroups
       ? [{ key: 'jira-software', name: 'Jira', groups: appRoleGroups }] : []],
@@ -277,4 +278,112 @@ test('dependency: default access group sitename suffix normalized, real differen
     .find(c => c.component === 'dependency');
   assert.equal(dep2.status, 'CHANGED');
   assert.ok(dep2.credit < 1);
+});
+
+test('user+permission: default group sitename normalized, custom verbatim, real drift kept', async () => {
+  const source = await capture({ transport: {
+    groupNames: ['jira-users-freshmandate', 'confluence-users-freshmandate',
+      'finance-approvers'],
+    schemeGroup: 'jira-users-freshmandate' } });
+  const target = await capture({ transport: {
+    groupNames: ['jira-users-freshmandate-restore-20261221',
+      'confluence-users-freshmandate-restore-20261221', 'finance-approvers'],
+    schemeGroup: 'jira-users-freshmandate-restore-20261221' },
+    args: { cloudId: 'cloud-target', role: 'target', capturedAt: LATER,
+      targetKind: 'atlassian-tenant' } });
+  // Normalized names in the manifest itself, custom name verbatim, and the
+  // declared scopes document the normalization.
+  assert.deepEqual(source.components.user.items
+    .filter(i => i.id.startsWith('group:')).map(i => i.id),
+    ['group:confluence-users-{site}', 'group:finance-approvers',
+      'group:jira-users-{site}']);
+  assert.match(source.capture.componentStatus.user.scope,
+    /normalize only the sitename suffix/);
+  assert.match(source.capture.componentStatus.permission.scope,
+    /normalize only the sitename suffix/);
+  const { diff } = diffSemanticManifests(source, target);
+  for (const name of ['user', 'permission']) {
+    const c = diff.components.find(x => x.component === name);
+    assert.equal(c.status, 'IDENTICAL', name);
+    assert.equal(c.credit, 1, name);
+  }
+  // A genuinely different custom group / scheme holder still scores
+  // CHANGED in both components, never laundered by normalization.
+  const drifted = await capture({ transport: {
+    groupNames: ['jira-users-freshmandate-restore-20261221',
+      'confluence-users-freshmandate-restore-20261221', 'legal-approvers'],
+    schemeGroup: 'legal-approvers' },
+    args: { cloudId: 'cloud-target', role: 'target', capturedAt: LATER,
+      targetKind: 'atlassian-tenant' } });
+  const diff2 = diffSemanticManifests(source, drifted).diff;
+  for (const name of ['user', 'permission']) {
+    const c = diff2.components.find(x => x.component === name);
+    assert.equal(c.status, 'CHANGED', name);
+    assert.ok(c.credit < 1, name);
+  }
+  // Two distinct raw groups collapsing after normalization fail the user
+  // component closed instead of merging into one registry item.
+  const colliding = await capture({ transport: {
+    groupNames: ['jira-users-freshmandate', 'jira-users-{site}'] } });
+  assert.equal(colliding.components.user.present, false);
+  assert.match(colliding.capture.componentStatus.user.failure,
+    /collide after default-group normalization/);
+});
+
+test('page identityMap: unique space+title pairs remapped page as CHANGED half credit', async () => {
+  const source = await capture({ transport: { pageId: '851971' } });
+  const target = await capture({ transport: { pageId: '5439504' },
+    args: { cloudId: 'cloud-target', role: 'target', capturedAt: LATER,
+      targetKind: 'atlassian-tenant' } });
+  const { diff, pageIdentityMap } = diffSemanticManifests(source, target);
+  assert.deepEqual(pageIdentityMap, { 'page:851971': 'page:5439504' });
+  const data = diff.components.find(c => c.component === 'data');
+  assert.equal(data.status, 'CHANGED'); // remap is a finding, not identity
+  assert.deepEqual(data.counts,
+    { identical: 3, changed: 1, missing: 0, extra: 0 });
+  assert.equal(data.credit, 0.875); // (3 + 0.5) / 4: half credit, not full
+  const changed = data.changed.find(c => c.id === 'page:851971');
+  assert.ok(changed.diffs.some(d => d.kind === 'identity-remapped' &&
+    d.before === 'page:851971' && d.after === 'page:5439504'));
+  assert.ok(!data.identical.includes('page:851971'));
+  // Compact cross-tenant path pairs identically via the page pairing key.
+  const { compactManifest, expandCompactManifest } =
+    await import('../src/semantic-capture.js');
+  const compactDiff = diffSemanticManifests(
+    expandCompactManifest(compactManifest(source)),
+    expandCompactManifest(compactManifest(target)));
+  assert.deepEqual(compactDiff.pageIdentityMap,
+    { 'page:851971': 'page:5439504' });
+  const cData = compactDiff.diff.components.find(c => c.component === 'data');
+  assert.deepEqual(cData.counts,
+    { identical: 3, changed: 1, missing: 0, extra: 0 });
+  assert.equal(cData.credit, 0.875);
+});
+
+test('page identityMap: duplicate title in space fails closed, no pairing guessed', async () => {
+  const dupPages = ids => ids.map(id => ({ id, title: 'Home Secret',
+    spaceId: '1', status: 'current', version: { number: 3 } }));
+  const source = await capture({ transport: { pages: dupPages(['11', '12']) } });
+  const target = await capture({ transport: { pages: dupPages(['21', '22']) },
+    args: { cloudId: 'cloud-target', role: 'target', capturedAt: LATER,
+      targetKind: 'atlassian-tenant' } });
+  const { diff, pageIdentityMap } = diffSemanticManifests(source, target);
+  assert.deepEqual(pageIdentityMap, {});
+  const data = diff.components.find(c => c.component === 'data');
+  assert.deepEqual(data.counts,
+    { identical: 3, changed: 0, missing: 2, extra: 2 });
+  // Same title in a different space, or a changed title, never pairs.
+  const { derivePageIdentityMap } = await import('../src/semantic-capture.js');
+  const manifest = (id, spaceKey, titleHash) => ({ components: { data: {
+    present: true, items: [{ id, fields: { kind: 'page', spaceKey,
+      titleHash, status: 'current', versionNumber: 1 } }] } } });
+  assert.deepEqual(derivePageIdentityMap(
+    manifest('page:1', 'DOC', 'aaa'), manifest('page:2', 'OTHER', 'aaa')), {});
+  assert.deepEqual(derivePageIdentityMap(
+    manifest('page:1', 'DOC', 'aaa'), manifest('page:2', 'DOC', 'bbb')), {});
+  assert.deepEqual(derivePageIdentityMap(
+    manifest('page:1', 'DOC', null), manifest('page:2', 'DOC', null)), {});
+  // An id present on both sides is a direct match/collision, not a remap.
+  assert.deepEqual(derivePageIdentityMap(
+    manifest('page:1', 'DOC', 'aaa'), manifest('page:1', 'DOC', 'aaa')), {});
 });

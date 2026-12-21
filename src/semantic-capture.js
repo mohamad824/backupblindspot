@@ -55,12 +55,18 @@ const sorted = list => [...list].sort();
 // <product>-users-<sitename> (e.g. jira-users-freshmandate on the source,
 // jira-users-freshmandate-restore-20261221 on the target). The sitename
 // suffix is a tenant identifier, not a semantic difference: both name the
-// default access group of their own site. Normalizing ONLY that suffix in
-// application-role groups keeps a real difference visible (a missing or
-// extra group still changes the list, custom group names are untouched)
-// while not scoring the same default grant as CHANGED across tenants.
-// Live diff 21 Dec 2026: dependency 6 identical / 1 changed with identical
-// operator inventory on both sites — the changed item was this group name.
+// default access group of their own site. Normalizing ONLY that suffix
+// keeps a real difference visible (a missing or extra group still changes
+// the registry, custom group names are untouched) while not scoring the
+// same default group as missing+extra across tenants. Applied in exactly
+// three places where the name is a group name: application-role groups
+// (dependency), captured group names (user), and permission-scheme grant
+// holders of type 'group' (permission). App-user account ids, space
+// permission principal ids/hashes and every other identifier are NOT
+// normalized. Live diff 21 Dec 2026: dependency 6 identical / 1 changed
+// with identical operator inventory on both sites — the changed item was
+// this group name; the same suffix also splits the user group registry
+// and scheme holders across tenants.
 export const normalizeDefaultAccessGroup = name =>
   String(name).replace(
     /^(jira|confluence|bitbucket|opsgenie|statuspage|compass|atlas|trello|loom)-users-.+$/,
@@ -75,13 +81,20 @@ export const COMPONENT_SCOPES = {
     'resolution, project, created, assignee/reporter account hashes, ' +
     'attachment metadata) and Confluence spaces + pages (id, title hash, ' +
     'space, status, version number); comments, worklogs, page bodies and ' +
-    'attachment binaries are not captured',
+    'attachment binaries are not captured; a remapped page id pairs only ' +
+    'on a spaceKey+titleHash key unique on both sides and then scores ' +
+    'CHANGED (identity-remapped, half credit), never IDENTICAL; ' +
+    'ambiguous pages stay missing+extra',
   configuration: 'Jira priorities, resolutions, issue types and field ' +
     'definitions (name, custom flag, schema type); screens, field ' +
     'configurations, notification schemes and global settings are not captured',
   permission: 'Jira permission schemes with normalized grants and ' +
     'project association, plus Confluence space permissions; issue-level ' +
-    'security schemes are not captured',
+    'security schemes are not captured; scheme grant holders of type ' +
+    'group normalize only the sitename suffix of Atlassian default ' +
+    '<product>-users-<sitename> access groups (tenant identifier, not a ' +
+    'semantic difference); custom group names and all principal ' +
+    'ids/hashes are captured verbatim',
   workflow: 'Jira project workflow status structure per issue type ' +
     '(project key, issue type name, sorted status names, status ' +
     'categories where reported) via GET /rest/api/3/project/{key}/statuses; ' +
@@ -89,7 +102,11 @@ export const COMPONENT_SCOPES = {
     'transitions, validators, conditions and post-functions are not captured',
   user: 'Jira users (account-id hash, account type, active flag, display-' +
     'name/email hashes) and group names; group membership and product ' +
-    'access grants are not captured',
+    'access grants are not captured; group names normalize only the ' +
+    'sitename suffix of Atlassian default <product>-users-<sitename> ' +
+    'access groups (tenant identifier, not a semantic difference); ' +
+    'custom group names and app-user account-id hashes are captured ' +
+    'verbatim, never normalized',
   dependency: 'complete only with an operator-supplied dependency ' +
     'inventory; Marketplace apps, automation rules and IdP configuration ' +
     'cannot be listed through these APIs; API-observed application-role ' +
@@ -458,7 +475,9 @@ export async function captureManifestWithTransport({
       const value = holder.accountId ? `account:${hashRef(holder.accountId)}`
         : type === 'projectRole' && holder.parameter != null
           ? `role:${roleNameById.get(String(holder.parameter)) ?? `id:${holder.parameter}`}`
-          : String(holder.parameter ?? holder.value ?? '');
+          : type === 'group' && holder.parameter != null
+            ? normalizeDefaultAccessGroup(holder.parameter)
+            : String(holder.parameter ?? holder.value ?? '');
       return `${requireField('permission', grant, 'permission')}|${type}|${value}`;
     };
     const schemeItems = [];
@@ -639,6 +658,21 @@ export async function captureManifestWithTransport({
         startAt => `/rest/api/3/group/bulk?startAt=${startAt}&maxResults=${pageSize}`,
         j => j.values),
     ]);
+    // Default-group sitename normalization (see normalizeDefaultAccessGroup)
+    // must never merge two distinct groups into one registry item: a raw
+    // name colliding with another raw name after normalization fails the
+    // component closed instead of hiding an extra group.
+    const rawByNormalized = new Map();
+    const groupItems = groupRows.map(g => {
+      const raw = requireField('user', g, 'name');
+      const name = normalizeDefaultAccessGroup(raw);
+      const prev = rawByNormalized.get(name);
+      if (prev != null && prev !== raw)
+        throw new CaptureError(`user: groups ${prev} and ${raw} collide ` +
+          `after default-group normalization (${name}); refusing merged registry`);
+      rawByNormalized.set(name, raw);
+      return { id: `group:${name}`, fields: { kind: 'group', name } };
+    });
     return finish('user', [
       ...userRows.map(u => ({
         id: `user:${hashRef(requireField('user', u, 'accountId'))}`,
@@ -647,10 +681,7 @@ export async function captureManifestWithTransport({
           displayNameHash: hashOrNull(u.displayName),
           emailHash: hashOrNull(u.emailAddress) },
       })),
-      ...groupRows.map(g => ({
-        id: `group:${requireField('user', g, 'name')}`,
-        fields: { kind: 'group', name: g.name },
-      })),
+      ...groupItems,
     ]);
   };
 
@@ -764,14 +795,74 @@ export async function captureManifestWithTransport({
 }
 
 
-// Compact cross-tenant transfer: item id + truncated field hash only.
+// Page pairing key: hash of spaceKey + titleHash (title already hashed at
+// capture). A restore remaps Confluence page ids, so the same page returns
+// under a new numeric id; space+title is the only captured identity that
+// can pair it. The key never makes a remapped page IDENTICAL — a pair is
+// scored CHANGED (identity-remapped, half credit) by the diff.
+export const pagePairKeyOf = item => {
+  if (typeof item?.pagePairKey === 'string' && item.pagePairKey)
+    return item.pagePairKey;
+  const f = item?.fields;
+  if (f?.kind === 'page' && f.spaceKey && f.titleHash)
+    return hashRef(`${f.spaceKey}\0${f.titleHash}`).slice(0, 16);
+  return null;
+};
+
+// Derive the page identity map for one diff, fail-closed: a source page
+// pairs with a restored page only when their spaceKey+titleHash key is
+// unique on BOTH sides, the ids actually differ, and neither id exists on
+// the other side (an id present on both sides is a direct match or a
+// collision, never a remap pair). Duplicate titles in one space, a
+// missing title/space, or any ambiguity leaves the pages unpaired:
+// missing + extra in the diff, zero pairing credit guessed.
+export function derivePageIdentityMap(sourceManifest, targetManifest) {
+  const pagesOf = manifest => {
+    const c = manifest?.components?.data;
+    if (!c || c.present === false || !Array.isArray(c.items)) return null;
+    return c.items;
+  };
+  const srcItems = pagesOf(sourceManifest);
+  const dstItems = pagesOf(targetManifest);
+  if (!srcItems || !dstItems) return {};
+  const srcIds = new Set(srcItems.map(i => i.id));
+  const dstIds = new Set(dstItems.map(i => i.id));
+  const byKey = items => {
+    const map = new Map();
+    for (const item of items) {
+      if (!String(item?.id || '').startsWith('page:')) continue;
+      const key = pagePairKeyOf(item);
+      if (!key) continue;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(item.id);
+    }
+    return map;
+  };
+  const srcByKey = byKey(srcItems); const dstByKey = byKey(dstItems);
+  const identityMap = {};
+  for (const [key, sids] of srcByKey) {
+    const rids = dstByKey.get(key);
+    if (sids.length !== 1 || !rids || rids.length !== 1) continue;
+    const [sid] = sids; const [rid] = rids;
+    if (sid === rid || dstIds.has(sid) || srcIds.has(rid)) continue;
+    identityMap[sid] = rid;
+  }
+  return identityMap;
+}
+
+// Compact cross-tenant transfer: item id + truncated field hash only,
+// plus a truncated page pairing key (spaceKey+titleHash hash) as an
+// optional third tuple element on page items so the live compact diff can
+// pair remapped page ids exactly like the full-manifest diff. Older
+// readers ignore the third element; older compact payloads without it
+// simply derive no page pairs (missing+extra, fail-closed).
 // Full manifest stays chunked in KVS; compact code is ~10x smaller so a
 // browser agent can carry it between installations without clipboard.
 export function compactManifest(manifest){
   const components={};
   for(const name of DIFF_COMPONENTS){
     const c=manifest.components?.[name];
-    components[name]=c?.present?{p:1,i:c.items.map(it=>{const{id,...rest}=it;return[id,hashRef(canonical(rest)).slice(0,16)]})}:{p:0,i:[]};
+    components[name]=c?.present?{p:1,i:c.items.map(it=>{const{id,...rest}=it;const tuple=[id,hashRef(canonical(rest)).slice(0,16)];const pk=name==='data'?pagePairKeyOf(it):null;if(pk)tuple.push(pk);return tuple;})}:{p:0,i:[]};
   }
   return {v:2,label:manifest.label,origin:manifest.origin,targetKind:manifest.targetKind||null,
     capture:{cloudId:manifest.capture?.cloudId,role:manifest.capture?.role,capturedAt:manifest.capture?.capturedAt,liveCapture:manifest.capture?.liveCapture,complete:manifest.capture?.complete,componentStatus:manifest.capture?.componentStatus},
@@ -781,7 +872,7 @@ export function expandCompactManifest(compact){
   if(!compact||compact.v!==2) throw new CaptureError('compact manifest v2 required');
   const components={};
   for(const name of DIFF_COMPONENTS){const c=compact.components?.[name];
-    components[name]={present:c?.p===1,items:(c?.i||[]).map(([id,h])=>({id,fieldHash:h}))};}
+    components[name]={present:c?.p===1,items:(c?.i||[]).map(([id,h,pk])=>({id,fieldHash:h,...(pk?{pagePairKey:pk}:{})}))};}
   return {label:compact.label,origin:compact.origin,targetKind:compact.targetKind,components,capture:compact.capture};
 }
 export const chunkString=(str,size=80000)=>{const out=[];for(let i=0;i<str.length;i+=size)out.push(str.slice(i,i+size));return out.length?out:[''];};
@@ -858,8 +949,11 @@ export function diffSemanticManifests(sourceManifest, targetManifest,
   if (sameTenant && sAt && sAt === tAt)
     throw new CaptureError('source and target are the same capture ' +
       '(same cloudId, same capturedAt); refusing a self-diff');
-  const diff = semanticRecoveryDiff(sourceManifest, targetManifest);
-  return { diff, sameTenant,
+  const pageIdentityMap = derivePageIdentityMap(
+    sourceManifest, targetManifest);
+  const diff = semanticRecoveryDiff(sourceManifest, targetManifest,
+    { identityMap: { data: pageIdentityMap } });
+  return { diff, sameTenant, pageIdentityMap,
     source: summarizeManifest(sourceManifest),
     target: summarizeManifest(targetManifest) };
 }

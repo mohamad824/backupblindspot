@@ -248,8 +248,13 @@ test('capture: restore mutations surface as semantic diffs, never identical', as
   assert.equal(kinds.priority, 'scheme-value-migrated');
   assert.equal(kinds.resolution, 'field-lost');
   assert.equal(kinds.created, 'created-reset');
-  assert.ok(data.missing.includes('page:851971'));
-  assert.ok(data.extra.includes('page:5439504'));
+  // Remapped page pairs on unique spaceKey+titleHash and scores CHANGED
+  // (identity-remapped, half credit), never missing+extra, never identical.
+  const page = data.changed.find(c => c.id === 'page:851971');
+  assert.equal(page.restoredId, 'page:5439504');
+  assert.ok(page.diffs.some(d => d.kind === 'identity-remapped'));
+  assert.ok(!data.missing.includes('page:851971'));
+  assert.ok(!data.extra.includes('page:5439504'));
   assert.ok(data.missing.includes('attachment:55'));
   assert.equal(diff.components.find(c => c.component === 'configuration').status,
     'CHANGED');

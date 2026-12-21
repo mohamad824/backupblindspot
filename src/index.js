@@ -700,7 +700,7 @@ resolver.define('semanticCaptureDiff', async ({ payload, context }) => {
       sourceManifest = sMan; targetManifest = tMan;
       pairSource = 'stored latest source+target captures in this installation';
     }
-    const { diff, sameTenant, source, target } =
+    const { diff, sameTenant, source, target, pageIdentityMap } =
       diffSemanticManifests(sourceManifest, targetManifest);
     const { publicKey, privateKey } = generateConnectorKeyPair();
     const certificate = signRecoveryCertificate(buildRecoveryCertificate({
@@ -709,6 +709,7 @@ resolver.define('semanticCaptureDiff', async ({ payload, context }) => {
       issuer: 'ephemeral examiner key (Forge semanticCaptureDiff; private key discarded)',
     }), privateKey);
     return { pairSource, sameTenant, source, target, diff, certificate,
+      pageIdentityMap,
       publicKey, remediation: remediationPlan(diff),
       note: (sameTenant
         ? 'Same-tenant before/after diff (same cloudId, different capture times): not cross-tenant restore proof. '
