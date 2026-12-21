@@ -869,3 +869,43 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   unchanged: live upper bound 51.1/100, recorded-real v2 66.4/100,
   RECOVERY NOT PROVEN; live 80+ still requires live permission + user
   evidence re-diffed IDENTICAL.
+
+## Deploy parity check (21 Dec 2026, no deploy performed)
+- Forge production version 5.1.0 was deployed 21 Dec 2026 from the
+  d943b25 era (workflow granular scopes + asUser fallback). Read-only
+  `forge install list` re-check: freshmandate.atlassian.net and
+  freshmandate-restore-20261221.atlassian.net production installs on
+  major version 5, Up-to-date; the two older sites remain on major
+  version 3 (Outdated app, major upgrade not performed here).
+  Installation link untouched.
+- Diff d943b25..main (a120a3b) by path: `manifest.yml` unchanged;
+  `package.json` runtime `dependencies` unchanged (scripts +
+  devDependencies only); runtime entry points unchanged
+  (`src/index.js`, `src/frontend/`, `src/semantic-capture.js`,
+  `src/inventory.js`, `src/monitor-records.js`,
+  `src/receipt-store.js`, `src/forge-route.js`, `skills/` — empty
+  diff). `src/` diff is three additive core modules only:
+  `src/core/recovery-diff-fixture.js` +65 lines (new exported
+  recorded-real v2 fixture functions appended; existing
+  `recordedRealDiff()` untouched, and `src/index.js` does not call
+  the new functions), plus new `src/core/realistic-tenant.js` and
+  `src/core/target80-scenarios.js`, which are imported only by
+  connector/test code, never by the Forge runtime or frontend.
+  Everything else since d943b25 is docs, tests, connector scripts,
+  e2e harness, and CI.
+- Conclusion: deployed production behaviour is identical to main;
+  no functional deploy is required. The bundle content differs only
+  by the additive, uncalled fixture code above, so a future minor
+  deploy would sync source exactly but change no behaviour, scopes,
+  or modules. No deploy was performed in this check.
+- Known wording debt, stated plainly: `package.json` version and the
+  README/docs production-version claims still read 3.16.0 (the
+  check:docs guard ties them together), while Forge production is
+  on major version 5. Syncing those claims to 5.1.0 is a docs-only
+  change for the next coordinated pass; it does not affect the
+  installed app.
+- Judge summary: README "Latest evidence (21 Dec 2026)" now carries
+  the one-screen evidence summary (empty-target restore, 14:22 WIB
+  live capture, labelled scores, verifier commands + checksums,
+  KAN-11, scheduled monitor, Playwright 7/7, tests 242/242, CI,
+  honest boundary), guarded by `npm run check:docs`.

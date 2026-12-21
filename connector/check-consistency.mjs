@@ -194,6 +194,17 @@ export function checkConsistency(root = process.cwd()) {
         'verify-realistic-tenant.py', 'NOT live evidence'])
       if (!text.includes(claim))
         problems.push(`${name} missing realistic-tenant claim: ${claim}`);
+  // Judge one-screen summary must stay present + complete in README.
+  for (const claim of ['Latest evidence (21 Dec 2026)',
+      'freshmandate-restore-20261221', '4/4 projects, 25/25 work items',
+      '5/5 spaces, 23/23 pages', '904e5fcf', '2dbad318',
+      'data 64, configuration 101, permission 585',
+      '51.1/100', '66.4/100', '72.1 → 91.0',
+      'npm run verify:evidence', 'verify-evidence-bundle.mjs',
+      'd263b48f', '9ecb6bfa', 'KAN-11', 'Playwright e2e 7/7',
+      'RECOVERY NOT PROVEN', 'live 80+'])
+    if (!readme.includes(claim))
+      problems.push(`README latest-evidence summary missing claim: ${claim}`);
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

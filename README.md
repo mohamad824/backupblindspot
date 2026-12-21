@@ -9,6 +9,49 @@ Demo video (public, 4:20): https://youtu.be/WkrM4BC6R7s
 Not a backup app. Not a restore tool. Not a monitoring dashboard.
 **Backup success is not recovery proof.**
 
+## Latest evidence (21 Dec 2026)
+
+One-screen summary for judges; full record in docs/EVIDENCE.md,
+check map in docs/TESTING.md.
+
+- **Empty-target restore (live):** freshmandate.atlassian.net →
+  freshmandate-restore-20261221.atlassian.net, target verified empty
+  before restore. Jira 4/4 projects, 25/25 work items; Confluence
+  5/5 spaces, 23/23 pages restored.
+- **Latest live capture (21 Dec 2026, 14:22–14:23 WIB):** inventory
+  read live on the source site — 4 Jira projects + 5 Confluence
+  spaces, verdict Coverage UNVERIFIED / Recovery UNVERIFIED
+  (fail-closed, proof 0/5), receipt `904e5fcf…`. Source semantic
+  manifest `2dbad318…`: data 64, configuration 101, permission 585,
+  user 41, dependency 7; workflow UNVERIFIED (Authentication
+  Required), complete=false. A capture is not a restore and does
+  not by itself prove recovery.
+- **Scores, labelled:** live semantic diff upper bound **51.1/100**;
+  recorded-real v2 fixture **66.4/100**; realistic-tenant replica
+  **72.1 → 91.0** after operator remediation — replica, NOT live
+  evidence. Verdict in every case: **RECOVERY NOT PROVEN**.
+- **Verify it yourself:** `npm run verify:evidence` runs
+  `node connector/verify-evidence-bundle.mjs` (bundle
+  `docs/EVIDENCE-BUNDLE-20261221.json`, canonical SHA-256
+  `d263b48f…`) and `python3 connector/verify-realistic-tenant.py`
+  (independent Python verifier, checksum `9ecb6bfa…`). Tampering
+  with either bundle fails verification; the suite asserts that.
+- **Also proven:** live alert-test issue KAN-11 created via the
+  alert resolver; scheduled Drift Monitor execution observed in
+  production logs (2026-12-20T20:38:33Z, monitored 0 — execution
+  proven, no alert delivery claimed from that run); authenticated
+  MCP `tools/list` = exactly 4 tools.
+- **Tests:** 242/242 unit/security (`npm test`), Playwright e2e 7/7
+  specs over the real frontend + core (`npm run test:e2e`, local
+  harness, not live evidence), `npm run check:docs` consistency
+  guard, GitHub Actions CI green on push (tests, check:docs,
+  verify:evidence, Playwright, Gitleaks, OSV, Trivy, Semgrep,
+  CodeQL, ZAP).
+- **Honest boundary:** RECOVERY NOT PROVEN. Workflow API capture
+  UNVERIFIED, live drift-alert delivery not yet proven, live 80+
+  score not proven (85.4 is projection/replica only), RECOVERABLE
+  never claimed from metadata.
+
 ## Five questions
 1. What is actually backed up?
 2. What was left behind?
