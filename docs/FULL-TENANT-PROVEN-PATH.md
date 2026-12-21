@@ -1,6 +1,6 @@
 # Full-tenant proven path — root causes, lawful fixes, hard limits
 
-**Current status (22 Dec 2026): 90.3/100 RECOVERY PARTIALLY PROVEN, ceiling 93.7, production v6.6.0, tests 298/298; data 0.7813, configuration IDENTICAL, permission 0.99, workflow IDENTICAL, user 0.7054, dependency IDENTICAL.** Historical status at first writing (21 Dec), all labelled, none merged:
+**Current status (22 Dec 2026): 90.3/100 RECOVERY PARTIALLY PROVEN, ceiling 93.7, production v6.7.0, tests 303/303; data 0.7813, configuration IDENTICAL, permission 0.99, workflow IDENTICAL, user 0.7054, dependency IDENTICAL.** Historical status at first writing (21 Dec), all labelled, none merged:
 
 - Raw restore score: **51.1/100 upper bound, RECOVERY NOT PROVEN** (unchanged).
 - First live remediation diff (Forge app 5.3.0): **69.5/100, RECOVERY NOT PROVEN**.

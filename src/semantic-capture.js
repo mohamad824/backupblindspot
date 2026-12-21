@@ -957,7 +957,7 @@ export function validateManifestInput(input, role, { itemCap = 10000 } = {}) {
 // path additionally refuses any same-cloudId pair (its documented
 // source-site vs target-site contract) via refuseSameTenant.
 export function diffSemanticManifests(sourceManifest, targetManifest,
-    { refuseSameTenant = false } = {}) {
+    { refuseSameTenant = false, fullItemLists = false } = {}) {
   validateManifestInput(sourceManifest, 'source');
   validateManifestInput(targetManifest, 'target');
   const sCloud = sourceManifest.capture?.cloudId || null;
@@ -977,7 +977,7 @@ export function diffSemanticManifests(sourceManifest, targetManifest,
   const pageIdentityMap = derivePageIdentityMap(
     sourceManifest, targetManifest);
   const diff = semanticRecoveryDiff(sourceManifest, targetManifest,
-    { identityMap: { data: pageIdentityMap } });
+    { identityMap: { data: pageIdentityMap }, fullItemLists });
   return { diff, sameTenant, pageIdentityMap,
     source: summarizeManifest(sourceManifest),
     target: summarizeManifest(targetManifest) };

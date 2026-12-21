@@ -93,7 +93,7 @@ function fieldDiffKind(field, before, after) {
   return 'value-changed';
 }
 
-function diffComponent(name, sourceItems, restoredItems, identityMap) {
+function diffComponent(name, sourceItems, restoredItems, identityMap, itemListCap = 50) {
   const base = { component: name, weight: DIFF_WEIGHTS[name] };
   if (sourceItems === null || restoredItems === null) {
     const missingSide = sourceItems === null && restoredItems === null
@@ -172,8 +172,10 @@ function diffComponent(name, sourceItems, restoredItems, identityMap) {
     : Math.min(0.99, (identical.length + 0.5 * changed.length) / denominator);
   return { ...base, status, credit: Number(credit.toFixed(4)),
     sourceCount: sourceItems.length, restoredCount: restoredItems.length,
-    identical: capList(identical), changed: capList(changed),
-    missing: capList(missing), extra: capList(extra),
+    identical: capList(identical, itemListCap),
+    changed: capList(changed, itemListCap),
+    missing: capList(missing, itemListCap),
+    extra: capList(extra, itemListCap),
     counts: { identical: identical.length, changed: changed.length,
       missing: missing.length, extra: extra.length },
     reason: status === 'IDENTICAL'
@@ -223,9 +225,15 @@ export function verdictTierFor({ score, complete, unverifiedCount }) {
 }
 
 export function semanticRecoveryDiff(sourceManifest, restoredManifest, opts = {}) {
+  // Item lists are capped at 50 by default (UI/receipt payloads); the
+  // item-level verification export passes fullItemLists so every
+  // changed/missing/extra item is named. Score/credit/verdict are
+  // computed from exact counts either way and never change.
+  const itemListCap = opts.fullItemLists ? Infinity
+    : (opts.itemListCap ?? 50);
   const components = DIFF_COMPONENTS.map(name => diffComponent(name,
     componentOf(sourceManifest, name), componentOf(restoredManifest, name),
-    opts.identityMap?.[name] || opts.identityMap));
+    opts.identityMap?.[name] || opts.identityMap, itemListCap));
   const { score, complete, capReason } = completenessScore(components);
   const unverified = components.filter(c => c.status === 'UNVERIFIED')
     .map(c => c.component);

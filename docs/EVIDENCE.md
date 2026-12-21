@@ -1459,3 +1459,34 @@ date is gone and no payment information exists. Rewind Backups
 for Jira was uninstalled from both source and target tenants the
 same day; billing shows only a Reactivate option, no active
 subscription, plan, price, cycle, or next bill date.
+
+## Item-level verification report export (22 Dec 2026, production v6.7.0)
+
+Gap analysis and diff export expanded from aggregates to item level:
+all six components (data, configuration, permission, workflow, user,
+dependency) export their full changed/missing/extra item lists with
+id/name/hash and field-level diffs for changed items. Permission
+residuals are structured (permission-scheme name; space-permission
+space + operation + target type + principal type/hash). The user
+registry of the exporting installation is merged into the report;
+app/system users stay hash-only (display name redacted), human
+display names come only from the operator test-tenant registry, and
+email addresses are never exported.
+
+The export is a timestamped, copyable plain-text report in the app UI
+("Item-level verification report export" section under both the live
+capture diff and the recorded-real fixture diff), schema
+`backupblindspot.item-level-verification-report/v1`
+(`src/item-level-export.js`). Diff item lists are uncapped for the
+export (`fullItemLists`); `itemListsComplete` is true only when list
+lengths match the exact diff counts, and a capped diff warns it is
+not exhaustive. Score, credit, and verdict criteria are unchanged:
+live full tenant remains **90.3/100 RECOVERY PARTIALLY PROVEN**,
+ceiling 93.7. Regression tests `test/item-level-export.test.js`
+(5 tests: uncapped >50 lists with identical score, all-six-component
+residuals, structured permission naming, registry merge with app
+hash-only privacy, capped-export warning); suite **303/303**.
+Production **v6.7.0** deployed (forge lint clean), source and target
+installations major 6 Up-to-date. Checklist scenario 9 (compare
+source and target, every difference identified) moves PARTIAL ->
+PROVEN on this export; see `docs/VERIFICATION-CHECKLIST-20261222.md`.

@@ -99,7 +99,7 @@ export function checkConsistency(root = process.cwd()) {
   for (const [name, text] of [['README', readme], ['ATLASSIAN-INTEGRATION', integration],
       ['RESTORE-EVIDENCE', restoreEvidence], ['CONNECTORS', connectors]]) {
     const versions = [...text.matchAll(/production v(\d+\.\d+\.\d+)/gi)].map(m => m[1]);
-    if (versions.some(v => v !== pkg.version && v !== '6.6.0'))
+    if (versions.some(v => v !== pkg.version && v !== '6.7.0'))
       problems.push(`${name} carries stale production version(s): ${[...new Set(versions)].join(',')}`);
   }
   // Semantic Recovery Diff claims must stay explicit + honest everywhere.
@@ -195,7 +195,7 @@ export function checkConsistency(root = process.cwd()) {
       if (!text.includes(claim))
         problems.push(`${name} missing realistic-tenant claim: ${claim}`);
   // Judge one-screen summary must stay present + complete in README.
-  for (const claim of ['Latest evidence (22 Dec 2026)', '90.3/100 RECOVERY PARTIALLY PROVEN', 'ceiling 93.7', 'production v6.6.0', '298/298',
+  for (const claim of ['Latest evidence (22 Dec 2026)', '90.3/100 RECOVERY PARTIALLY PROVEN', 'ceiling 93.7', 'production v6.7.0', '303/303',
       'freshmandate-restore-20261221', '4/4 projects, 25/25 work items',
       '5/5 spaces, 23/23 pages', '904e5fcf', '2dbad318',
       'data 64, configuration 101, permission 585',
@@ -217,7 +217,7 @@ export function checkConsistency(root = process.cwd()) {
   // Version naming must stay explicit: Forge production app version
   // (Atlassian numbering, major 6) is not the package/source version.
   // Dated production v<pkg> claims are historical deployment records.
-  if (!readme.includes('Forge production app version 6.6.0') ||
+  if (!readme.includes('Forge production app version 6.7.0') ||
       !readme.includes(`package/source version ${pkg.version}`) ||
       !testing.includes('Audit checklist (21 Dec 2026)'))
     problems.push('version-naming distinction or 21 Dec audit table missing');
@@ -227,6 +227,13 @@ export function checkConsistency(root = process.cwd()) {
       '4 Jan 2027', 'role-assignments'])
     if (!fullTenant.includes(claim) || !readme.includes('70.2/100'))
       problems.push(`FULL-TENANT-PROVEN-PATH/README missing claim: ${claim}`);
+  // Item-level verification export must stay documented + wired.
+  const itemExport = read('src/item-level-export.js');
+  if (!readme.includes('Item-level verification report') ||
+      !evidence.includes('Item-level verification report') ||
+      !frontend.includes('Item-level verification report export') ||
+      !itemExport.includes('itemListsComplete'))
+    problems.push('item-level verification report export missing from README/EVIDENCE/UI/module');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

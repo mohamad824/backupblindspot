@@ -217,6 +217,21 @@ const App = () => {
                 {String(recoveryDiff.certificate.productionEvidence)}, not proven:
                 {' '}{recoveryDiff.certificate.notProven.join('; ')}. Signed with an
                 ephemeral labelled examiner key (private key discarded).</Text>
+              {recoveryDiff.verificationReportText && (
+                <Stack space="space.050">
+                  <Heading size="small">Item-level verification report export</Heading>
+                  <Text>Every changed/missing/extra item named per component
+                    (data, configuration, permission, workflow, user,
+                    dependency), timestamped
+                    {' '}{recoveryDiff.verificationReport.exportedAt},
+                    item lists complete=
+                    {String(recoveryDiff.verificationReport.itemListsComplete)}.
+                    Copy the report below. App/system users stay hash-only;
+                    score and verdict are unchanged by this export.</Text>
+                  <TextArea value={recoveryDiff.verificationReportText}
+                    onChange={() => {}} placeholder="Item-level verification report" />
+                </Stack>
+              )}
               {recoveryDiff.remediation && (
                 <Stack space="space.100">
                   <Heading size="small">Recovery Remediation / What-If — PROJECTED — NOT PROVEN</Heading>
@@ -486,6 +501,22 @@ const App = () => {
                 {' '}target {captureDiff.certificate.targetKind}, productionEvidence=
                 {String(captureDiff.certificate.productionEvidence)} (ephemeral examiner
                 key, private key discarded).</Text>
+              {captureDiff.verificationReportText && (
+                <Stack space="space.050">
+                  <Heading size="small">Item-level verification report export</Heading>
+                  <Text>Every changed/missing/extra item named per component
+                    (data, configuration, permission, workflow, user,
+                    dependency), permission residual schemes/rows named,
+                    user registry of this installation merged in (app users
+                    hash-only), timestamped
+                    {' '}{captureDiff.verificationReport.exportedAt},
+                    item lists complete=
+                    {String(captureDiff.verificationReport.itemListsComplete)}.
+                    Copy the report below.</Text>
+                  <TextArea value={captureDiff.verificationReportText}
+                    onChange={() => {}} placeholder="Item-level verification report" />
+                </Stack>
+              )}
             </Stack>
           )}
           {chain && (chain.count !== undefined || chain.error) &&

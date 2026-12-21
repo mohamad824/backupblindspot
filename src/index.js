@@ -37,6 +37,8 @@ import { buildRoute } from './forge-route.js';
 import { validateOperatorInventory } from './core/manifest-transfer.js';
 import { exportRolePlan, applyRolePlan } from './permission-remediation.js';
 import { gapAnalysis } from './gap-analysis.js';
+import { buildVerificationReport, formatVerificationReportText }
+  from './item-level-export.js';
 import { emptyUsageDay, recordUsage, summarizeUsage } from './core/usage-metrics.js';
 
 const nowIso = () => new Date().toISOString();
@@ -526,8 +528,13 @@ resolver.define('semanticRecoveryDiff', async ({ context }) => {
   // scores. Pure computation, no new scopes; never alters the actual
   // score/verdict and is not embedded in the certificate.
   const remediation = remediationPlan(diff);
+  const verificationReport = buildVerificationReport({ diff,
+    exportedAt: nowIso(), certificateHash: certificate.certificateHash,
+    label: RECORDED_REAL_LABEL });
   return { label: RECORDED_REAL_LABEL, diff, certificate, publicKey,
     remediation, gapAnalysis: gapAnalysis(diff),
+    verificationReport,
+    verificationReportText: formatVerificationReportText(verificationReport),
     note: 'Recorded-real fixture diff: green restore, score below 100 because '
       + 'permission/workflow/configuration/user/dependency registries were '
       + 'not carried or not proven (UNVERIFIED) and data changed '
@@ -703,15 +710,28 @@ resolver.define('semanticCaptureDiff', async ({ payload, context }) => {
       pairSource = 'stored latest source+target captures in this installation';
     }
     const { diff, sameTenant, source, target, pageIdentityMap } =
-      diffSemanticManifests(sourceManifest, targetManifest);
+      diffSemanticManifests(sourceManifest, targetManifest,
+        { fullItemLists: true });
     const { publicKey, privateKey } = generateConnectorKeyPair();
     const certificate = signRecoveryCertificate(buildRecoveryCertificate({
       diff, sourceManifest, restoredManifest: targetManifest,
       issuedAt: nowIso(),
       issuer: 'ephemeral examiner key (Forge semanticCaptureDiff; private key discarded)',
     }), privateKey);
+    // Item-level verification report: every changed/missing/extra item
+    // named per component, user registry of THIS installation merged
+    // in (app users hash-only). Registry read failure is named in the
+    // report note path, never fatal to the diff.
+    let registry = null;
+    try { registry = await fetchUserRegistry(); } catch { registry = null; }
+    const verificationReport = buildVerificationReport({ diff,
+      exportedAt: nowIso(), certificateHash: certificate.certificateHash,
+      userRegistry: registry });
     return { pairSource, sameTenant, source, target, diff, certificate,
       gapAnalysis: gapAnalysis(diff),
+      verificationReport,
+      verificationReportText:
+        formatVerificationReportText(verificationReport),
       pageIdentityMap,
       publicKey, remediation: remediationPlan(diff),
       note: (sameTenant
@@ -790,25 +810,29 @@ resolver.define('applySpaceRolePlan', async ({ payload, context }) => {
 // operator can identify missing/extra/changed user hashes from a diff and
 // align app set + provisioning in Atlassian admin. Names stay in this
 // tenant's UI; nothing is published and hashes are never normalized.
+async function fetchUserRegistry() {
+  const users = [];
+  for (let startAt = 0; ; startAt += 50) {
+    const rows = await forgeGet(r => api.asApp().requestJira(r),
+      `/rest/api/3/users/search?startAt=${startAt}&maxResults=50`);
+    if (!Array.isArray(rows)) throw new Error('User registry shape unexpected.');
+    for (const u of rows) users.push({
+      userHash: hashRef(u.accountId), displayName: u.displayName ?? null,
+      accountType: u.accountType ?? null, active: u.active ?? null,
+      emailVisible: u.emailAddress != null });
+    if (rows.length < 50) break;
+    if (users.length > 5000) throw new Error('User registry exceeds operator cap.');
+  }
+  const byType = {};
+  for (const u of users) byType[u.accountType || 'unknown'] =
+    (byType[u.accountType || 'unknown'] || 0) + 1;
+  return { users, count: users.length, byType };
+}
 resolver.define('exportUserRegistry', async ({ context }) => {
   if (!principalOf(context)) return refused('Forbidden: no trusted principal.');
   try {
-    const users = [];
-    for (let startAt = 0; ; startAt += 50) {
-      const rows = await forgeGet(r => api.asApp().requestJira(r),
-        `/rest/api/3/users/search?startAt=${startAt}&maxResults=50`);
-      if (!Array.isArray(rows)) return refused('User registry shape unexpected.');
-      for (const u of rows) users.push({
-        userHash: hashRef(u.accountId), displayName: u.displayName ?? null,
-        accountType: u.accountType ?? null, active: u.active ?? null,
-        emailVisible: u.emailAddress != null });
-      if (rows.length < 50) break;
-      if (users.length > 5000) return refused('User registry exceeds operator cap.');
-    }
-    const byType = {};
-    for (const u of users) byType[u.accountType || 'unknown'] =
-      (byType[u.accountType || 'unknown'] || 0) + 1;
-    return { users, count: users.length, byType,
+    const { users, count, byType } = await fetchUserRegistry();
+    return { users, count, byType,
       note: 'Operator-only, this installation only. Match userHash ' +
         'against diff missing/extra/changed user ids in both tenants, ' +
         'then align installed app set (same apps, production) and ' +

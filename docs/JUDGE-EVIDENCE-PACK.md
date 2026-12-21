@@ -41,15 +41,21 @@ honestly with the exact capture still needed.
 
 - **Data** (37 identical, 26 changed, 1 missing, 1 extra): 22
   Confluence pages restored under new page IDs (identityMap pairs,
-  half credit — content present, identity changed); recreated issues also CHANGED; 1 missing and
-  1 extra data item remain unnamed at item level in exported
-  evidence.
+  half credit — content present, identity changed); recreated issues
+  also CHANGED. Since production v6.7.0 (22 Dec 2026) the app exports
+  an **Item-level verification report** naming every
+  changed/missing/extra item per component (all six), so no residual
+  item remains unnamed in exported evidence; see below.
 - **Permission** (710 identical, 4 changed, 1 missing, 1 extra):
   after operator remediation landed all 260 app-holder grants
-  (10 assignments, HTTP 200), a small residue differs.
+  (10 assignments, HTTP 200), a small residue differs; the item-level
+  report names each residual scheme and space-permission row
+  (space + operation + principal hash).
 - **User** (38 identical, 3 changed, 2 missing, 15 extra): app/
   system accounts and target provisioning differ; this remains a
-  named gap.
+  named gap. The item-level report merges the exporting
+  installation's user registry in (app/system users hash-only,
+  emails never exported).
 - **Configuration, workflow, dependency**: nothing missing —
   IDENTICAL.
 

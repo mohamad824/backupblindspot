@@ -7,7 +7,7 @@
 // app diff verifies them. Verdict stays PARTIALLY PROVEN below 100/100
 // IDENTICAL; page-id remaps stay CHANGED half credit (Atlassian mints new
 // content ids on space import, no API sets a page id).
-import { DIFF_WEIGHTS } from './core/semantic-recovery-diff.js';
+import { DIFF_COMPONENTS, DIFF_WEIGHTS } from './core/semantic-recovery-diff.js';
 
 const round1 = n => Number(n.toFixed(1));
 const round4 = n => Number(n.toFixed(4));
@@ -38,22 +38,37 @@ function byKind(list) {
 // by id kind so the operator knows what to align (user hashes need the
 // operator-only registry export to map hash -> display name/type; issue
 // keys, scheme names and space-permission ids are readable as-is).
+// Covers ALL six components and carries the full item entries
+// (changed with field diffs, missing ids, extra ids) beside the by-kind
+// grouping, so the item-level verification export names every difference,
+// not only aggregates. listsCapped flags a diff whose lists were capped
+// below the exact counts; such an export is incomplete and says so.
 export function residualGaps(diff) {
   const out = {};
-  for (const name of ['data', 'permission', 'user']) {
-    const c = component(diff, name);
+  for (const name of DIFF_COMPONENTS) {
+    const c = (diff?.components || []).find(x => x.component === name);
+    if (!c) continue;
+    const changedItems = (c.changed || []).map(x => typeof x === 'string'
+      ? { id: x, restoredId: x, diffs: [] }
+      : { id: x.id, restoredId: x.restoredId ?? x.id,
+          diffs: x.diffs || [] });
     out[name] = {
+      status: c.status ?? null,
       credit: c.credit, weight: DIFF_WEIGHTS[name],
-      counts: c.counts, sourceCount: c.sourceCount,
+      counts: c.counts ?? null, sourceCount: c.sourceCount,
       restoredCount: c.restoredCount,
       changed: byKind(ids(c.changed)),
       missing: byKind(ids(c.missing)),
       extra: byKind(ids(c.extra)),
-      // Lists in the diff are capped at 50; counts are exact. Flag when a
-      // list may be truncated so nobody treats it as exhaustive.
+      items: { changed: changedItems,
+        missing: ids(c.missing), extra: ids(c.extra) },
+      // Lists in a default diff are capped at 50; counts are exact.
+      // Flag when a list may be truncated so nobody treats it as
+      // exhaustive. A fullItemLists diff is complete by construction.
       listsCapped: ['changed', 'missing', 'extra'].some(k =>
         (c[k] || []).length < (c.counts?.[k] ?? 0)),
     };
+    out[name].itemListsComplete = !out[name].listsCapped;
   }
   return out;
 }
@@ -146,7 +161,7 @@ export function projectionLadder(diff) {
 export function gapAnalysis(diff) {
   const needed = ['data', 'permission', 'user'].map(n => component(diff, n));
   if (needed.some(c => !c.counts || c.status === 'UNVERIFIED'))
-    return { residuals: {}, ladder: null,
+    return { residuals: residualGaps(diff), ladder: null,
       note: 'Gap analysis unavailable: data/permission/user component ' +
         'UNVERIFIED in this diff; projections need verified counts.' };
   return { residuals: residualGaps(diff),
