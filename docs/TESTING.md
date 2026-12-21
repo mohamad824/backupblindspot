@@ -8,7 +8,7 @@ deploys, installs, or touches a live Atlassian tenant.
 
 ```sh
 npm ci
-npm test          # 249/249
+npm test          # 254/254
 npm run check:docs
 ```
 

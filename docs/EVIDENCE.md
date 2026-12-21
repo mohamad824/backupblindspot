@@ -930,3 +930,35 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 - Boundary unchanged: live upper bound 51.1/100, recorded-real v2
   66.4/100, replica 72.1 → 91.0 NOT live evidence, workflow API
   capture UNVERIFIED, verdict RECOVERY NOT PROVEN.
+
+## Operator remediation toward 70+ (21 Dec 2026 evening, in progress)
+- Raw restore scores unchanged: live upper bound 51.1/100,
+  recorded-real v2 66.4/100, verdict RECOVERY NOT PROVEN.
+  Remediation is a second, labelled operator number, never a
+  replacement for the raw restore result.
+- Workflow capture root cause: `GET /rest/api/3/workflow/search` is
+  admin-only; asApp and asUser fallback both returned Authentication
+  Required live on source and target. Fix: capture project workflow
+  status structure per issue type via exhaustive project enumeration
+  + `GET /rest/api/3/project/{key}/statuses` (status registry tried,
+  derived from project statuses with honest scope note when unreadable).
+  Global workflow registry, transitions, validators, conditions and
+  post-functions are NOT captured. Mock-proven, tests 254/254,
+  check:docs ok, forge lint clean, deployed production v5.2.0
+  (no scope change, major 5), installations freshmandate +
+  freshmandate-restore-20261221 Up-to-date. Live re-capture still
+  required to prove project statuses readable asApp on both tenants.
+- Dependency remediation: FreshMandate production v3.16.0 (major 3)
+  and LastDayProof production v5.18.0 (major 5) installed via Forge
+  CLI on freshmandate-restore-20261221.atlassian.net (Jira +
+  Confluence, Up-to-date). Dependency target 6/7; Rewind Backups for
+  Jira still missing (Marketplace free trial, no payment entered).
+  docs/DEPENDENCY-INVENTORY-20261221.json updated to the real state.
+- Permission remediation: 260 missing grants NOT yet recreated
+  (needs admin API token or browser admin session; no token in env).
+  User item-level identity not yet re-proven.
+- No remediation score claimed yet. Next: fresh live capture
+  source+target in the app, cross-tenant diff in the app, then record
+  the exact score per component. Expected if workflow identical and
+  dependency 6/7: roughly 51.1 + 15 (workflow) + partial dependency
+  credit; the diff decides, not this estimate.

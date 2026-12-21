@@ -25,7 +25,8 @@
 //     registry. Operator items are labelled operator-declared, not
 //     API-verified.
 //   - Semantic ids are stable across tenants where the API allows it
-//     (project/issue/space keys, scheme/workflow/status/priority names,
+//     (project/issue/space keys, project key + issue type name for the
+//     workflow status structure, scheme/status/priority names,
 //     SHA-256 of account ids). Numeric ids a restore remaps (Confluence
 //     page ids, attachment ids) stay numeric on purpose: the remap is a
 //     finding, not noise to normalize away.
@@ -66,9 +67,11 @@ export const COMPONENT_SCOPES = {
   permission: 'Jira permission schemes with normalized grants and ' +
     'project association, plus Confluence space permissions; issue-level ' +
     'security schemes are not captured',
-  workflow: 'Jira workflows (name, status names, default flag) and the ' +
-    'status registry (name, status category); transitions, validators, ' +
-    'conditions and post-functions are not captured',
+  workflow: 'Jira project workflow status structure per issue type ' +
+    '(project key, issue type name, sorted status names, status ' +
+    'categories where reported) via GET /rest/api/3/project/{key}/statuses; ' +
+    'the global workflow registry, workflow schemes/assignments, ' +
+    'transitions, validators, conditions and post-functions are not captured',
   user: 'Jira users (account-id hash, account type, active flag, display-' +
     'name/email hashes) and group names; group membership and product ' +
     'access grants are not captured',
@@ -82,6 +85,7 @@ export const NOT_CAPTURED = [
   'Confluence page bodies and attachment binaries',
   'screens, field configurations, notification schemes, global settings',
   'issue-level security schemes',
+  'global Jira workflow registry and workflow scheme assignments',
   'workflow transitions, validators, conditions and post-functions',
   'group membership and product access grants',
   'Marketplace app data, automation rules and IdP configuration ' +
@@ -97,8 +101,8 @@ function transportReader({ getJira, getConfluence, pageCap, pageSize }) {
   const get = path => (path.startsWith('/wiki/') ? getConfluence(path)
     : getJira(path));
 
-  // startAt/total pagination (Jira project search, issue search, workflow
-  // search, group bulk). The reported total must be reached exactly.
+  // startAt/total pagination (Jira project search, group bulk). The
+  // reported total must be reached exactly.
   const pagedTotal = async (label, pathFor, rowsOf) => {
     const rows = []; let total = null;
     for (let startAt = 0, page = 0; page < pageCap; page += 1) {
@@ -480,41 +484,133 @@ export async function captureManifestWithTransport({
   };
 
   const captureWorkflow = async () => {
-    let workflowRows, statusRows;
+    // Project workflow status structure, NOT the admin-only global
+    // workflow registry: GET /rest/api/3/workflow/search requires
+    // Administer Jira and answered Authentication Required asApp and
+    // asUser live, while per-project statuses are readable with the
+    // scopes already held (read:jira-work, read:workflow:jira,
+    // read:status:jira, manage:jira-configuration). Item identity is
+    // project key + issue type name; numeric workflow/status/issue-type
+    // ids a restore remaps never enter an item id or field.
+    const categoryOf = (status, where) => {
+      const cat = status.statusCategory?.key ?? null;
+      if (status.statusCategory != null && typeof cat !== 'string')
+        throw new CaptureError(
+          `incomplete capture: workflow ${where} status category shape unexpected`);
+      return cat;
+    };
+    const readWith = async (reader, projectRows) => {
+      const items = [];
+      const derived = new Map(); // status name -> category key | null
+      const noteStatus = (name, category, where) => {
+        const prev = derived.get(name);
+        if (prev != null && category != null && prev !== category)
+          throw new CaptureError(`workflow: status ${name} reports ` +
+            `conflicting categories (${prev} vs ${category}, ${where})`);
+        derived.set(name, prev ?? category ?? null);
+      };
+      for (const proj of projectRows) {
+        const key = requireField('workflow', proj, 'key');
+        const rows = await reader.get(
+          `/rest/api/3/project/${encodeURIComponent(key)}/statuses`);
+        if (!Array.isArray(rows))
+          throw new CaptureError(
+            `incomplete capture: project ${key} statuses shape unexpected`);
+        for (const row of rows) {
+          const issueType = requireField('workflow', row, 'name');
+          if (typeof issueType !== 'string' || !Array.isArray(row.statuses))
+            throw new CaptureError(`incomplete capture: project ${key} ` +
+              `issue type ${issueType} statuses shape unexpected`);
+          const byName = new Map();
+          for (const status of row.statuses) {
+            const name = requireField('workflow', status, 'name');
+            if (typeof name !== 'string')
+              throw new CaptureError(`incomplete capture: project ${key} ` +
+                'status shape unexpected');
+            const category = categoryOf(status, `project ${key}`);
+            const prev = byName.get(name);
+            if (prev != null && category != null && prev !== category)
+              throw new CaptureError(`workflow: status ${name} reports ` +
+                `conflicting categories (${prev} vs ${category}, ` +
+                `project ${key} ${issueType})`);
+            byName.set(name, prev ?? category ?? null);
+            noteStatus(name, category, `project ${key}`);
+          }
+          items.push({
+            id: `project-workflow:${key}:${issueType}`,
+            fields: { kind: 'project-workflow-statuses', projectKey: key,
+              issueType, statusNames: sorted(byName.keys()),
+              statusCategories: sorted([...byName]
+                .filter(([, c]) => c != null)
+                .map(([n, c]) => `${n}:${c}`)) },
+          });
+        }
+      }
+      // Status registry when readable. When it is not (the live
+      // Authentication Required case), the status set is derived from
+      // the project statuses just read and the scope says exactly that:
+      // statuses no project issue type uses are then not captured, and
+      // no complete-registry claim is made either way. A registry that
+      // answers with an unexpected shape still fails closed below.
+      let registry = null; let registryFailure = null;
+      try { registry = await reader.get('/rest/api/3/status'); }
+      catch (e) { registryFailure = e.message; }
+      let statusItems; let scopeNote;
+      if (registryFailure != null) {
+        statusItems = [...derived].map(([name, statusCategory]) => ({
+          id: `status:${name}`,
+          fields: { kind: 'status', name, statusCategory } }));
+        scopeNote = `; GET /rest/api/3/status could not be read ` +
+          `(${registryFailure}), so status items are derived from ` +
+          'project statuses only and statuses unused by any project ' +
+          'issue type are not captured';
+      } else {
+        if (!Array.isArray(registry))
+          throw new CaptureError(
+            'incomplete capture: statuses shape unexpected');
+        const registered = new Map();
+        for (const status of registry) {
+          const name = requireField('workflow', status, 'name');
+          if (typeof name !== 'string')
+            throw new CaptureError(
+              'incomplete capture: statuses shape unexpected');
+          const category = categoryOf(status, 'status registry');
+          const prev = registered.get(name);
+          if (prev != null && category != null && prev !== category)
+            throw new CaptureError(`workflow: status ${name} reports ` +
+              `conflicting categories (${prev} vs ${category}, ` +
+              'status registry)');
+          const inProjects = derived.get(name);
+          if (inProjects != null && category != null &&
+              inProjects !== category)
+            throw new CaptureError(`workflow: status ${name} reports ` +
+              `conflicting categories (${inProjects} in project ` +
+              `statuses vs ${category} in status registry)`);
+          registered.set(name, prev ?? category ?? null);
+        }
+        statusItems = [...registered].map(([name, statusCategory]) => ({
+          id: `status:${name}`,
+          fields: { kind: 'status', name, statusCategory } }));
+        scopeNote = '; status items from GET /rest/api/3/status as ' +
+          'reported (name, status category)';
+      }
+      return { items: finish('workflow', [...items, ...statusItems]),
+        scope: COMPONENT_SCOPES.workflow + scopeNote };
+    };
     try {
-      [workflowRows, statusRows] = await Promise.all([
-        api.pagedTotal('workflows',
-          startAt => `/rest/api/3/workflow/search?startAt=${startAt}&maxResults=${pageSize}`,
-          j => j.values),
-        api.get('/rest/api/3/status'),
-      ]);
+      return await readWith(api, await projects());
     } catch (e) {
       if (!getJiraUser || !/HTTP 401|HTTP 403/.test(e.message)) throw e;
-      // asApp lacks Administer Jira on some tenants; invoking admin user fallback.
-      const u = transportReader({ getJira: getJiraUser, getConfluence, pageCap, pageSize });
-      [workflowRows, statusRows] = await Promise.all([
-        u.pagedTotal('workflows',
-          startAt => `/rest/api/3/workflow/search?startAt=${startAt}&maxResults=${pageSize}`,
-          j => j.values),
-        u.get('/rest/api/3/status'),
-      ]);
+      // asApp cannot browse some project on some tenants; the invoking
+      // user's view is the fallback, re-enumerated exhaustively so the
+      // project set and its statuses come from one principal.
+      const u = transportReader({ getJira: getJiraUser, getConfluence,
+        pageCap, pageSize });
+      const userProjects = await u.pagedTotal('projects',
+        startAt => `/rest/api/3/project/search?startAt=${startAt}&maxResults=${pageSize}`,
+        j => j.values);
+      return readWith(u, userProjects);
     }
-    if (!Array.isArray(statusRows))
-      throw new CaptureError('incomplete capture: statuses shape unexpected');
-    return finish('workflow', [
-      ...workflowRows.map(w => ({
-        id: `workflow:${requireField('workflow', w, 'name')}`,
-        fields: { kind: 'workflow', name: w.name,
-          statusNames: sorted((Array.isArray(w.statuses) ? w.statuses : [])
-            .map(s => requireField('workflow', s, 'name'))),
-          isDefault: w.isDefault ?? null },
-      })),
-      ...statusRows.map(s => ({
-        id: `status:${requireField('workflow', s, 'name')}`,
-        fields: { kind: 'status', name: s.name,
-          statusCategory: s.statusCategory?.key ?? null },
-      })),
-    ]);
   };
 
   const captureUser = async () => {
@@ -606,10 +702,15 @@ export async function captureManifestWithTransport({
       continue;
     }
     try {
-      const items = await loaders[name]();
+      // A loader may return { items, scope } when the honest scope depends
+      // on what was actually readable (workflow status registry vs
+      // derived status set); plain item arrays use the declared scope.
+      const result = await loaders[name]();
+      const items = Array.isArray(result) ? result : result.items;
       components[name] = { present: true, items };
       componentStatus[name] = { present: true, count: items.length,
-        scope: COMPONENT_SCOPES[name] };
+        scope: (Array.isArray(result) ? null : result.scope) ||
+          COMPONENT_SCOPES[name] };
     } catch (e) {
       // Partial items are discarded with the throw; only the named failure
       // survives, so the diff sees UNVERIFIED instead of a truncated list.

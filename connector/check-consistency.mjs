@@ -217,7 +217,7 @@ export function checkConsistency(root = process.cwd()) {
   // Version naming must stay explicit: Forge production app version
   // (Atlassian numbering, major 5) is not the package/source version.
   // Dated production v<pkg> claims are historical deployment records.
-  if (!readme.includes('Forge production app version 5.1.0') ||
+  if (!readme.includes('Forge production app version 5.2.0') ||
       !readme.includes(`package/source version ${pkg.version}`) ||
       !testing.includes('Audit checklist (21 Dec 2026)'))
     problems.push('version-naming distinction or 21 Dec audit table missing');

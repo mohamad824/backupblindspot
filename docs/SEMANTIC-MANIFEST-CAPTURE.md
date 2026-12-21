@@ -98,12 +98,13 @@ classification covers exactly that scope, no more.
 | data | Jira projects + issues (key, summary hash, status, priority, resolution, project, created, assignee/reporter account hashes, attachment metadata); Confluence spaces + pages (id, title hash, space, status, version number) | comments, worklogs, page bodies, attachment binaries not captured |
 | configuration | Jira priorities, resolutions, issue types, field definitions (name, custom flag, schema type) | screens, field configurations, notification schemes, global settings not captured |
 | permission | Jira permission schemes with normalized grants + project association; Confluence space permissions | issue-level security schemes not captured |
-| workflow | Jira workflows (name, status names, default flag) + status registry (name, category) | transitions, validators, conditions, post-functions not captured |
+| workflow | Jira project workflow status structure per issue type (project key + issue type name, sorted status names, status categories) via `GET /rest/api/3/project/{key}/statuses` for every project; status items from `GET /rest/api/3/status` when readable, otherwise derived from project statuses with the scope saying so (statuses unused by any project issue type then not captured) | global workflow registry, workflow schemes/assignments, transitions, validators, conditions, post-functions not captured |
 | user | Jira users (account-id hash, type, active, display-name/email hashes) + group names | group membership, product access grants not captured |
 | dependency | API-observable subset only: webhooks, application roles (recorded under `capture.observedDependencies`) | **present:false by construction** unless the operator supplies a complete inventory — see below |
 
 Semantic ids are stable across tenants where the API allows it (project /
-issue / space keys; scheme / workflow / status / priority / field names;
+issue / space keys; project key + issue type name for workflow status
+structure; scheme / status / priority / field names;
 SHA-256 of account ids; project-role ids mapped to role names). Numeric
 ids a restore remaps — Confluence page ids, attachment ids — stay numeric
 on purpose: the remap is a finding (`identity-remapped` / missing+extra),
@@ -156,21 +157,26 @@ becoming a second copy of tenant content.
 
 ## Tests
 
-`test/capture-semantic-manifests.test.js` (12, mock sites with real
+`test/capture-semantic-manifests.test.js` (15, mock sites with real
 pagination semantics): identical semantics across tenants with differing
 numeric ids (score 90, dependency UNVERIFIED), operator dependency
 inventory completing the diff (100), restore mutations surfacing as
 semantic diffs (priority migrated, resolution lost, Created reset, page id
 remapped, attachment missing), component read failure → `present:false`
 with named cause, incomplete pagination and duplicate semantic ids failing
-closed, exhaustive pagination beyond one page (205 issues, 150 users),
+closed, status registry unreadable → derived status set with honest
+scope, lost workflow status → changed item + missing status, malformed
+project statuses failing closed, exhaustive pagination beyond one page
+(205 issues, 150 users),
 identity/credential failure emitting no manifest, self-diff refused by URL
 and by cloudId, secret/content non-leakage, malformed operator inventory
 rejected, manifest round-trip through the diff, and CLI refusing without
 env token before writing anything. Forge transport
-(`test/semantic-capture-forge.test.js`, 7, mock asApp): readable
+(`test/semantic-capture-forge.test.js`, 10, mock asApp): readable
 registries present with dependency UNVERIFIED and no content leakage,
 scope-denied user/workflow fail-closed named (diff 65/100, UNVERIFIED zero
-credit), identity gate + item cap, operator inventory completion/rejection,
+credit), status-registry-denied derived status set, asApp-denied
+project statuses falling back to the invoking user, identity gate +
+item cap, operator inventory completion/rejection,
 identical/same-capture refusal with same-tenant before/after labelled,
 untrusted payload validation, and resolver/scopes-unchanged wiring guard.

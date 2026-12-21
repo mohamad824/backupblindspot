@@ -18,6 +18,7 @@ const NOW = '2026-12-21T00:00:00.000Z';
 function mockSite(over = {}) {
   const state = {
     cloudId: 'cloud-source', schemeId: 10001, roleId: 10002,
+    workflowIdBase: 10000, projectStatuses: null, statusRegistry: null,
     pageId: '851971', failPaths: [], issueTotalOverride: null,
     issues: [{
       key: 'KAN-1',
@@ -47,6 +48,21 @@ function mockSite(over = {}) {
     { permission: 'EDIT_ISSUES',
       holder: { type: 'user', accountId: 'user-account-1' } },
   ];
+  // Project workflow status structure as GET /project/{key}/statuses
+  // reports it; numeric ids derive from workflowIdBase so a target tenant
+  // can remap every id while names/categories stay identical.
+  const st = (n, name, key) => ({ id: String(state.workflowIdBase + n),
+    name, statusCategory: { id: n, key, name } });
+  const projectStatuses = state.projectStatuses || [
+    { id: String(state.workflowIdBase + 1), name: 'Task', subtask: false,
+      statuses: [st(11, 'To Do', 'new'), st(12, 'Done', 'done')] },
+    { id: String(state.workflowIdBase + 2), name: 'Bug', subtask: false,
+      statuses: [st(11, 'To Do', 'new'),
+        st(13, 'In Progress', 'indeterminate'), st(12, 'Done', 'done')] },
+  ];
+  const statusRegistry = state.statusRegistry || [
+    st(11, 'To Do', 'new'), st(13, 'In Progress', 'indeterminate'),
+    st(12, 'Done', 'done')];
   const seen = [];
   const fetchFn = async (url, opts = {}) => {
     const u = new URL(url);
@@ -108,13 +124,9 @@ function mockSite(over = {}) {
       return json(cursorPage([{ id: 'p1',
         principal: { type: 'user', id: 'user-account-1' },
         operation: { key: 'administer', targetType: 'space' } }]));
-    if (p === '/rest/api/3/workflow/search')
-      return json({ values: pageOf([{ id: { entityId: 'wf-1' },
-        name: 'Software Workflow', isDefault: true,
-        statuses: [{ name: 'To Do' }, { name: 'Done' }] }]), total: 1 });
-    if (p === '/rest/api/3/status')
-      return json([{ id: '1', name: 'To Do', statusCategory: { key: 'new' } },
-        { id: '6', name: 'Done', statusCategory: { key: 'done' } }]);
+    if (p === '/rest/api/3/project/KAN/statuses')
+      return json(projectStatuses);
+    if (p === '/rest/api/3/status') return json(statusRegistry);
     if (p === '/rest/api/3/users/search') return json(pageOf(state.users));
     if (p === '/rest/api/3/group/bulk')
       return json({ values: pageOf([{ groupId: 'g1', name: 'jira-users' }]), total: 1 });
@@ -139,7 +151,8 @@ const operatorDeps = { complete: true,
 async function pair(sourceOver = {}, targetOver = {}, pairOpts = {}) {
   const source = mockSite(sourceOver);
   const target = mockSite({ cloudId: 'cloud-target', schemeId: 20001,
-    roleId: 20002, fieldId: 'customfield_20001', ...targetOver });
+    roleId: 20002, fieldId: 'customfield_20001', workflowIdBase: 20000,
+    ...targetOver });
   const result = await captureSemanticManifestPair({
     source: { siteUrl: 'https://source.atlassian.net', ...creds,
       ...(pairOpts.sourceDeps ? { operatorDependencies: operatorDeps } : {}) },
@@ -153,12 +166,40 @@ async function pair(sourceOver = {}, targetOver = {}, pairOpts = {}) {
 }
 
 test('capture: identical semantics across tenants, dependency UNVERIFIED without operator inventory', async () => {
-  const { sourceManifest, targetManifest, diff } = await pair();
+  const { sourceManifest, targetManifest, diff, source, target } =
+    await pair();
   for (const name of ['data', 'configuration', 'permission', 'workflow', 'user']) {
     assert.equal(sourceManifest.components[name].present, true, name);
     assert.equal(targetManifest.components[name].present, true, name);
     assert.equal(diff.components.find(c => c.component === name).status,
       'IDENTICAL', name);
+  }
+  // Workflow identity is project key + issue type name, never the
+  // remapped numeric ids, and the admin-only global registry endpoint
+  // is never called.
+  assert.deepEqual(sourceManifest.components.workflow.items.map(i => i.id),
+    ['project-workflow:KAN:Bug', 'project-workflow:KAN:Task',
+     'status:Done', 'status:In Progress', 'status:To Do']);
+  assert.deepEqual(sourceManifest.components.workflow.items,
+    targetManifest.components.workflow.items);
+  const bug = sourceManifest.components.workflow.items
+    .find(i => i.id === 'project-workflow:KAN:Bug');
+  assert.deepEqual(bug.fields.statusNames,
+    ['Done', 'In Progress', 'To Do']);
+  assert.deepEqual(bug.fields.statusCategories,
+    ['Done:done', 'In Progress:indeterminate', 'To Do:new']);
+  assert.match(sourceManifest.capture.componentStatus.workflow.scope,
+    /project workflow status structure per issue type/);
+  assert.match(sourceManifest.capture.componentStatus.workflow.scope,
+    /status items from GET \/rest\/api\/3\/status/);
+  assert.match(sourceManifest.capture.componentStatus.workflow.scope,
+    /global workflow registry.*not captured/);
+  assert.ok(sourceManifest.capture.notCaptured
+    .some(x => /global Jira workflow registry/.test(x)));
+  for (const site of [source, target]) {
+    assert.ok(site.seen.some(x => x.path ===
+      '/rest/api/3/project/KAN/statuses'));
+    assert.ok(!site.seen.some(x => x.path.includes('workflow/search')));
   }
   // Numeric scheme/role/field ids differ per tenant; semantic ids do not.
   assert.deepEqual(
@@ -217,11 +258,12 @@ test('capture: restore mutations surface as semantic diffs, never identical', as
 });
 
 test('capture: component read failure is present:false with named cause, partial items discarded', async () => {
-  const { targetManifest, diff } = await pair({}, { failPaths: ['workflow/search'] });
+  const { targetManifest, diff } = await pair({},
+    { failPaths: ['project/KAN/statuses'] });
   assert.equal(targetManifest.components.workflow.present, false);
   assert.deepEqual(targetManifest.components.workflow.items, []);
   assert.match(targetManifest.capture.componentStatus.workflow.failure,
-    /workflow\/search\?startAt=0&maxResults=100 HTTP 500/);
+    /project\/KAN\/statuses HTTP 500/);
   assert.equal(targetManifest.capture.complete, false);
   assert.equal(diff.components.find(c => c.component === 'workflow').status,
     'UNVERIFIED');
@@ -316,6 +358,58 @@ test('capture: manifests feed the semantic diff CLI shape directly', async () =>
     JSON.parse(JSON.stringify(targetManifest)));
   assert.equal(roundTripped.score, 90);
   assert.equal(roundTripped.components.length, 6);
+});
+
+
+test('capture: status registry unreadable derives status set from project statuses, scope honest', async () => {
+  const denied = { failPaths: ['/rest/api/3/status'] };
+  const { sourceManifest, targetManifest, diff } = await pair(denied, denied);
+  for (const m of [sourceManifest, targetManifest]) {
+    assert.equal(m.components.workflow.present, true);
+    assert.deepEqual(m.components.workflow.items.map(i => i.id),
+      ['project-workflow:KAN:Bug', 'project-workflow:KAN:Task',
+       'status:Done', 'status:In Progress', 'status:To Do']);
+    assert.match(m.capture.componentStatus.workflow.scope,
+      /GET \/rest\/api\/3\/status could not be read \(capture \/rest\/api\/3\/status HTTP 500/);
+    assert.match(m.capture.componentStatus.workflow.scope,
+      /derived from project statuses only/);
+    assert.match(m.capture.componentStatus.workflow.scope,
+      /statuses unused by any project issue type are not captured/);
+  }
+  assert.equal(diff.components.find(c => c.component === 'workflow').status,
+    'IDENTICAL');
+  assert.equal(diff.score, 90);
+});
+
+test('capture: lost workflow status surfaces as changed item plus missing status', async () => {
+  const targetStatuses = [
+    { id: '20001', name: 'Task', subtask: false, statuses: [
+      { id: '20011', name: 'To Do', statusCategory: { key: 'new' } },
+      { id: '20012', name: 'Done', statusCategory: { key: 'done' } }] },
+    { id: '20002', name: 'Bug', subtask: false, statuses: [
+      { id: '20011', name: 'To Do', statusCategory: { key: 'new' } },
+      { id: '20012', name: 'Done', statusCategory: { key: 'done' } }] },
+  ];
+  const { diff } = await pair({}, { projectStatuses: targetStatuses,
+    statusRegistry: [
+      { id: '20011', name: 'To Do', statusCategory: { key: 'new' } },
+      { id: '20012', name: 'Done', statusCategory: { key: 'done' } }] });
+  const workflow = diff.components.find(c => c.component === 'workflow');
+  assert.equal(workflow.status, 'CHANGED');
+  assert.ok(workflow.changed.some(c => c.id === 'project-workflow:KAN:Bug'));
+  assert.ok(workflow.missing.includes('status:In Progress'));
+});
+
+test('capture: malformed project statuses shape fails workflow closed, not partial', async () => {
+  const { fetchFn } = mockSite({ projectStatuses: { values: [] } });
+  const m = await captureSemanticManifest({
+    siteUrl: 'https://source.atlassian.net', ...creds, fetchFn,
+    role: 'source', capturedAt: NOW });
+  assert.equal(m.components.workflow.present, false);
+  assert.deepEqual(m.components.workflow.items, []);
+  assert.match(m.capture.componentStatus.workflow.failure,
+    /project KAN statuses shape unexpected/);
+  assert.equal(m.components.data.present, true);
 });
 
 test('capture CLI: missing env token refuses before writing anything', async () => {

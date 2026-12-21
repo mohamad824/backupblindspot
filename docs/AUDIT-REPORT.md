@@ -4,12 +4,12 @@ Pipeline (.github/workflows/audit.yml): fresh npm ci, full test suite,
 restore adversarial suite, Bruno checks, check:docs, Gitleaks, OSV-Scanner, Trivy, Semgrep, zizmor, actionlint,
 CodeQL, OWASP ZAP baseline on push/PR.
 
-Current state 21 Dec 2026: policy v5, 23 rules, 13 modules, **249/249 tests**
+Current state 21 Dec 2026: policy v5, 23 rules, 13 modules, **254/254 tests**
 pass locally (Semantic Recovery Diff + Recovery Evidence Certificate added
 20 Dec 2026; recorded-real fixture score 25/100 RECOVERY NOT PROVEN, pure
 clean/empty Atlassian tenant restore NOT PROVEN). Version naming: package/
 source version 3.16.0 (Production v3.16.0 as deployed 20 Dec 2026) is not
-the Forge app version — Forge production app version 5.1.0, major version
+the Forge app version — Forge production app version 5.2.0, major version
 5 Up-to-date on freshmandate + restore sites (`forge install list`,
 21 Dec 2026; two older sites still major 3 Outdated). See README
 "Version naming". Full 7-item audit checklist (21 Dec 2026, commit

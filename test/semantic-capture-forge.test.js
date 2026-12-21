@@ -53,10 +53,13 @@ function mockTransport({ failPaths = [], pageId = '99' } = {}) {
     ['/rest/api/3/permissionscheme', () => ({ permissionSchemes: [
       { id: 10, name: 'Default' }] })],
     ['/rest/api/3/role', () => [{ id: 10002, name: 'Administrators' }]],
-    ['/rest/api/3/workflow/search', () => ({ total: 1, values: [
-      { name: 'wf', statuses: [{ name: 'Done' }], isDefault: true }] })],
-    ['/rest/api/3/status', () => [{ name: 'Done',
-      statusCategory: { key: 'done' } }]],
+    ['/rest/api/3/project/KAN/statuses', () => [
+      { id: '10001', name: 'Task', subtask: false, statuses: [
+        { id: '1', name: 'To Do', statusCategory: { key: 'new' } },
+        { id: '6', name: 'Done', statusCategory: { key: 'done' } }] }]],
+    ['/rest/api/3/status', () => [
+      { id: '1', name: 'To Do', statusCategory: { key: 'new' } },
+      { id: '6', name: 'Done', statusCategory: { key: 'done' } }]],
     ['/rest/api/3/users/search', () => [
       { accountId: 'user-1', accountType: 'atlassian', active: true,
         displayName: 'Operator Secret', emailAddress: 'op@example.com' }]],
@@ -107,10 +110,12 @@ test('forge capture: readable registries present, dependency UNVERIFIED by const
 
 test('forge capture: scope-denied components fail closed named, diff UNVERIFIED zero credit', async () => {
   const denied = { failPaths: ['/rest/api/3/users/search',
-    '/rest/api/3/group/bulk', '/rest/api/3/workflow/search'] };
+    '/rest/api/3/group/bulk', '/rest/api/3/project/KAN/statuses'] };
   const source = await capture({ transport: denied });
   assert.equal(source.components.user.present, false);
   assert.equal(source.components.workflow.present, false);
+  assert.match(source.capture.componentStatus.workflow.failure,
+    /project\/KAN\/statuses HTTP 403/);
   assert.match(source.capture.componentStatus.user.failure, /HTTP 403/);
   assert.equal(source.components.data.present, true);
   const target = await capture({ transport: denied,
@@ -124,6 +129,31 @@ test('forge capture: scope-denied components fail closed named, diff UNVERIFIED 
   assert.equal(diff.complete, false);
   assert.deepEqual(diff.unverifiedComponents.sort(),
     ['dependency', 'user', 'workflow']);
+});
+
+
+test('forge capture: status registry denied derives status set, workflow still present honestly scoped', async () => {
+  const m = await capture({ transport: { failPaths: ['/rest/api/3/status'] } });
+  assert.equal(m.components.workflow.present, true);
+  assert.deepEqual(m.components.workflow.items.map(i => i.id),
+    ['project-workflow:KAN:Task', 'status:Done', 'status:To Do']);
+  assert.match(m.capture.componentStatus.workflow.scope,
+    /could not be read \(capture \/rest\/api\/3\/status HTTP 403/);
+  assert.match(m.capture.componentStatus.workflow.scope,
+    /derived from project statuses only/);
+  assert.match(m.capture.componentStatus.workflow.scope,
+    /global workflow registry.*not captured/);
+  assert.ok(m.capture.notCaptured
+    .some(x => /global Jira workflow registry/.test(x)));
+});
+
+test('forge capture: asApp project statuses denied falls back to invoking user', async () => {
+  const m = await capture({
+    transport: { failPaths: ['/rest/api/3/project/KAN/statuses'] },
+    args: { getJiraUser: mockTransport().getJira } });
+  assert.equal(m.components.workflow.present, true);
+  assert.deepEqual(m.components.workflow.items.map(i => i.id),
+    ['project-workflow:KAN:Task', 'status:Done', 'status:To Do']);
 });
 
 test('forge capture: identity gate and item cap refuse/truncate never', async () => {
