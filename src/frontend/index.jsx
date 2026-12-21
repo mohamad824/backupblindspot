@@ -331,12 +331,16 @@ const App = () => {
           </Button>
 
           <Heading size="medium">Operator permission remediation — 260 app-holder grants</Heading>
-          <Text>Live diff 21 Dec 2026: 78.5/100 RECOVERY PARTIALLY PROVEN;
-            configuration, workflow and dependency IDENTICAL; permission
-            credit 0.553 because two Confluence system app holders (Chat
-            Notifications, Microsoft Teams) x 26 operations x 5 spaces are
-            missing in the restored tenant and the space-permissions UI
-            cannot add them (“No options”, proven). Lawful path: export the
+          <Text>Live diff 21 Dec 2026 (app 6.3.0): 87.2/100 RECOVERY
+            PARTIALLY PROVEN, above 85; configuration, workflow and
+            dependency IDENTICAL; permission credit 0.99 (710 identical,
+            3 changed, 2 missing, 2 extra; counts 715 = 715) after the
+            260 app-holder grants landed live (10 assignments, all HTTP
+            200; test-one +27 raw rows, exact unique 26-operation set).
+            Full-tenant verdict is PARTIALLY PROVEN, not RECOVERABLE;
+            honest ceiling ~94.8/100. The narrow PRV1/PRV drill stays
+            separately RECOVERABLE — PROVEN BY DRILL. To repeat this
+            remediation: export the
             role-assignment plan in the SOURCE installation, carry the JSON
             here to the TARGET, test ONE holder in ONE space, and apply all
             only after the re-read proves the exact principal + role landed

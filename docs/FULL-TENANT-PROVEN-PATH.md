@@ -403,3 +403,24 @@ target, test-one (expect missing holders 2, existing holders 2,
 assignmentPresentWithoutOperations 10, one verified landing +27 raw
 rows / 26 unique), apply-all (remaining 9), then capture + diff.
 Above 85 stays PROJECTED — NOT PROVEN until that diff prints it.
+
+## Update: 87.2 verified live, above 85 (21 Dec 2026)
+
+The permission rung landed live on app 6.3.0: operation-set
+classification selected exactly 2 missing holders (2 already
+existing), test-one verified HTTP 200 with +27 raw rows / exact
+unique 26-operation set, apply-all completed the remaining 9
+assignments — **10 assignments / 260 grants, all HTTP 200**.
+Fresh capture + cross-tenant diff: **87.2/100 RECOVERY PARTIALLY
+PROVEN**, certificate `5b6bde21…`. Data 0.75, configuration
+IDENTICAL 101/101, permission 0.99 (710 identical, 3 changed,
+2 missing, 2 extra; counts 715 = 715 — near-identical, not
+IDENTICAL), workflow IDENTICAL 22/22, user 0.4904, dependency
+IDENTICAL 7/7.
+
+Above 85 is now verified by the app diff, no longer projected.
+Remaining gap to the ~94.8 honest ceiling is user alignment
+(0.4904) and data changed/missing/extra (0.75); 100/100 IDENTICAL
+cross-tenant stays impossible today (page-ID remap, issue
+`created`). Full-tenant verdict remains PARTIALLY PROVEN, not
+RECOVERABLE; PRV1/PRV PROVEN BY DRILL stays a separate scope.

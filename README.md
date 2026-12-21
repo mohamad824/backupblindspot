@@ -129,9 +129,27 @@ check map in docs/TESTING.md.
   no substitute holder. New scopes
   `read:space.permission:confluence` +
   `write:space.permission:confluence` (major version; installations
-  need admin upgrade approval). Projected if all 260 land exact:
-  permission IDENTICAL, total ~87-88/100 — **PROJECTED — NOT
-  PROVEN** until capture + app diff verifies it. Tests 284/284.
+  need admin upgrade approval). Tests 284/284.
+- **87.2/100 RECOVERY PARTIALLY PROVEN (21 Dec 2026, app 6.3.0
+  live diff, above 85):** permission remediation completed live —
+  test one holder/one space verified HTTP 200, +27 raw rows with
+  the exact unique 26-operation set, then apply-all landed the
+  remaining 9 assignments; all **10 assignments / 260 operation
+  grants HTTP 200**. Fresh capture + cross-tenant app diff:
+  **87.2/100 RECOVERY PARTIALLY PROVEN**, certificate
+  `5b6bde21…`. Data credit 0.75 (37 identical, 22 changed,
+  5 missing, 1 extra), configuration **IDENTICAL 101/101**,
+  permission credit **0.99** (710 identical, 3 changed, 2 missing,
+  2 extra; capture counts 715 = 715 — permission is near-identical,
+  not labelled IDENTICAL), workflow **IDENTICAL 22/22**, user
+  0.4904 (24 identical, 3 changed, 14 missing, 25 extra),
+  dependency **IDENTICAL 7/7**. Exact bounds: this is the
+  full-tenant **PARTIALLY PROVEN** tier (>85, complete, zero
+  UNVERIFIED, changed/missing named), explicitly **not
+  RECOVERABLE**; the honest full-tenant ceiling remains ~94.8/100
+  (page-ID remap + issue `created` make 100/100 IDENTICAL
+  cross-tenant impossible today). The narrow PRV1/PRV scope drill
+  stays separately **RECOVERABLE — PROVEN BY DRILL** 100/100.
 - **Proven narrow-scope operator drill (21 Dec 2026):** the engine
   reaches **RECOVERABLE — PROVEN BY DRILL** (coverage COVERED,
   23/23 rules, proofLevel 5) for an explicit narrow scope only —

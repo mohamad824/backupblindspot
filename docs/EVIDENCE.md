@@ -1333,3 +1333,40 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   only) refused with zero POSTs. Permission-remediation tests
   17/17, full suite 284/284. Above 85 remains PROJECTED — NOT
   PROVEN until browser test-one/apply-all + capture + app diff.
+
+## 87.2/100 PARTIALLY PROVEN live — permission remediation completed (21 Dec 2026)
+
+- Live run on Forge app version **6.3.0** (production, source
+  freshmandate.atlassian.net, target
+  freshmandate-restore-20261221.atlassian.net): source export
+  found 4 pattern candidates / 5 spaces; target classification by
+  operation set selected exactly **2 missing holders / 2 already
+  existing**. Test one holder in one space: **HTTP 200**,
+  permission rows **93 -> 120 (+27 raw)** with the exact unique
+  **26-operation set** verified on re-read. Apply-all landed the
+  remaining 9 assignments; **all 10 assignments / 260 operation
+  grants HTTP 200**, remaining missing 0, every space at 147
+  permission rows.
+- Fresh capture + chunk transfer + cross-tenant app diff printed:
+  **87.2/100 — RECOVERY PARTIALLY PROVEN** (above 85; complete,
+  zero UNVERIFIED, changed/missing named), Recovery Evidence
+  Certificate `5b6bde21…`, target undeclared,
+  productionEvidence=false (ephemeral examiner key).
+  - Data credit **0.75**: 37 identical, 22 changed, 5 missing,
+    1 extra.
+  - Configuration **IDENTICAL 101/101**, credit 1.
+  - Permission credit **0.99**: 710 identical, 3 changed,
+    2 missing, 2 extra; capture counts **715 = 715**. Permission
+    is near-identical and is **not** labelled IDENTICAL.
+  - Workflow **IDENTICAL 22/22**, credit 1.
+  - User credit **0.4904**: 24 identical, 3 changed, 14 missing,
+    25 extra.
+  - Dependency **IDENTICAL 7/7**, credit 1.
+- Exact bounds: 87.2 is the full-tenant **PARTIALLY PROVEN** tier,
+  explicitly **not RECOVERABLE**. The honest full-tenant ceiling
+  remains ~94.8/100: Atlassian page-ID remap and issue `created`
+  changes make 100/100 IDENTICAL cross-tenant impossible today.
+  The narrow PRV1/PRV operator drill stays separately
+  **RECOVERABLE — PROVEN BY DRILL** (100/100, 23/23 rules); the
+  two verdicts are never merged. Ladder verified live:
+  51.1 raw restore -> 70.4 -> 75.3 -> 78.5 -> **87.2**.

@@ -1,5 +1,6 @@
 // Operator remediation for the 260 missing Confluence space-permission
-// grants (live diff 21 Dec 2026, score 78.5/100 PARTIALLY PROVEN):
+// grants (live diff 21 Dec 2026 reached 87.2/100 PARTIALLY PROVEN
+// on app 6.3.0 after this remediation landed all 260 grants):
 // two system app holders (Chat Notifications, Microsoft Teams for
 // Confluence Cloud) x 26 operations x 5 spaces exist in the source
 // tenant and are absent in the restored target. The space-permissions
