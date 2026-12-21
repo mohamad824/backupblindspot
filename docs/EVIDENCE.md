@@ -1127,3 +1127,13 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   ids and "(migrated)" names are not normalized. Tests 266/266.
   A fresh deploy + capture + diff is required before any score above
   70.2 is claimed; verdict stays RECOVERY NOT PROVEN.
+- Deploy of that code step completed 21 Dec 2026: Forge app
+  version **5.5.0** production (minor, scopes unchanged), forge
+  lint production clean, installations on
+  freshmandate.atlassian.net and
+  freshmandate-restore-20261221.atlassian.net major 5 Up-to-date
+  per `forge install list`. Expected next live diff ~75.9/100 is
+  **PROJECTED — NOT PROVEN** (labelled ladder in
+  docs/FULL-TENANT-PROVEN-PATH.md); the verified score remains
+  70.2/100 until the fresh browser capture + chunk transfer +
+  cross-tenant diff confirms otherwise.

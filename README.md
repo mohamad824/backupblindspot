@@ -78,7 +78,14 @@ check map in docs/TESTING.md.
   100/100 IDENTICAL is not reachable cross-tenant today; the next
   code step pairs remapped pages on unique spaceKey+titleHash as
   CHANGED half credit (never IDENTICAL) and extends default-group
-  normalization to user groups + permission-scheme holders.
+  normalization to user groups + permission-scheme holders. That
+  step is now deployed as Forge app version **5.5.0**
+  (21 Dec 2026, forge lint production clean, source and target
+  installations major 5 Up-to-date, scopes unchanged). Expected
+  next live diff ~75.9/100 — **PROJECTED — NOT PROVEN**, labelled
+  expectation only; no score above the verified 70.2/100 is
+  claimed until a fresh capture + cross-tenant diff in the app
+  confirms it, and the verdict stays RECOVERY NOT PROVEN.
 - **Proven narrow-scope operator drill (21 Dec 2026):** the engine
   reaches **RECOVERABLE — PROVEN BY DRILL** (coverage COVERED,
   23/23 rules, proofLevel 5) for an explicit narrow scope only —
@@ -107,7 +114,7 @@ check map in docs/TESTING.md.
   (`connector/verify-proven-scope-drill.mjs` / `.py`). Tampering
   with any bundle fails verification; the suite asserts that.
 - **Version naming (read this first):** two different numbers, do not
-  merge them. The **Forge production app version 5.4.0** (major
+  merge them. The **Forge production app version 5.5.0** (major
   version 5, Up-to-date on freshmandate.atlassian.net and
   freshmandate-restore-20261221.atlassian.net per `forge install
   list`, 21 Dec 2026) is Atlassian's app-version numbering, bumped by
