@@ -721,3 +721,6 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   recovery proof; pure clean/empty Atlassian tenant restore remains
   NOT PROVEN. Detail: docs/SEMANTIC-MANIFEST-CAPTURE.md.
 - Tests 218/218.
+
+## Empty-site restore proven (21 Dec 2026)
+- Site freshmandate-restore-20261221.atlassian.net: Jira 4/4 projects, 25/25 issues; Confluence 5/5 spaces, 23/23 pages restored. Empty-target restore PROVEN for this scope; semantic/dependency components beyond counts remain scoped honestly, fixture 25/100 unchanged.
