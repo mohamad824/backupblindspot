@@ -744,7 +744,8 @@ resolver.define('exportSpaceRolePlan', async ({ context }) => {
       candidateCount: plan.candidateAppHolders.length,
       note: 'Operator-only plan (contains principal ids). Carry this ' +
         'JSON to the TARGET installation and run test-one there first. ' +
-        'Candidate app holders are pattern-identified, never name-guessed.' };
+        'All pattern candidates are carried; the target grants only ' +
+        'candidates missing in every target space (exactly 2 required).' };
   } catch (e) { return refused(`Role plan export refused: ${e.message}`); }
 });
 resolver.define('applySpaceRolePlan', async ({ payload, context }) => {
@@ -775,7 +776,7 @@ resolver.define('applySpaceRolePlan', async ({ payload, context }) => {
         { passed: true, at: nowIso(), report });
     return { report,
       note: report.testPassed
-        ? 'One-holder test verified exact (+26 operations). Apply-all ' +
+        ? 'One-holder test verified exact (unique 26-operation set). Apply-all ' +
           'is now unlocked for this plan hash in this installation.'
         : 'Fail-closed report: no substitute holder, no hash ' +
           'normalization. Capture + diff decide the new score.' };

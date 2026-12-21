@@ -20,9 +20,16 @@
 //     guessing: a principal assigned the SAME role in EVERY space with
 //     >= 20 operations in every space. Anything else (a human missing
 //     in the target, a one-space holder) is never auto-granted.
-//   - The plan is refused when the candidate count is not exactly the
-//     expected number (default 2), when source == target cloudId, or
-//     when any read is incomplete (pagination cap, unexpected shape).
+//   - The source plan carries EVERY pattern candidate (live v6.1.0:
+//     4 holders, not 2). In the target, existing assignments are read
+//     and only candidates missing in EVERY target space are selected;
+//     that missing set must be exactly the expected number (default
+//     2) or apply is refused. Candidates already present in every
+//     space are never re-granted; a partially-present candidate
+//     (outside the recorded test-one landing) refuses the run.
+//   - Operation sets are deduplicated (live: 27 rows, 26 unique,
+//     delete:comment twice); verification compares the unique set
+//     and the raw permission-count rise separately.
 //   - Apply stops at the first failure and reports it verbatim
 //     (HTTP status + body excerpt). No hash normalization, no
 //     substitute holder, no partial-success claim.
@@ -129,7 +136,17 @@ const opsByPrincipal = permissions => {
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(`${p.operation}:${p.targetType}`);
   }
-  for (const ops of map.values()) ops.sort();
+  // Dedupe: Atlassian can list the same operation twice for one
+  // principal (live: delete:comment x2, 27 rows / 26 unique).
+  for (const [key, ops] of map) map.set(key, [...new Set(ops)].sort());
+  return map;
+};
+const rawOpsByPrincipal = permissions => {
+  const map = new Map();
+  for (const p of permissions) {
+    const key = principalKey(p.principalType, p.principalId);
+    map.set(key, (map.get(key) || 0) + 1);
+  }
   return map;
 };
 
@@ -154,6 +171,7 @@ export async function exportRolePlan({ get, cloudId,
       readSpacePermissions(get, space.id),
     ]);
     const ops = opsByPrincipal(permissions);
+    const rawOps = rawOpsByPrincipal(permissions);
     totalPermissions += permissions.length;
     for (const p of permissions) permissionPrincipalTypes.add(p.principalType);
     for (const a of assignments) {
@@ -166,6 +184,8 @@ export async function exportRolePlan({ get, cloudId,
       assignments: assignments.map(a => ({ ...a,
         principalHash: hashRef(a.principalId),
         operations: ops.get(principalKey(a.principalType, a.principalId)) || [],
+        operationsRawCount:
+          rawOps.get(principalKey(a.principalType, a.principalId)) || 0,
       })).sort((x, y) => x.principalHash < y.principalHash ? -1 : 1) });
     for (const a of assignments) {
       const key = principalKey(a.principalType, a.principalId);
@@ -206,8 +226,10 @@ export async function exportRolePlan({ get, cloudId,
     note: 'Operator-only: contains principal ids (account ids, not ' +
       'secrets). Candidate app holders are pattern-identified (same ' +
       'role in every space, >= minOps operations in every space), ' +
-      'never name-guessed. Apply refuses unless the candidate count ' +
-      'is exactly expectedHolders.' };
+      'never name-guessed. The plan carries every pattern candidate; ' +
+      'apply in the target selects candidates missing in every target ' +
+      'space and refuses unless that missing set is exactly ' +
+      'expectedHolders.' };
   plan.planHash = hashRef(canonical({ ...plan, planHash: undefined }));
   return plan;
 }
@@ -223,10 +245,10 @@ export function validateRolePlan(plan, targetCloudId) {
     throw new RemediationError('plan source cloudId equals this ' +
       'installation cloudId; refusing to apply a plan to its own tenant');
   const expected = plan.expectedHolders ?? 2;
-  if (plan.candidateAppHolders.length !== expected)
+  if (plan.candidateAppHolders.length < expected)
     throw new RemediationError(`candidate app holders ` +
-      `${plan.candidateAppHolders.length} != expected ${expected}; ` +
-      'refusing to guess which holders to grant');
+      `${plan.candidateAppHolders.length} < expected missing ` +
+      `${expected}; refusing to guess which holders to grant`);
   for (const h of plan.candidateAppHolders)
     if (!h.principalType || h.principalId == null || !h.roleId ||
         h.principalHash !== hashRef(h.principalId))
@@ -255,9 +277,13 @@ export async function applyRolePlan({ get, post, plan, targetCloudId,
   const targetByKey = new Map(targetSpaces.map(s => [s.key, s]));
   const candidateKeys = new Set(plan.candidateAppHolders.map(
     h => principalKey(h.principalType, h.principalId)));
-  const missing = [];
+  const allMissing = [];
   const alreadyPresent = [];
   const spaceState = new Map();
+  const candidateByKey = new Map(plan.candidateAppHolders.map(h =>
+    [principalKey(h.principalType, h.principalId), h]));
+  const presentSpacesByCandidate = new Map(
+    [...candidateByKey.keys()].map(k => [k, 0]));
   for (const planSpace of plan.spaces) {
     const target = targetByKey.get(planSpace.key);
     if (!target) throw new RemediationError(
@@ -271,26 +297,69 @@ export async function applyRolePlan({ get, post, plan, targetCloudId,
       a => `${principalKey(a.principalType, a.principalId)}:${a.roleId}`));
     for (const a of planSpace.assignments) {
       const key = principalKey(a.principalType, a.principalId);
-      if (!candidateKeys.has(key)) continue;
+      const candidate = candidateByKey.get(key);
+      if (!candidate || candidate.roleId !== a.roleId) continue;
       const entry = { spaceKey: planSpace.key, targetSpaceId: target.id,
         principalType: a.principalType, principalId: a.principalId,
         principalHash: a.principalHash, roleId: a.roleId,
-        expectedOperations: a.operations };
-      if (present.has(`${key}:${a.roleId}`)) alreadyPresent.push(entry);
-      else missing.push(entry);
+        expectedOperations: [...new Set(a.operations)].sort(),
+        expectedRawRise: a.operationsRawCount ?? a.operations.length };
+      if (present.has(`${key}:${a.roleId}`)) {
+        alreadyPresent.push(entry);
+        presentSpacesByCandidate.set(key,
+          presentSpacesByCandidate.get(key) + 1);
+      } else allMissing.push(entry);
     }
   }
+  // Source-target diff selection: a candidate is grantable only when
+  // missing in EVERY target space. Candidates present everywhere are
+  // the already-restored holders and are never re-granted. In 'all'
+  // mode the recorded test-one landing makes one missing candidate
+  // present in exactly one space; that single partial is allowed
+  // only behind the test gate checked above.
+  const spaceCount = plan.spaces.length;
+  const expected = plan.expectedHolders ?? 2;
+  const classify = k => {
+    const presentCount = presentSpacesByCandidate.get(k);
+    if (presentCount === 0) return 'missing';
+    if (presentCount === spaceCount) return 'existing';
+    return 'partial';
+  };
+  const missingCandidates = [...candidateByKey.keys()]
+    .filter(k => classify(k) === 'missing');
+  const existingCandidates = [...candidateByKey.keys()]
+    .filter(k => classify(k) === 'existing');
+  const partialCandidates = [...candidateByKey.keys()]
+    .filter(k => classify(k) === 'partial');
+  const grantable = mode === 'all'
+    ? [...missingCandidates, ...partialCandidates] : missingCandidates;
+  if (grantable.length !== expected ||
+      (mode === 'test-one' && partialCandidates.length))
+    throw new RemediationError(
+      `missing candidate holders ${grantable.length} != expected ` +
+      `${expected} (pattern candidates ${candidateByKey.size}, ` +
+      `already existing ${existingCandidates.length}, partial ` +
+      `${partialCandidates.length}); refusing to guess which holders ` +
+      'to grant');
+  const grantableKeys = new Set(grantable);
+  const missing = allMissing.filter(e =>
+    grantableKeys.has(principalKey(e.principalType, e.principalId)));
   missing.sort((a, b) =>
     a.spaceKey.localeCompare(b.spaceKey) ||
     a.principalHash.localeCompare(b.principalHash));
+  const hashList = keys => keys.map(k =>
+    candidateByKey.get(k).principalHash).sort();
   const report = { mode, planHash: plan.planHash,
     candidateHolders: plan.candidateAppHolders.map(h => ({
       principalType: h.principalType, principalHash: h.principalHash,
       roleId: h.roleId, operationsPerSpace: h.operationsPerSpace })),
+    missingCandidateHashes: hashList(grantable),
+    existingCandidateHashes: hashList(existingCandidates),
     alreadyPresent: alreadyPresent.length,
     missingBefore: missing.length, attempts: [], applied: 0,
     deadEnd: null, note: 'Principal ids never reported; hashes only. ' +
-      'No hash normalization, no substitute holder.' };
+      'No hash normalization, no substitute holder. Only candidates ' +
+      'missing in every target space are granted.' };
   if (!missing.length) {
     report.deadEnd = 'no missing candidate assignments in this tenant; ' +
       'nothing to apply (already remediated or wrong tenant)';
@@ -331,14 +400,15 @@ export async function applyRolePlan({ get, post, plan, targetCloudId,
     attempt.permissionCountAfter = permissionsAfter.length;
     attempt.operationsAfter = opsAfter.length;
     attempt.expectedOperations = entry.expectedOperations.length;
+    attempt.expectedPermissionRise = entry.expectedRawRise;
     if (!landed || permissionsAfter.length !==
-          countBefore + entry.expectedOperations.length ||
+          countBefore + entry.expectedRawRise ||
         JSON.stringify(opsAfter) !==
-          JSON.stringify([...entry.expectedOperations].sort())) {
+          JSON.stringify(entry.expectedOperations)) {
       attempt.error = `re-read mismatch: landed=${landed} ` +
         `count ${countBefore}->${permissionsAfter.length} ` +
-        `(expected +${entry.expectedOperations.length}) ` +
-        `ops ${opsAfter.length}/${entry.expectedOperations.length}`;
+        `(expected +${entry.expectedRawRise} raw rows) ` +
+        `unique ops ${opsAfter.length}/${entry.expectedOperations.length}`;
       report.deadEnd = 'assignment did not land exactly as source; ' +
         'stopping, no further assignments attempted';
       return report;

@@ -15,14 +15,15 @@ const HUMAN = { principalType: 'USER', principalId: 'human-1', roleId: 'admin' }
 // In-memory tenant: spaces with assignments; permissions derived from
 // assignments (26 ops per admin holder, 3 for the human).
 function tenant({ holders = HOLDERS, human = true, postStatus = 200,
-    postLands = true } = {}) {
+    postLands = true, duplicateOp = false } = {}) {
   const state = new Map(SPACES.map((key, i) => [key, {
     id: String(100 + i), key,
     assignments: [...holders, ...(human ? [HUMAN] : [])]
       .map(h => ({ ...h })),
   }]));
   const permsOf = space => space.assignments.flatMap(a =>
-    (a.principalId === HUMAN.principalId ? OPS.slice(0, 3) : OPS)
+    (a.principalId === HUMAN.principalId ? OPS.slice(0, 3)
+      : duplicateOp ? [...OPS, OPS[0]] : OPS)
       // Real v2 shape: permissions principal.type is lowercase
       // ("user"/"group") while role-assignments principalType is
       // uppercase ("USER"/"GROUP") — the live 6.0.0 dead-end.
@@ -77,7 +78,7 @@ test('export refuses wrong candidate count', async () => {
     cloudId: 'source-cloud' });
   assert.equal(plan.candidateAppHolders.length, 1);
   assert.throws(() => validateRolePlan(plan, 'target-cloud'),
-    /candidate app holders 1 != expected 2/);
+    /candidate app holders 1 < expected missing 2/);
 });
 
 test('test-one applies one holder one space and verifies +26', async () => {
@@ -194,4 +195,79 @@ test('group holder joins across GROUP/group casing', async () => {
     get: tenant({ holders: groupHolders }).get, cloudId: 'source-cloud' });
   assert.equal(plan.candidateAppHolders.length, 2);
   assert.deepEqual(plan.diagnostics.permissionPrincipalTypes, ['group', 'user']);
+});
+
+const FOUR = [
+  ...HOLDERS,
+  { principalType: 'USER', principalId: 'app-existing-a', roleId: 'admin' },
+  { principalType: 'USER', principalId: 'app-existing-b', roleId: 'admin' },
+];
+
+test('live shape: 4 pattern candidates, target diff selects exactly the 2 missing', async () => {
+  const plan = await exportRolePlan({
+    get: tenant({ holders: FOUR }).get, cloudId: 'source-cloud' });
+  assert.equal(plan.candidateAppHolders.length, 4);
+  // Target already has two of the four holders in every space.
+  const target = tenant({ holders: FOUR.slice(2) });
+  const report = await applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'test-one' });
+  assert.equal(report.testPassed, true);
+  assert.equal(report.missingBefore, 10);
+  assert.deepEqual(report.missingCandidateHashes,
+    HOLDERS.map(h => hashRef(h.principalId)).sort());
+  assert.deepEqual(report.existingCandidateHashes,
+    FOUR.slice(2).map(h => hashRef(h.principalId)).sort());
+  assert.ok(HOLDERS.some(h =>
+    h.principalId === target.posts[0].body[0].principal.principalId),
+    'only a missing holder is granted, never an existing one');
+  // Apply-all behind the test gate grants only the remaining missing
+  // assignments (9 after the test landing), existing holders untouched.
+  const all = await applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'all',
+    testGate: async hash => hash === plan.planHash });
+  assert.equal(all.applied, 9);
+  assert.equal(all.remainingMissing, 0);
+  assert.ok(target.posts.every(post => HOLDERS.some(h =>
+    h.principalId === post.body[0].principal.principalId)));
+});
+
+test('missing count other than exactly 2 is refused, no grant attempted', async () => {
+  const plan = await exportRolePlan({
+    get: tenant({ holders: FOUR }).get, cloudId: 'source-cloud' });
+  for (const existing of [FOUR.slice(3), FOUR.slice(1)]) {
+    const target = tenant({ holders: existing });
+    await assert.rejects(applyRolePlan({ get: target.get,
+      post: target.post, plan, targetCloudId: 'target-cloud',
+      mode: 'test-one' }), /missing candidate holders \d != expected 2/);
+    assert.equal(target.posts.length, 0);
+  }
+  // Partially-present candidate in test-one mode also refuses.
+  const partial = tenant({ holders: FOUR.slice(2) });
+  partial.state.get('FIN').assignments.push({ ...HOLDERS[0] });
+  await assert.rejects(applyRolePlan({ get: partial.get,
+    post: partial.post, plan, targetCloudId: 'target-cloud',
+    mode: 'test-one' }), /missing candidate holders/);
+  assert.equal(partial.posts.length, 0);
+});
+
+test('duplicate operation rows dedupe to the unique 26 set, raw rise verified', async () => {
+  const plan = await exportRolePlan({
+    get: tenant({ holders: FOUR, duplicateOp: true }).get,
+    cloudId: 'source-cloud' });
+  assert.equal(plan.candidateAppHolders.length, 4);
+  assert.ok(plan.candidateAppHolders.every(h =>
+    Object.values(h.operationsPerSpace).every(n => n === 26)));
+  const holderAssignment = plan.spaces[0].assignments
+    .find(a => a.principalId === HOLDERS[0].principalId);
+  assert.equal(holderAssignment.operations.length, 26);
+  assert.equal(holderAssignment.operationsRawCount, 27);
+  const target = tenant({ holders: FOUR.slice(2), duplicateOp: true });
+  const report = await applyRolePlan({ get: target.get, post: target.post,
+    plan, targetCloudId: 'target-cloud', mode: 'test-one' });
+  assert.equal(report.testPassed, true);
+  assert.equal(report.attempts[0].expectedOperations, 26);
+  assert.equal(report.attempts[0].operationsAfter, 26);
+  assert.equal(report.attempts[0].expectedPermissionRise, 27);
+  assert.equal(report.attempts[0].permissionCountAfter -
+    report.attempts[0].permissionCountBefore, 27);
 });

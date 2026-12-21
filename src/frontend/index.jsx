@@ -340,7 +340,10 @@ const App = () => {
             role-assignment plan in the SOURCE installation, carry the JSON
             here to the TARGET, test ONE holder in ONE space, and apply all
             only after the re-read proves the exact principal + role landed
-            with +26 operations. Apply runs as you: you must hold permission
+            with the unique 26-operation set. The source plan carries every
+            pattern candidate (live: 4 holders); the target reads its own
+            assignments and grants only candidates missing in every target
+            space — that missing set must be exactly 2, or apply refuses. Apply runs as you: you must hold permission
             to manage roles in the space. Fail-closed: first failure stops,
             no substitute holder, no hash normalization. Plan JSON contains
             principal ids — operator only, do not publish it.</Text>
@@ -373,7 +376,11 @@ const App = () => {
           {roleReport?.report && (
             <Stack space="space.050">
               <Text>Remediation {roleReport.report.mode}: applied {roleReport.report.applied},
-                {' '}missing before {roleReport.report.missingBefore}, already present
+                {' '}missing before {roleReport.report.missingBefore} (missing
+                holders {(roleReport.report.missingCandidateHashes || []).length},
+                already-existing holders
+                {' '}{(roleReport.report.existingCandidateHashes || []).length}),
+                already present
                 {' '}{roleReport.report.alreadyPresent}
                 {roleReport.report.remainingMissing != null
                   ? `, remaining missing ${roleReport.report.remainingMissing}` : ''}.

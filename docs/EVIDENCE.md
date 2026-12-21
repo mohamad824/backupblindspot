@@ -1268,3 +1268,36 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   holders join. Permission-remediation tests 11/11, full suite
   278/278. Above 85 remains PROJECTED — NOT PROVEN until the
   browser test-one/apply-all + capture + app diff prints it.
+
+## Permission remediation candidate diff fix (21 Dec 2026)
+
+- Live export on app 6.1.0 (join fix working: joinedOperations 540)
+  dead-ended at the gate before any grant: **4 candidate app
+  holders**, 5 spaces, each candidate 27 operation rows per space
+  (26 unique; `delete:comment` listed twice), same role in every
+  space. Only 2 of the 4 holders are missing in the restored
+  target; the other 2 already exist there. The exactly-2 candidate
+  gate therefore refused, correctly, rather than guessing. No
+  assignment attempted; score stays 78.5/100 PARTIALLY PROVEN.
+- Fix is a source-target diff, not a looser gate: the source plan
+  carries every pattern candidate; in the target the app reads
+  existing role assignments per space and selects candidates
+  missing in EVERY target space. That missing set must be exactly
+  2 or apply refuses with the counts (pattern / already existing /
+  partial). Already-existing candidates are never re-granted;
+  a partially-present candidate refuses test-one (the single
+  recorded test-one landing is the only partial allowed, behind
+  the test gate in apply-all). Principal ids stay byte-exact;
+  reports carry hashes only, now including missing/existing
+  candidate hash lists.
+- Operation sets are deduplicated for verification: unique set
+  must equal the source unique set (26), and the raw permission
+  count rise is verified separately (27 live rows).
+- Regression tests: live shape 4 candidates / 2 existing /
+  2 missing selects exactly the missing pair and apply-all grants
+  only their remaining assignments; missing count != 2 and
+  partial presence refused with zero POSTs; duplicate operation
+  rows dedupe to 26 unique with raw rise 27 verified.
+  Permission-remediation tests 14/14, full suite 281/281.
+  Above 85 remains PROJECTED — NOT PROVEN until the browser
+  test-one/apply-all + capture + app diff prints it.

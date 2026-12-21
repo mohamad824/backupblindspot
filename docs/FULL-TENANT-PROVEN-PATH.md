@@ -371,3 +371,19 @@ Fixed by lowercasing the type in the join key only (ids byte-exact,
 POST type preserved, candidate gate unchanged, empty join now
 refused with diagnosis). Re-run export -> test-one -> apply-all ->
 capture -> diff; above 85 stays PROJECTED until that diff.
+
+## Candidate diff fix (21 Dec 2026, after 6.1.0 live export)
+
+Live 6.1.0 export: 4 pattern candidates (joinedOperations 540),
+27 operation rows/space each (26 unique, `delete:comment` twice).
+Only 2 are missing in the target; 2 already exist there, so the
+exactly-2 candidate gate refused before any grant. The plan now
+carries all pattern candidates and the target selects candidates
+missing in every target space — exactly 2 required, existing
+holders never re-granted, partial presence refused outside the
+recorded test-one landing. Operation verification dedupes to the
+unique 26 set and checks the raw count rise (27) separately.
+Browser rerun: export in source (expect candidateCount 4), carry
+plan to target, test-one (expect missing holders 2, existing
+holders 2, one verified landing), apply-all, then capture + diff.
+Above 85 stays PROJECTED — NOT PROVEN until that diff prints it.
