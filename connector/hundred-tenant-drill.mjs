@@ -4,7 +4,7 @@
 // with realistic blindspots injected by a seeded PRNG, a restore log,
 // before/after counts, an integrity diff via the production Semantic
 // Recovery Diff, and a failed-object list. Separate from the real
-// tenant evidence (87.2/100 PARTIALLY PROVEN, docs/JUDGE-EVIDENCE-PACK.md).
+// tenant evidence (90.3/100 PARTIALLY PROVEN, docs/JUDGE-EVIDENCE-PACK.md).
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { semanticRecoveryDiff, manifestHash, DIFF_COMPONENTS }
@@ -191,7 +191,7 @@ export function runHundredTenantDrill(seed = 20261222) {
     label: HUNDRED_TENANT_LABEL, seed, tenantsTested: 100,
     productionEvidence: false,
     note: 'Synthetic deterministic datasets. Separate from the real ' +
-      'Atlassian tenant evidence (87.2/100 PARTIALLY PROVEN). ' +
+      'Atlassian tenant evidence (90.3/100 PARTIALLY PROVEN). ' +
       'Full recovery success = semantic diff IDENTICAL 100/100.',
     fullRecoverySuccess: full.length,
     fullRecoverySuccessPct: full.length,

@@ -30,26 +30,26 @@ honestly with the exact capture still needed.
 |---|---|---|---|
 | 1 | Screenshot before backup | **PARTIAL** | Current source state captured 22 Dec (PDF page captures in `docs/evidence-screenshots/`): Jira 4 projects (`01-source-jira-4-projects.pdf`), Confluence 5 spaces (`02-source-confluence-5-spaces.pdf`). This is the source tenant's current state, **not** a historical screenshot from the original pre-backup moment — that moment was not captured, so this item stays PARTIAL. |
 | 2 | Backup manifest | **PROVEN** | Semantic manifests captured live in-app: source `d1c71d59…` (2026-12-21T14:22:34Z, 118,799 chars / 40 chunks; data 64, configuration 101, permission 715, workflow 22, user 41, dependency 7), target `89713b4a…` (2026-12-21T14:22:28Z; data 60, configuration 101, permission 715, workflow 22, user 52, dependency 7). Format: `docs/SEMANTIC-MANIFEST-CAPTURE.md`; earlier bundle `docs/EVIDENCE-BUNDLE-20261221.json`. |
-| 3 | Checksum / hash | **PROVEN** | Manifest fingerprints above; certificate `5b6bde21…`; evidence bundle canonical SHA-256 recomputed by `node connector/verify-evidence-bundle.mjs` (ok:true, tamper breaks checksum); proven-scope bundle checksum in `docs/proven-scope-drill/`. |
+| 3 | Checksum / hash | **PROVEN** | Manifest fingerprints above; latest certificate `80663adc…` (earlier 87.2 certificate `5b6bde21…`); evidence bundle canonical SHA-256 recomputed by `node connector/verify-evidence-bundle.mjs` (ok:true, tamper breaks checksum); proven-scope bundle checksum in `docs/proven-scope-drill/`. |
 | 4 | Restore execution log | **PROVEN** | Recorded in `docs/EVIDENCE.md` + `docs/EMPTY-TENANT-DRILL.md`: Data transfer plans `RESTORE-20261221-JIRA` Complete 07:21 WIB (4/4 projects, 25/25 work items, 96.8 KB attachments) and `RESTORE-20261221-CONFLUENCE` Complete 07:26 WIB (5/5 spaces, 23/23 pages, 128 KB). Vendor history screen captured 22 Dec: `docs/evidence-screenshots/07-data-transfer-2-plans-complete.pdf` shows both plans Complete (expires in 13 days at capture). No raw Atlassian plan-export file exists; the vendor history capture plus operator record is the log evidence. |
-| 5 | Screenshot after restore | **PROVEN** | Current target state captured 22 Dec (`docs/evidence-screenshots/`): Jira same 4 projects (`03-target-jira-4-projects.pdf`), Confluence same 5 spaces (`04-target-confluence-5-spaces.pdf`), BackupBlindspot target screen showing 87.2 PARTIALLY PROVEN (`05-target-backupblindspot-87-2-partially-proven.pdf`), semantic diff section (`06-semantic-diff-section.pdf`). |
+| 5 | Screenshot after restore | **PROVEN** | Current target state captured 22 Dec (`docs/evidence-screenshots/`): Jira same 4 projects (`03-target-jira-4-projects.pdf`), Confluence same 5 spaces (`04-target-confluence-5-spaces.pdf`), BackupBlindspot target screen showing the then-current 87.2 PARTIALLY PROVEN rung (current score 90.3; screenshot predates it) (`05-target-backupblindspot-87-2-partially-proven.pdf`), semantic diff section (`06-semantic-diff-section.pdf`). |
 | 6 | Object counts before/after | **PROVEN** | Restore counts: Jira 4/4 projects, 25/25 issues; Confluence 5/5 spaces, 23/23 pages. Final capture counts source→target: data 64→60, configuration 101→101, permission 715→715, workflow 22→22, user 41→52, dependency 7→7. |
-| 7 | Integrity check result | **PROVEN** | Semantic Recovery Diff printed by the app: latest **90.3/100 PARTIALLY PROVEN** (22 Dec, certificate `80663adc…`), complete, zero UNVERIFIED. Configuration IDENTICAL, workflow IDENTICAL, dependency IDENTICAL, permission 0.99 near-identical (not labelled IDENTICAL), data 0.7813, user 0.7054. Earlier rungs 87.2 (certificate `5b6bde21…`) and 89 also printed live. Verifiers: `npm run verify:evidence` (4 verifiers, tamper rejected). |
+| 7 | Integrity check result | **PROVEN** | Semantic Recovery Diff printed by the app: latest **90.3/100 PARTIALLY PROVEN** (22 Dec, certificate `80663adc…`), complete, zero UNVERIFIED. Configuration IDENTICAL, workflow IDENTICAL, dependency IDENTICAL, permission 0.99 near-identical (not labelled IDENTICAL), data 0.7813, user 0.7054. Earlier rungs 87.2 (latest certificate `80663adc…` (earlier 87.2 certificate `5b6bde21…`)) and 89 also printed live. Verifiers: `npm run verify:evidence` (4 verifiers, tamper rejected). |
 | 8 | Objects that failed to recover | **PARTIAL** | Aggregate list from the diff (below). Item-level names for every missing/extra object were not all exported from the UI; categories and counts are exact, individual identities are hashed in manifests. |
 
-### Failed / changed objects (item 8 detail, from the 87.2 diff)
+### Failed / changed objects (item 8 detail, from the current 90.3 diff)
 
-- **Data** (37 identical, 22 changed, 5 missing, 1 extra): 22
+- **Data** (37 identical, 26 changed, 1 missing, 1 extra): 22
   Confluence pages restored under new page IDs (identityMap pairs,
-  half credit — content present, identity changed); 5 missing and
-  1 extra data items remain unnamed at item level in exported
+  half credit — content present, identity changed); recreated issues also CHANGED; 1 missing and
+  1 extra data item remain unnamed at item level in exported
   evidence.
-- **Permission** (710 identical, 3 changed, 2 missing, 2 extra):
+- **Permission** (710 identical, 4 changed, 1 missing, 1 extra):
   after operator remediation landed all 260 app-holder grants
   (10 assignments, HTTP 200), a small residue differs.
-- **User** (24 identical, 3 changed, 14 missing, 25 extra): app/
-  system accounts and target provisioning differ; this is the
-  largest remaining gap.
+- **User** (38 identical, 3 changed, 2 missing, 15 extra): app/
+  system accounts and target provisioning differ; this remains a
+  named gap.
 - **Configuration, workflow, dependency**: nothing missing —
   IDENTICAL.
 
@@ -85,7 +85,7 @@ diff screen **PROVEN**; data transfer history **PROVEN**.
 ## Honest bounds
 
 Full-tenant verdict is **PARTIALLY PROVEN, not RECOVERABLE**;
-ceiling ~94.8/100 (page-ID remap, issue `created` reset). The
+honest ceiling **93.7/100** (page-ID remap, issue `created` reset). The
 narrow PRV1/PRV drill is separately **RECOVERABLE — PROVEN BY
 DRILL** (100/100, 23/23 rules, RTO 19 ms / RPO 5 ms on a small
 operator dataset). One tenant pair, operator-run, non-production;

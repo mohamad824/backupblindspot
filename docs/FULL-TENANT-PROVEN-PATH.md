@@ -1,6 +1,6 @@
-# Full-tenant proven path — root causes, lawful fixes, hard limits (21 Dec 2026)
+# Full-tenant proven path — root causes, lawful fixes, hard limits
 
-Status at writing, all labelled, none merged:
+**Current status (22 Dec 2026): 90.3/100 RECOVERY PARTIALLY PROVEN, ceiling 93.7, production v6.6.0, tests 288/288; data 0.7813, configuration IDENTICAL, permission 0.99, workflow IDENTICAL, user 0.7054, dependency IDENTICAL.** Historical status at first writing (21 Dec), all labelled, none merged:
 
 - Raw restore score: **51.1/100 upper bound, RECOVERY NOT PROVEN** (unchanged).
 - First live remediation diff (Forge app 5.3.0): **69.5/100, RECOVERY NOT PROVEN**.
@@ -72,7 +72,7 @@ Counts below are the verified 70.2 diff (identical/changed/missing/extra).
   - Hard limit: with 22 remapped pages the data component can never be
     IDENTICAL after a cross-tenant restore under the current capture
     scope. Even if everything else matches, data credit caps at
-    (42 + 0.5·22)/64 = 0.8281 and the total score caps at **94.8/100**.
+    (42 + 0.5·22)/64 = 0.8281 and the total score was then estimated to cap at **94.8/100** (corrected later to **93.7**).
     Gate 1 (100/100 IDENTICAL) is therefore **not reachable
     cross-tenant** unless Atlassian ships an identity-preserving restore
     or the restore target is the same tenant with ids preserved. This is
@@ -419,7 +419,7 @@ IDENTICAL), workflow IDENTICAL 22/22, user 0.4904, dependency
 IDENTICAL 7/7.
 
 Above 85 is now verified by the app diff, no longer projected.
-Remaining gap to the ~94.8 honest ceiling is user alignment
+Remaining gap to the then-estimated ~94.8 ceiling (corrected to 93.7) is user alignment
 (0.4904) and data changed/missing/extra (0.75); 100/100 IDENTICAL
 cross-tenant stays impossible today (page-ID remap, issue
 `created`). Full-tenant verdict remains PARTIALLY PROVEN, not

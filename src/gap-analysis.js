@@ -1,4 +1,4 @@
-// Gap analysis for the remaining full-tenant score gap (87.2 -> ceiling).
+// Gap analysis for the remaining full-tenant score gap (historical 87.2 base; current 90.3 -> ceiling 93.7).
 // Pure module: takes a semantic diff (components with counts) and derives
 // (a) the exact residual item ids per component, classified by kind, and
 // (b) labelled score projections for each lawful operator rung. It never

@@ -4,7 +4,7 @@
  "seed": 20261222,
  "tenantsTested": 100,
  "productionEvidence": false,
- "note": "Synthetic deterministic datasets. Separate from the real Atlassian tenant evidence (87.2/100 PARTIALLY PROVEN). Full recovery success = semantic diff IDENTICAL 100/100.",
+ "note": "Synthetic deterministic datasets. Separate from the real Atlassian tenant evidence (90.3/100 PARTIALLY PROVEN). Full recovery success = semantic diff IDENTICAL 100/100.",
  "fullRecoverySuccess": 88,
  "fullRecoverySuccessPct": 88,
  "recoveryFailure": 12,
@@ -45350,5 +45350,5 @@
    "failedAfterRemediation": []
   }
  ],
- "checksum": "12ec3cb33ecf18a2b5cd984acaeacede64070c14c3332a658a23bfaa0313f458"
+ "checksum": "0d6c74d2aa20583b0d77d213f0491e2d69bb51bb27cbe3ad62834d7220613e3a"
 }

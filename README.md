@@ -9,7 +9,7 @@ Demo video (public, 4:20): https://youtu.be/WkrM4BC6R7s
 Not a backup app. Not a restore tool. Not a monitoring dashboard.
 **Backup success is not recovery proof.**
 
-## Latest evidence (21 Dec 2026)
+## Latest evidence (22 Dec 2026)
 
 One-screen summary for judges; full record in docs/EVIDENCE.md, judge checklist audit + synthetic 100-tenant drill (88/100 full success after remediation, mean 99.3) in docs/JUDGE-EVIDENCE-PACK.md, screenshot evidence (source/target/diff/data-transfer PDFs with SHA-256) in docs/evidence-screenshots/,
 check map in docs/TESTING.md.
@@ -26,13 +26,11 @@ check map in docs/TESTING.md.
   user 41, dependency 7; workflow UNVERIFIED (Authentication
   Required), complete=false. A capture is not a restore and does
   not by itself prove recovery.
-- **Scores, labelled:** live semantic diff upper bound **51.1/100**;
+- **Current score:** live full-tenant diff **90.3/100 RECOVERY PARTIALLY PROVEN**, ceiling **93.7**, production **v6.6.0**, tests **288/288**; data 0.7813, configuration IDENTICAL, permission 0.99, workflow IDENTICAL, user 0.7054, dependency IDENTICAL. Historical ladder: raw restore upper bound **51.1/100**;
   recorded-real v2 fixture **66.4/100**; realistic-tenant replica
   **72.1 → 91.0** after operator remediation — replica, NOT live
-  evidence. Verdict in every case: **RECOVERY NOT PROVEN**.
-- **Operator remediation toward 70+ (21 Dec 2026 evening, in
-  progress):** the raw restore score 51.1/100 is unchanged and stays
-  the headline; remediation is a second, labelled number. Done so
+  evidence. Those historical/replica verdicts were **RECOVERY NOT PROVEN**; current full tenant is **90.3/100 PARTIALLY PROVEN**.
+- **Operator remediation ladder (21–22 Dec 2026, completed to 90.3):** the raw restore score 51.1/100 remains the historical starting rung; remediation scores are separate labelled numbers, current **90.3/100 PARTIALLY PROVEN**. Done so
   far: workflow capture no longer calls the admin-only
   `/workflow/search` (Authentication Required live) — it captures
   project workflow status structure per issue type via
@@ -146,7 +144,7 @@ check map in docs/TESTING.md.
   dependency **IDENTICAL 7/7**. Exact bounds: this is the
   full-tenant **PARTIALLY PROVEN** tier (>85, complete, zero
   UNVERIFIED, changed/missing named), explicitly **not
-  RECOVERABLE**; the honest full-tenant ceiling remains ~94.8/100
+  RECOVERABLE**; the then-estimated ceiling was ~94.8/100 (later corrected to **93.7**)
   (page-ID remap + issue `created` make 100/100 IDENTICAL
   cross-tenant impossible today). The narrow PRV1/PRV scope drill
   stays separately **RECOVERABLE — PROVEN BY DRILL** 100/100.
@@ -154,7 +152,7 @@ check map in docs/TESTING.md.
   browser operator remediation recreated KAN-9..KAN-12 and 11 missing
   groups on target; fresh diff **89/100 PARTIALLY PROVEN**, data
   0.7813, user 0.5794, permission 0.99, configuration/workflow/
-  dependency IDENTICAL. Honest ceiling **93.6**; dead-ends named:
+  dependency IDENTICAL. Then-current ceiling estimate **93.6** (later **93.7**); dead-ends named:
   permission-scheme projectRole ID mismatch, page-ID collision,
   2 system apps missing, test-account invite risks a paid seat (not
   sent). Forge CLI confirms FreshMandate + LastDayProof production
@@ -196,7 +194,7 @@ check map in docs/TESTING.md.
   `npm run verify:proven`). Label, everywhere: operator drill
   dataset, isolated empty target, not live tenant data, not
   Atlassian/vendor restore; `productionEvidence=false`, not a
-  demo-scenario. The full live tenant stays **70.4/100, RECOVERY
+  demo-scenario. At drill time the full live tenant was **70.4/100, RECOVERY
   NOT PROVEN** (69.5/100 recorded in the drill bundle at drill
   time) — widening the inventory beyond PRV1/PRV breaks the
   fingerprint/reconciliation and the verdict falls (tested).
@@ -209,10 +207,10 @@ check map in docs/TESTING.md.
   (`connector/verify-proven-scope-drill.mjs` / `.py`). Tampering
   with any bundle fails verification; the suite asserts that.
 - **Version naming (read this first):** two different numbers, do not
-  merge them. The **Forge production app version 6.0.0** (major
+  merge them. The **Forge production app version 6.6.0** (major
   version 6, Up-to-date on freshmandate.atlassian.net and
   freshmandate-restore-20261221.atlassian.net per `forge install
-  list`, 21 Dec 2026) is Atlassian's app-version numbering, bumped by
+  list`, 22 Dec 2026) is Atlassian's app-version numbering, bumped by
   the 21 Dec space-permission scope change (read/write
   space.permission for the operator role-assignment remediation;
   source + target installations upgraded major 6 Up-to-date). The **package/source version 3.16.0**
@@ -308,9 +306,9 @@ docs/EVIDENCE.md (MCP sync entry).
   dependency captured, workflow structure manually verified identical);
   scheduled Drift Monitor execution observed; live alert-test issue
   KAN-11 created.
-- **Result, stated firmly:** live Recovery Completeness Score is an
-  **upper bound of 51.1/100** and the verdict remains
-  **RECOVERY NOT PROVEN** — page IDs remapped, 8 "(migrated)" fields,
+- **Historical raw-restore result:** Recovery Completeness Score was an
+  **upper bound of 51.1/100**, verdict **RECOVERY NOT PROVEN** then;
+  current live diff is **90.3/100 RECOVERY PARTIALLY PROVEN** (ceiling 93.7, production v6.6.0, tests 288/288) — page IDs remapped, 8 "(migrated)" fields,
   260 permission items missing, target apps missing (dependency 7→4),
   workflow API capture UNVERIFIED. Recorded-real fixture: **25/100**; recorded-real v2 fixture
   (documented 21 Dec aggregate evidence, user UNVERIFIED): **66.4/100**,
@@ -339,7 +337,7 @@ docs/EVIDENCE.md (MCP sync entry).
   counts: **raw 72.1/100, zero UNVERIFIED components, RECOVERY NOT PROVEN**;
   after operator remediation (recreate grants, reinstall apps, restore
   dropped records) **91.0/100** — page remaps and the vendor key/Created
-  change stay CHANGED, never laundered to 100. Labelled replica, NOT live evidence: live upper bound remains 51.1/100, recorded-real v2 66.4/100.
+  change stay CHANGED, never laundered to 100. Labelled replica, NOT live evidence: historical raw-restore upper bound was 51.1/100; current live diff is 90.3/100 PARTIALLY PROVEN, recorded-real v2 66.4/100.
 - **NOT PROVEN, never claimed:** RECOVERABLE, complete semantic
   recovery, live drift alert delivery, other-organization validation,
   sustained use.
