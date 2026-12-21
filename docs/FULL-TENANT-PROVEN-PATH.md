@@ -518,3 +518,43 @@ tenants. So the target app set is not missing these two apps; the
 remaining user gap is app-user/provisioning identity, not installation
 absence. Next diff expectation: unchanged ~89 unless user alignment
 moves; any claim waits for fresh capture + printed diff.
+
+## Above 90 rung: user alignment from 89 (22 Dec 2026)
+
+Gap projection from the verified 89 counts: user-remove-extra
+**+3.1 -> 92.1**, user-aligned **+3.8 -> 92.8** (PROJECTED — NOT
+PROVEN until fresh capture + printed diff). Target: above 90.
+
+Done via Forge CLI (22 Dec 2026): FreshMandate production and
+LastDayProof production installed on source
+freshmandate.atlassian.net (Jira + Confluence, Up-to-date), matching
+the production installations already Up-to-date on target. Development
+installations on source are **kept** — they carry live evidence and
+must not be removed; their app users remain a named extra gap.
+BackupBlindspot production major 6 Up-to-date on both tenants.
+
+Exact browser/admin steps for the remaining rung (re-capture + diff
+after each; claim only the printed score; no hash normalization, no
+paid seat, never delete a required app):
+
+1. **Export user registry** in BackupBlindspot on source and target;
+   match diff user missing/extra/changed hashes to display name /
+   account type / active flag. Classify: production app user,
+   development app user, system app, human, group.
+2. **Extra groups:** for target-only default/restore/loom groups,
+   check membership and product access first. Delete only a group
+   that is empty, grants no product access, and is not a system
+   default group (`<product>-users-<site>`, admins, site-admins).
+   If it grants access or has members, keep it and record it as a
+   named gap.
+3. **Changed users:** reactivate a changed user only if it is the
+   same Atlassian account on both tenants and activation needs no
+   paid seat; otherwise record hash + reason.
+4. **Missing users:** provision only existing Atlassian accounts;
+   do not invite test accounts if the invite consumes a paid seat.
+5. **Extra users:** deactivate target-only provisioned humans that
+   should not exist; never deactivate app/system users of installed
+   apps.
+6. Fresh capture source + target, transfer chunks exact, diff.
+   Above 90 is claimed only if the printed diff exceeds 90 with
+   verdict PARTIALLY PROVEN (complete, zero UNVERIFIED).
