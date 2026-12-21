@@ -1370,3 +1370,11 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   **RECOVERABLE — PROVEN BY DRILL** (100/100, 23/23 rules); the
   two verdicts are never merged. Ladder verified live:
   51.1 raw restore -> 70.4 -> 75.3 -> 78.5 -> **87.2**.
+
+## Judge evidence pack audit (22 Dec 2026)
+
+- `docs/JUDGE-EVIDENCE-PACK.md` maps the external 8-item per-tenant
+  checklist and 6-test matrix to real artefacts: manifest, hash,
+  counts, and integrity PROVEN; restore log and failed-object list
+  PARTIAL (operator-recorded / aggregate); before/after screenshots
+  MISSING with an exact capture list. No 100-tenant claim.
