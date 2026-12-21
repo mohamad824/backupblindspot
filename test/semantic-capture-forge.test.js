@@ -32,7 +32,7 @@ function mockTransport({ failPaths = [], pageId = '99' } = {}) {
     ['/wiki/api/v2/pages', () => ({ results: [
       { id: pageId, title: 'Home Secret', spaceId: '1', status: 'current',
         version: { number: 3 } }], _links: {} })],
-    ['/rest/api/3/search', () => ({ total: 1, issues: [
+    ['/rest/api/3/search/jql', () => ({ total: 1, issues: [
       { key: 'KAN-1', fields: { summary: 'Secret summary',
         status: { name: 'Done' }, priority: { name: 'Low' },
         resolution: { name: 'Done' }, project: { key: 'KAN' },

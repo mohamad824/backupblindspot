@@ -38,7 +38,7 @@ export function createMonitorRecords(deps) {
       const newEvents = [];
       for (const ek of eventKeys) {
         const seen = await kvs.get(ek.key).catch(() => null);
-        if (!seen) newEvents.push(ek);
+        if (!seen || seen.pending) newEvents.push(ek);
       }
       let alert = { status: drift.alert ? 'alert-due' : 'none',
         severity: drift.severity || null,
@@ -67,8 +67,7 @@ export function createMonitorRecords(deps) {
       } else if (drift.alert) {
         // No alert project configured: record pending alerts deduplicated
         // per event kind so the next UI/Rovo run surfaces each exactly once.
-        for (const ek of newEvents)
-          await kvs.set(ek.key, { issueKey: null, pending: true, kind: ek.kind, at: nowIso() });
+        // Do NOT mark dedupe seen: pending must alert once a project is set.
         alert = { ...alert, status: 'pending-no-alert-project' };
       }
       out.push({ recordId: id, coverage: r.coverage, recovery: r.recovery,

@@ -170,15 +170,21 @@ function finishItems(component, items, itemCap) {
   if (items.length > itemCap)
     throw new CaptureError(`${component}: ${items.length} items exceeds ` +
       `capture item cap ${itemCap}; refusing truncated registry`);
-  const seen = new Set();
+  const byId = new Map();
   for (const item of items) {
     if (!item?.id || typeof item.id !== 'string')
       throw new CaptureError(`${component}: item without a semantic id`);
-    if (seen.has(item.id))
-      throw new CaptureError(`${component}: duplicate semantic id ${item.id}`);
-    seen.add(item.id);
+    const prev = byId.get(item.id);
+    if (prev) {
+      // Identical duplicates (pagination overlap, duplicate field/status
+      // rows) merge; conflicting duplicates fail closed.
+      if (JSON.stringify(prev.fields) !== JSON.stringify(item.fields))
+        throw new CaptureError(`${component}: duplicate semantic id ${item.id}`);
+      continue;
+    }
+    byId.set(item.id, item);
   }
-  return items.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return [...byId.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
 const requireField = (component, row, field) => {
@@ -240,26 +246,72 @@ export async function captureManifestWithTransport({
   const projects = () => once('projects', () => api.pagedTotal('projects',
     startAt => `/rest/api/3/project/search?startAt=${startAt}&maxResults=${pageSize}`,
     j => j.values));
-  const spaces = () => once('spaces', () => api.pagedCursor('spaces',
-    cursor => cursor
-      ? `/wiki/api/v2/spaces?limit=${pageSize}&cursor=${encodeURIComponent(cursor)}`
-      : `/wiki/api/v2/spaces?limit=${pageSize}`,
-    j => j.results));
+  const spaces = () => once('spaces', async () => {
+    try {
+      return await api.pagedCursor('spaces',
+        cursor => cursor
+          ? `/wiki/api/v2/spaces?limit=${pageSize}&cursor=${encodeURIComponent(cursor)}`
+          : `/wiki/api/v2/spaces?limit=${pageSize}`,
+        j => j.results);
+    } catch (e) {
+      if (!/HTTP 401|HTTP 403/.test(e.message)) throw e;
+      // Confluence v2 401/403 asApp on some sites: v1 fallback, mapped.
+      const rows = []; let start = 0;
+      for (let page = 0; page < pageCap; page++) {
+        const j = await api.get(`/wiki/rest/api/space?start=${start}&limit=${pageSize}`);
+        if (!Array.isArray(j?.results)) throw new CaptureError('incomplete capture: spaces v1 shape unexpected');
+        rows.push(...j.results.map(r => ({ id: r.id, key: r.key, name: r.name, type: r.type, status: r.status })));
+        if (j.results.length < pageSize) break;
+        start += j.results.length;
+      }
+      return rows;
+    }
+  });
 
   const captureData = async () => {
     const [projectRows, spaceRows] = await Promise.all([projects(), spaces()]);
     const spaceKeyById = new Map(spaceRows.map(s =>
       [String(requireField('data', s, 'id')), requireField('data', s, 'key')]));
-    const issueRows = await api.pagedTotal('issues',
-      startAt => '/rest/api/3/search?jql=&startAt=' + startAt +
-        `&maxResults=${pageSize}&fields=summary,status,priority,resolution,` +
-        'project,created,assignee,reporter,attachment',
-      j => j.issues);
-    const pageRows = await api.pagedCursor('pages',
-      cursor => cursor
-        ? `/wiki/api/v2/pages?limit=${pageSize}&cursor=${encodeURIComponent(cursor)}`
-        : `/wiki/api/v2/pages?limit=${pageSize}`,
-      j => j.results);
+    // /rest/api/3/search removed (410): bounded per-project search/jql
+    // with nextPageToken pagination, explicit fields.
+    const issueRows = [];
+    for (const proj of projectRows) {
+      const pk = requireField('data', proj, 'key');
+      let token = null;
+      for (let page = 0; page < pageCap; page++) {
+        const jql = encodeURIComponent(`project = "${pk}" ORDER BY created ASC`);
+        const j = await api.get('/rest/api/3/search/jql?jql=' + jql +
+          `&maxResults=${Math.min(pageSize,100)}&fields=summary,status,priority,resolution,project,created,assignee,reporter,attachment` +
+          (token ? `&nextPageToken=${encodeURIComponent(token)}` : ''));
+        if (!Array.isArray(j?.issues)) throw new CaptureError('incomplete capture: issues shape unexpected');
+        issueRows.push(...j.issues);
+        if (j.isLast || !j.nextPageToken) break;
+        if (j.nextPageToken === token) throw new CaptureError('incomplete capture: issues token repeated');
+        token = j.nextPageToken;
+        if (page === pageCap - 1) throw new CaptureError('incomplete capture: issues pagination cap reached');
+      }
+    }
+    let pageRows;
+    try {
+      pageRows = await api.pagedCursor('pages',
+        cursor => cursor
+          ? `/wiki/api/v2/pages?limit=${pageSize}&cursor=${encodeURIComponent(cursor)}`
+          : `/wiki/api/v2/pages?limit=${pageSize}`,
+        j => j.results);
+    } catch (e) {
+      if (!/HTTP 401|HTTP 403/.test(e.message)) throw e;
+      pageRows = []; let start = 0;
+      const spaceIdByKey = new Map(spaceRows.map(s2 => [s2.key, s2.id]));
+      for (let page = 0; page < pageCap; page++) {
+        const j = await api.get(`/wiki/rest/api/content?type=page&start=${start}&limit=${pageSize}&expand=version,space`);
+        if (!Array.isArray(j?.results)) throw new CaptureError('incomplete capture: pages v1 shape unexpected');
+        pageRows.push(...j.results.map(r => ({ id: r.id, title: r.title,
+          spaceId: spaceIdByKey.get(r.space?.key), status: r.status,
+          version: { number: r.version?.number } })));
+        if (j.results.length < pageSize) break;
+        start += j.results.length;
+      }
+    }
     const items = [
       ...projectRows.map(p => ({
         id: `project:${requireField('data', p, 'key')}`,
@@ -334,7 +386,7 @@ export async function captureManifestWithTransport({
       })),
       ...fields.map(f => ({
         id: `field:${requireField('configuration', f, 'name')}` +
-          (f.custom ? ':custom' : ':system'),
+          (f.custom ? ':custom' : ':system') + `:${f.schema?.custom || f.schema?.type || ''}`,
         fields: { kind: 'field', name: f.name, custom: f.custom ?? null,
           schemaType: f.schema?.type ?? null,
           schemaItems: f.schema?.items ?? null,

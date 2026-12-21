@@ -111,15 +111,14 @@ test('failure throw: reported per record, no dedupe keys, run does not abort', a
   assert.equal(h.dedupeKeys().length, 0);
 });
 
-test('no alert project: pending recorded once, rerun deduplicated, zero Jira calls', async () => {
+test('no alert project: pending not deduped, rerun still pending, zero Jira calls', async () => {
   const h = harness({ records: [prod('BB-1', { alertProjectKey: null })] });
   const [m] = await h.run();
   assert.equal(m.alert.status, 'pending-no-alert-project');
   assert.equal(h.calls.asApp.length + h.calls.asUser.length, 0);
-  assert.equal(h.dedupeKeys().length, 2);
-  for (const k of h.dedupeKeys()) assert.equal(h.store.get(k).pending, true);
+  assert.equal(h.dedupeKeys().length, 0);
   const [again] = await h.run();
-  assert.equal(again.alert.status, 'deduplicated');
+  assert.equal(again.alert.status, 'pending-no-alert-project');
 });
 
 test('scheduled scope + isolation: demo/other-tenant skipped, one bad record, rest still alert; no drift = none', async () => {

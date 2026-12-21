@@ -34,7 +34,7 @@ function mockSite(over = {}) {
     if (u.pathname === '/wiki/api/v2/spaces')
       return json({ results: state.spaces.map(key => ({ key })), _links: {} });
     if (u.pathname === '/rest/api/3/users/search') return json(state.users);
-    if (u.pathname === '/rest/api/3/search') return json({ total: state.issues });
+    if (u.pathname === '/rest/api/3/search/jql') return json({ issues: Array.from({length: Math.min(state.issues,1)},(_,i)=>({key:'X-'+i})), isLast:true });
     if (u.pathname === '/wiki/rest/api/search') return json({ totalSize: state.pages });
     return { ok: false, status: 404, json: async () => ({}) };
   };

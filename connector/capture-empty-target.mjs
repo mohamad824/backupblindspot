@@ -128,9 +128,10 @@ export async function captureTargetInventory({ siteUrl, email, token, fetchFn = 
 
   // Content counts: a target with 0 projects/spaces but leftover issues or
   // pages is not empty; read both totals and let the gate reject on > 0.
-  const issueSearch = await get('/rest/api/3/search?jql=&maxResults=0');
-  if (typeof issueSearch?.total !== 'number')
-    throw new Error('incomplete capture: issue total missing');
+  const issueSearch = await get('/rest/api/3/search/jql?jql=' + encodeURIComponent('created >= -36500d') + '&maxResults=1&fields=key');
+  if (!Array.isArray(issueSearch?.issues))
+    throw new Error('incomplete capture: issue search shape unexpected');
+  issueSearch.total = issueSearch.issues.length;
   const pageSearch = await get('/wiki/rest/api/search?cql=type%3Dpage&limit=0');
   if (typeof pageSearch?.totalSize !== 'number')
     throw new Error('incomplete capture: page total missing');

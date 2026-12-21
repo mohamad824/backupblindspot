@@ -67,15 +67,12 @@ export async function fetchCandidateScan({ requestJira, requestConfluence, route
   const scanned = { issues: 0, remoteLinkIssues: 0, propertySets: 0, pages: 0 };
   let issueKeys = [];
   try {
-    const jql = encodeURIComponent('ORDER BY updated DESC');
+    const jql = encodeURIComponent(projects.length ? `project IN (${projects.join(',')}) ORDER BY updated DESC` : 'created >= -3650d ORDER BY updated DESC');
     let json;
     try {
       json = await getJson(requestJira, route,
         `/rest/api/3/search/jql?jql=${jql}&maxResults=50&fields=summary,description`);
-    } catch {
-      json = await getJson(requestJira, route,
-        `/rest/api/3/search?jql=${jql}&maxResults=50&fields=summary,description`);
-    }
+    } catch (e) { throw e; }
     const out = signalsFromJiraSearch(json);
     signals.push(...out.signals); issueKeys = out.keys; scanned.issues = out.keys.length; jiraOk = true;
   } catch (e) { failures.push(`jira search: ${e.message}`); }

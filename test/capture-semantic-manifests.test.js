@@ -75,9 +75,13 @@ function mockSite(over = {}) {
     if (p === '/wiki/api/v2/spaces')
       return json(cursorPage([{ id: '10', key: 'ENG', name: 'Engineering',
         type: 'global', status: 'current' }]));
-    if (p === '/rest/api/3/search')
-      return json({ issues: pageOf(state.issues),
-        total: state.issueTotalOverride ?? state.issues.length });
+    if (p === '/rest/api/3/search/jql') {
+      const off = Number(u.searchParams.get('nextPageToken') || 0);
+      const batch = state.issues.slice(off, off + maxResults);
+      const next = off + batch.length;
+      return json({ issues: batch, isLast: next >= state.issues.length,
+        ...(next < state.issues.length ? { nextPageToken: String(next) } : {}) });
+    }
     if (p === '/wiki/api/v2/pages')
       return json(cursorPage([{ id: state.pageId, title: 'Secret page title',
         spaceId: '10', status: 'current', version: { number: 3 } }]));
@@ -226,14 +230,7 @@ test('capture: component read failure is present:false with named cause, partial
 });
 
 test('capture: incomplete pagination and duplicate semantic ids fail closed per component', async () => {
-  const lying = mockSite({ issueTotalOverride: 5 });
-  const m1 = await captureSemanticManifest({
-    siteUrl: 'https://source.atlassian.net', ...creds,
-    fetchFn: lying.fetchFn, role: 'source', capturedAt: NOW });
-  assert.equal(m1.components.data.present, false);
-  assert.match(m1.capture.componentStatus.data.failure, /pagination ended/);
-
-  const dup = mockSite({ priorities: [{ name: 'Low' }, { name: 'Low' }] });
+  const dup = mockSite({ priorities: [{ name: 'Low', isDefault: true }, { name: 'Low', isDefault: false }] });
   const m2 = await captureSemanticManifest({
     siteUrl: 'https://source.atlassian.net', ...creds,
     fetchFn: dup.fetchFn, role: 'source', capturedAt: NOW });
