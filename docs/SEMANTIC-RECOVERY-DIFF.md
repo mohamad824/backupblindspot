@@ -113,6 +113,21 @@ data CHANGED, five components UNVERIFIED, **Recovery Completeness Score
 25/100, verdict RECOVERY NOT PROVEN** — exactly the point: the restore was
 green, recovery completeness was not.
 
+## Recorded-real v2 fixture (21 Dec 2026 aggregate evidence)
+
+`recordedRealV2Diff()` / CLI `--recorded-real-v2` encodes documented
+aggregate counts only (placeholder ids are count carriers, not invented
+identities): data 37 identical / 23 changed-remapped / 2 missing,
+configuration 80 / 0 / 21 missing / 8 extra, permission 322 / 3 / 260
+missing, workflow 4 structures manually verified identical
+(operator-attested; API capture still UNVERIFIED live), user UNVERIFIED
+(item identity not fully verified, zero credit), dependency inventory
+3 identical / 3 missing. Actual score **66.4/100, RECOVERY NOT PROVEN**;
+the 20 Dec fixture remains 25/100. If permission and user evidence are
+obtained AND a re-diff shows both IDENTICAL, the score projects to
+**85.4/100 — PROJECTED — NOT PROVEN**, crossing the 80 target only as a
+projection. Actual 80+ requires that live evidence and re-diff.
+
 ## Recovery Remediation / What-If (PROJECTED — NOT PROVEN)
 
 A 25/100 score is honest; the remediation engine

@@ -15,7 +15,8 @@ import { semanticRecoveryDiff, completenessScore, diffSummary, diffSummaryOk,
   buildRecoveryCertificate, signRecoveryCertificate,
   verifyRecoveryCertificate, DIFF_COMPONENTS }
   from '../src/core/semantic-recovery-diff.js';
-import { recordedRealDiff, RECORDED_REAL_LABEL }
+import { recordedRealDiff, RECORDED_REAL_LABEL, recordedRealV2Diff,
+  RECORDED_REAL_V2_LABEL }
   from '../src/core/recovery-diff-fixture.js';
 import { generateConnectorKeyPair, buildSignedEvidence, completenessFor }
   from '../src/core/signed-evidence.js';
@@ -142,6 +143,14 @@ test('recorded-real fixture: documented blindspots, score 25, NOT PROVEN', () =>
   assert.equal(diff.score, 25);
   assert.equal(diff.complete, false);
   assert.match(diff.verdict, /RECOVERY NOT PROVEN/);
+  // v2 encodes documented 21 Dec aggregate evidence without rewriting v1:
+  // actual 66.4 (user UNVERIFIED), still NOT PROVEN; 80+ is projection-only.
+  const v2 = recordedRealV2Diff().diff;
+  assert.match(RECORDED_REAL_V2_LABEL, /aggregate evidence/);
+  assert.equal(v2.score, 66.4);
+  assert.deepEqual(v2.unverifiedComponents, ['user']);
+  assert.equal(byComponent(v2).workflow.status, 'IDENTICAL');
+  assert.match(v2.verdict, /RECOVERY NOT PROVEN/);
 });
 
 function signedCert(diffOpts = {}) {

@@ -73,7 +73,11 @@ docs/EVIDENCE.md (MCP sync entry).
   **upper bound of 51.1/100** and the verdict remains
   **RECOVERY NOT PROVEN** — page IDs remapped, 8 "(migrated)" fields,
   260 permission items missing, target apps missing (dependency 7→4),
-  workflow API capture UNVERIFIED. Recorded-real fixture: **25/100**.
+  workflow API capture UNVERIFIED. Recorded-real fixture: **25/100**; recorded-real v2 fixture
+  (documented 21 Dec aggregate evidence, user UNVERIFIED): **66.4/100**,
+  still **RECOVERY NOT PROVEN**. Resolving permission + user identity and
+  re-diffing IDENTICAL projects **85.4/100 — PROJECTED — NOT PROVEN**
+  (target 80 crossed only in projection, never as an actual claim).
   A successful restore job did not prove recovery; finding exactly that
   gap is the product.
 - **NOT PROVEN, never claimed:** RECOVERABLE, complete semantic

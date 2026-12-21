@@ -791,3 +791,13 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 - README evidence snapshot updated to 21 Dec 2026 and test claims
   aligned to 226/226 across README/CONNECTORS/ATLASSIAN-INTEGRATION/
   AUDIT-REPORT/EXTERNAL-VALIDATION; `check:docs` ok, testClaim 226.
+
+## Recorded-real v2 fixture + 80 target (21 Dec 2026)
+- Added `recordedRealV2Diff()` / `node connector/semantic-recovery-diff.mjs
+  --recorded-real-v2 --remediation`: documented aggregate evidence only,
+  actual **66.4/100, RECOVERY NOT PROVEN** (user UNVERIFIED; workflow
+  operator-attested identical; permission 260 missing; dependency apps
+  missing). The 20 Dec recorded-real fixture remains **25/100**.
+- Target 80: assuming permission + user evidence obtained AND re-diff
+  IDENTICAL projects **85.4/100 — PROJECTED — NOT PROVEN**. Actual 80+
+  is not claimed until live permission/user evidence and re-diff exist.

@@ -19,7 +19,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { semanticRecoveryDiff, buildRecoveryCertificate,
   signRecoveryCertificate } from '../src/core/semantic-recovery-diff.js';
-import { recordedRealManifests, RECORDED_REAL_LABEL }
+import { recordedRealManifests, RECORDED_REAL_LABEL,
+  recordedRealV2Manifests, RECORDED_REAL_V2_LABEL }
   from '../src/core/recovery-diff-fixture.js';
 import { remediationPlan } from '../src/core/recovery-remediation.js';
 import { generateConnectorKeyPair } from '../src/core/signed-evidence.js';
@@ -31,7 +32,11 @@ const one = name => { const i = args.indexOf(`--${name}`);
 const has = name => args.includes(`--${name}`);
 
 let source; let restored; let diff; let label;
-if (has('recorded-real')) {
+if (has('recorded-real-v2')) {
+  ({ source, restored } = recordedRealV2Manifests());
+  diff = semanticRecoveryDiff(source, restored);
+  label = RECORDED_REAL_V2_LABEL;
+} else if (has('recorded-real')) {
   ({ source, restored } = recordedRealManifests());
   diff = semanticRecoveryDiff(source, restored);
   label = RECORDED_REAL_LABEL;
@@ -47,7 +52,7 @@ if (has('recorded-real')) {
   diff = semanticRecoveryDiff(source, restored);
   label = 'operator manifest diff';
 } else {
-  console.error('usage: --recorded-real | --source before.json --restored after.json | --source-bundle dir --restored-bundle dir');
+  console.error('usage: --recorded-real | --recorded-real-v2 | --source before.json --restored after.json | --source-bundle dir --restored-bundle dir');
   process.exit(2);
 }
 
