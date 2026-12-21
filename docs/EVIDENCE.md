@@ -757,8 +757,24 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 ## Manual workflow verification (21 Dec 2026)
 - Workflows manually checked source (freshmandate) vs target
   (freshmandate-restore-20261221) and found matching.
-- Scoped honestly: manual verification, not API capture; workflow
-  component credit remains operator-attested until live capture with
-  granular scopes is recaptured. Dependency remains UNVERIFIED,
-  verdict remains **RECOVERY NOT PROVEN**, fixture 25/100 unchanged,
-  live upper bound 51.1/100 unchanged pending recapture.
+- Team-managed workflow identical: active `Software Simplified
+  Workflow for Project SVS2` (scheme `SVS2: Software Simplified
+  Workflow Scheme`) in both tenants — statuses `To Do`,
+  `In Progress`, `Done`; transitions `Create → To Do` and
+  `Any → To Do / In Progress / Done`, 1 rule each, identical.
+  Differences are metadata only: workflow ID and Last Updated
+  (20 Dec source vs 21 Dec target).
+- Global registry also matches: inactive `Builds Workflow`,
+  `classic default workflow`, `jira` (3 = 3); statuses 9 = 9
+  with identical names, categories, and associated-workflow
+  counts (target To Do/Done carry a migrated-on note only).
+- Scoped honestly: manual verification, not API capture — asApp
+  workflow capture remains UNVERIFIED (`Authentication Required`)
+  in both tenants, and team-managed workflows of the other
+  projects were not enumerated by the admin registry page, so
+  full workflow-component credit remains operator-attested until
+  live API capture succeeds. Dependency capture is present
+  (7 source → 4 target, apps missing in target = real blindspot).
+  Verdict remains **RECOVERY NOT PROVEN**, fixture 25/100
+  unchanged, live upper bound 51.1/100 unchanged pending
+  recapture with workflow present.
