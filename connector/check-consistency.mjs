@@ -214,6 +214,13 @@ export function checkConsistency(root = process.cwd()) {
       problems.push(`TESTING/CI missing restore-suite claim: ${claim}`);
   if (!readme.includes('Restore adversarial suite'))
     problems.push('README missing restore adversarial suite summary');
+  // Version naming must stay explicit: Forge production app version
+  // (Atlassian numbering, major 5) is not the package/source version.
+  // Dated production v<pkg> claims are historical deployment records.
+  if (!readme.includes('Forge production app version 5.1.0') ||
+      !readme.includes(`package/source version ${pkg.version}`) ||
+      !testing.includes('Audit checklist (21 Dec 2026)'))
+    problems.push('version-naming distinction or 21 Dec audit table missing');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

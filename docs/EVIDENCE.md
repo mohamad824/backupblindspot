@@ -901,9 +901,13 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 - Known wording debt, stated plainly: `package.json` version and the
   README/docs production-version claims still read 3.16.0 (the
   check:docs guard ties them together), while Forge production is
-  on major version 5. Syncing those claims to 5.1.0 is a docs-only
-  change for the next coordinated pass; it does not affect the
-  installed app.
+  on major version 5. Resolved 21 Dec 2026 by explicit distinction
+  instead of renumbering (README "Version naming", guarded by
+  check:docs; audit table in docs/TESTING.md): package/source
+  version 3.16.0 vs Forge production app version 5.1.0. Renumbering
+  was rejected — dated v3.16.0 claims are true 20 Dec deployment
+  records, the lockfile/external-validation output are tied to
+  3.16.0, and no deploy made a new package version live.
 - Judge summary: README "Latest evidence (21 Dec 2026)" now carries
   the one-screen evidence summary (empty-target restore, 14:22 WIB
   live capture, labelled scores, verifier commands + checksums,

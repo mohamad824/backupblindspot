@@ -4,12 +4,21 @@ Pipeline (.github/workflows/audit.yml): fresh npm ci, full test suite,
 restore adversarial suite, Bruno checks, check:docs, Gitleaks, OSV-Scanner, Trivy, Semgrep, zizmor, actionlint,
 CodeQL, OWASP ZAP baseline on push/PR.
 
-Current state 20 Dec 2026: policy v5, 23 rules, 13 modules, **249/249 tests**
+Current state 21 Dec 2026: policy v5, 23 rules, 13 modules, **249/249 tests**
 pass locally (Semantic Recovery Diff + Recovery Evidence Certificate added
 20 Dec 2026; recorded-real fixture score 25/100 RECOVERY NOT PROVEN, pure
-clean/empty Atlassian tenant restore NOT PROVEN). Production v3.16.0 /
-development v3.8.0 (minor only, no new scopes/modules; installation link
-unaffected, re-click before submit).
+clean/empty Atlassian tenant restore NOT PROVEN). Version naming: package/
+source version 3.16.0 (Production v3.16.0 as deployed 20 Dec 2026) is not
+the Forge app version — Forge production app version 5.1.0, major version
+5 Up-to-date on freshmandate + restore sites (`forge install list`,
+21 Dec 2026; two older sites still major 3 Outdated). See README
+"Version naming". Full 7-item audit checklist (21 Dec 2026, commit
+ca3bb95): docs/TESTING.md — unit 249/249, check:docs ok, Forge lint
+production clean, CI security scan run 50761755213 success, live
+installs Up-to-date (tunnel not run, reason recorded), Playwright 7/7
+local harness, Node+Python evidence verifiers pass originals and
+reject tampered copies. No deploy in that audit; installation link
+unaffected.
 
 Suite coverage: engine verdicts (coverage/recovery separate, fail-closed),
 demo scenarios, adversarial evidence (forgery, replay, completeness lies,

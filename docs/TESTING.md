@@ -140,3 +140,25 @@ Playwright e2e (Chromium installed with `--with-deps`; screenshots/traces
 uploaded as artifacts on failure), Gitleaks, OSV-Scanner, Trivy, Semgrep,
 zizmor, actionlint, CodeQL, and the OWASP ZAP baseline. Actions are pinned
 by commit SHA.
+
+## Audit checklist (21 Dec 2026)
+
+Run at commit ca3bb95 (package/source version 3.16.0; Forge production
+app version 5.1.0 — see README "Version naming"). No deploy, no
+installation-link or video change in this audit.
+
+| # | Check | Verdict | Evidence (exact) |
+|---|---|---|---|
+| 1 | Unit/regression: `npm ci && npm test` | PASS | First `npm ci` failed `EPERM` on the root-owned default npm cache (`~/.npm/_cacache`); retry with an isolated cache (`--cache /tmp/bb-npm-cache`) exit 0, `package-lock.json` SHA-256 unchanged (`401a7733…`), git tree clean. `npm test`: tests 249, pass 249, fail 0, skipped 0. |
+| 2 | Docs/consistency: `npm run check:docs` | PASS | `{"ok": true, "problems": [], "version": "3.16.0", "testClaim": "249", "screenshots": 3}`. Version wording debt resolved by explicit distinction, not renumbering: README now states Forge production app version 5.1.0 (major 5) vs package/source version 3.16.0, and the guard requires that note. Renumbering `package.json` to 5.1.0 was rejected as unsafe: dated "production v3.16.0" claims are true 20 Dec deployment records, the lockfile root version + external-validation expected output are tied to 3.16.0, and no deploy was performed to make a new package version live. |
+| 3 | Forge lint | PASS | `forge lint -e production`: "No issues found", exit 0 (0 errors, 0 warnings). Default (development) lint: 0 errors, 0 warnings, 1 approval `MAJOR_VERSION_RULE` (scope modification vs the development environment, still on major 3) — approval not granted, nothing deployed. |
+| 4 | Security scan CodeQL + Semgrep + Gitleaks | PASS (via CI) | GitHub Actions run 50761755213, commit ca3bb95, job `audit`, conclusion success; steps Gitleaks, Semgrep (pinned CLI, blocking), CodeQL init, CodeQL analyze all success (plus OSV-Scanner, Trivy, zizmor, actionlint, OWASP ZAP). Locally none of semgrep/gitleaks/codeql/trivy/osv-scanner/zizmor/actionlint is installed; no global install was made, so local scan is not claimed — CI is the evidence. No findings reported by the green run. |
+| 5 | Live integration | PASS (tunnel not run) | Read-only `forge install list` (21 Dec 2026): production major version 5, Up-to-date on freshmandate.atlassian.net and freshmandate-restore-20261221.atlassian.net (Jira + Confluence); two older sites remain major 3, Outdated app; development installs major 3, Up-to-date. Recorded live evidence unchanged: empty-target restore (4/4 projects, 25/25 work items, 5/5 spaces, 23/23 pages), live capture 21 Dec 14:22–14:23 WIB (receipt `904e5fcf…`, manifest `2dbad318…`), alert issue KAN-11, scheduled Drift Monitor execution 2026-12-20T20:38:33Z (monitored 0), authenticated MCP `tools/list` = exactly 4 tools. `forge tunnel` was NOT run: it targets the development environment, whose scope set predates the manifest (lint approval above), so tunnelling safely would first need a major-version development deploy/approval — out of scope for this no-deploy audit. No new tunnel or live UI click is claimed. |
+| 6 | Playwright e2e: `npm run test:e2e` | PASS | 7 passed (7 specs, real frontend + core over a local harness, labelled not live evidence; live-only check fails closed in the harness). |
+| 7 | Evidence tampering: Node + Python verifiers | PASS | `npm run verify:evidence` exit 0: Node bundle ok:true, canonical SHA-256 `d263b48f…`, verdict RECOVERY NOT PROVEN, score upper bound 51.1; Python replica ok:true, raw 72.1, remediated 91, checksum `9ecb6bfa…`. Tampered copies rejected: Node verifier with score inflated to 100 → ok:false, exit 1; Python verifier with raw score 99.9 → ok:false ("checksum mismatch (tampered)", "raw: score 99.9 != derived 72.1"), exit 1. Originals untouched. |
+
+Honest boundary unchanged: RECOVERY NOT PROVEN, live 80+ score not
+proven, workflow API capture UNVERIFIED, pure clean/empty Atlassian
+tenant restore NOT PROVEN. This audit proves the checks above at
+ca3bb95 plus the docs/guard sync that records them; it is not a new
+live restore, deploy, or UI session.

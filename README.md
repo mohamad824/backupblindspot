@@ -36,6 +36,16 @@ check map in docs/TESTING.md.
   `d263b48f…`) and `python3 connector/verify-realistic-tenant.py`
   (independent Python verifier, checksum `9ecb6bfa…`). Tampering
   with either bundle fails verification; the suite asserts that.
+- **Version naming (read this first):** two different numbers, do not
+  merge them. The **Forge production app version 5.1.0** (major
+  version 5, Up-to-date on freshmandate.atlassian.net and
+  freshmandate-restore-20261221.atlassian.net per `forge install
+  list`, 21 Dec 2026) is Atlassian's app-version numbering, bumped by
+  the 21 Dec scope change. The **package/source version 3.16.0**
+  (`package.json` `"version": "3.16.0"`) is this repo's own version;
+  dated "production v3.16.0" claims below record that package version
+  as deployed on 20 Dec 2026, before the Forge major bump. They are
+  historical records, not the current Forge app version.
 - **Also proven:** live alert-test issue KAN-11 created via the
   alert resolver; scheduled Drift Monitor execution observed in
   production logs (2026-12-20T20:38:33Z, monitored 0 — execution
