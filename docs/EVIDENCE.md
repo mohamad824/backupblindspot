@@ -848,3 +848,24 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   upper bound 51.1/100 and recorded-real v2 66.4/100 remain
   RECOVERY NOT PROVEN; live 80+ still requires live permission + user
   evidence re-diffed IDENTICAL.
+
+## Live inventory + source capture re-run (21 Dec 2026, 14:22-14:23 WIB)
+- Live inventory check on freshmandate.atlassian.net (production app),
+  check_time `2026-12-21T07:22:51.364Z`: 4 Jira projects
+  [KAN, SAM1, SRT2, SVS2] and 5 Confluence spaces read live; scope
+  fingerprint `4ba9f3b4a9195b64...`; candidate scan ok, 125 signals,
+  0 matching declared nodes. Verdict stays Coverage: UNVERIFIED /
+  Recovery: UNVERIFIED, proof level 0/5, 6/23 rules passed, risk
+  100/100 — fail-closed without signed evidence and a valid drill.
+  Receipt `904e5fcf8b55ef95ae528217df2aa0356f2dad73caf0ca438fb9e8ee11b9385a`.
+- Source semantic manifest capture (this site, asApp),
+  `2026-12-21T07:23:24.445Z`, manifest `2dbad31864621793...`,
+  liveCapture=true, complete=false, stored=true (4 chunked KVS chunks):
+  data 64, configuration 101, permission 585, user 41, dependency 7;
+  workflow present:false — UNVERIFIED in any diff (Authentication
+  Required). A capture is not a backup/restore and does not by itself
+  prove recovery.
+- No new issue or alert test was created in this run. Honest boundary
+  unchanged: live upper bound 51.1/100, recorded-real v2 66.4/100,
+  RECOVERY NOT PROVEN; live 80+ still requires live permission + user
+  evidence re-diffed IDENTICAL.
