@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import ForgeReconciler, { Button, Code, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text } from '@forge/react';
+import ForgeReconciler, { Button, Code, Heading, Inline, Lozenge, SectionMessage, Spinner, Stack, Text, Textfield } from '@forge/react';
 import { invoke, view } from '@forge/bridge';
 
 const SCENARIOS = [
@@ -36,6 +36,8 @@ const App = () => {
   const [capture, setCapture] = useState(null);
   const [captureDiff, setCaptureDiff] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [alertKey, setAlertKey] = useState('KAN');
+  const [registered, setRegistered] = useState(null);
   useEffect(() => { view.getContext().then(c => setModuleKey(c.moduleKey || '')); }, []);
   const run = async (key, payload) => { setBusy(true);
     try { setResult(await invoke(key, payload)); } finally { setBusy(false); } };
@@ -110,7 +112,13 @@ const App = () => {
               <Button key={key} isDisabled={busy} onClick={() => run('demo', { scenario: key })}>{label}</Button>
             ))}
           </Stack>
-          <Button isDisabled={busy} onClick={async () => setDrift(await invoke('monitor', {}))}>
+          <Text>Alert project key for drift issues (register before creating drift):</Text>
+          <Textfield value={alertKey} onChange={e => setAlertKey(e.target.value)} />
+          <Button isDisabled={busy} onClick={async () => setRegistered(await invoke('registerRecord', { recordId: 'BB-LIVE-CHECK', alertProjectKey: alertKey }))}>
+            Register live record with alert project
+          </Button>
+          {registered && <Text>Register: {JSON.stringify(registered)}</Text>}
+          <Button isDisabled={busy} onClick={async () => setDrift(await invoke('monitor', { projectKey: alertKey }))}>
             Run evidence drift monitor
           </Button>
           {drift?.monitored && <Text>Drift monitor: {drift.monitored.map(m =>
