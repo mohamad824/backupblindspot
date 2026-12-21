@@ -753,3 +753,12 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 ## Live alert issue KAN-11 (21 Dec 2026)
 - Alert test issue **KAN-11** created live in freshmandate.atlassian.net via sendAlertTest resolver. This proves live Jira issue creation path only; not a drift event, scheduled alert delivery still scoped honestly.
 - Workflow auth fix: granular scopes read:workflow:jira + read:status:jira and asUser fallback on 401/403 (commit d943b25). Live workflow capture not claimed until deploy + recapture.
+
+## Manual workflow verification (21 Dec 2026)
+- Workflows manually checked source (freshmandate) vs target
+  (freshmandate-restore-20261221) and found matching.
+- Scoped honestly: manual verification, not API capture; workflow
+  component credit remains operator-attested until live capture with
+  granular scopes is recaptured. Dependency remains UNVERIFIED,
+  verdict remains **RECOVERY NOT PROVEN**, fixture 25/100 unchanged,
+  live upper bound 51.1/100 unchanged pending recapture.
