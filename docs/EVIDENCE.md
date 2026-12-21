@@ -1422,3 +1422,35 @@ tenants. So the target app set is not missing these two apps; the
 remaining user gap is app-user/provisioning identity, not installation
 absence. Next diff expectation: unchanged ~89 unless user alignment
 moves; any claim waits for fresh capture + printed diff.
+
+## 90.3/100 PARTIALLY PROVEN live — above 90 (22 Dec 2026)
+
+Operator user alignment after the 89 diff: FreshMandate +
+LastDayProof production installed on source matching target
+(development kept for live evidence), the Attester test account
+provisioned on target, and 8 empty extra groups deleted on target
+after the default group was moved. Fresh capture + cross-tenant
+app diff: **90.3/100 RECOVERY PARTIALLY PROVEN** (above 90,
+complete, zero UNVERIFIED), certificate `80663adc…`. Data credit
+**0.7813**, configuration **IDENTICAL**, permission credit
+**0.99**, workflow **IDENTICAL**, user credit **0.7054** (up
+from 0.5794 at 89), dependency **IDENTICAL**. Ladder verified
+live: 51.1 -> 70.4 -> 75.3 -> 78.5 -> 87.2 -> 89 -> **90.3**.
+Honest ceiling from the 90.3 counts: **93.7/100, PARTIALLY
+PROVEN** — not 100, not RECOVERABLE; page-ID remap and issue
+`created` reset keep 100/100 IDENTICAL cross-tenant impossible
+today.
+
+Named dead-ends at 90.3 (recorded, not normalized): Chat
+Notifications and Microsoft Teams system app users still missing
+on target (not installable from target Marketplace/admin);
+development app users changed on source (installations kept for
+live evidence, never deleted to chase score); permission-scheme
+projectRole IDs differ cross-tenant; Confluence page-ID collision
+on recreate.
+
+**Billing warning (operator action required):** the target
+tenant Standard trial shows **2 licensed seats** with next
+billing **4 Jan 2027**. Cancel or downgrade the trial before
+that date to avoid charges; no payment was entered for the
+alignment steps.

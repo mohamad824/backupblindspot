@@ -1,13 +1,16 @@
 # Judge Evidence Pack — BackupBlindspot
 
 Audit 22 Dec 2026 against an external review checklist. Production
-v6.4.0; live cross-tenant diff **89/100 — RECOVERY PARTIALLY
-PROVEN** (22 Dec 2026, up from 87.2 certificate `5b6bde21…`; data
-0.7813, user 0.5794, permission 0.99, configuration/workflow/
-dependency IDENTICAL; KAN-9..KAN-12 recreated, 11 groups created;
-honest ceiling 93.6; dead-ends: projectRole ID mismatch, page-ID
-collision, 2 system apps missing, invite risks paid seat. Forge CLI:
-FreshMandate + LastDayProof production already Up-to-date on target). Scope: one real
+live cross-tenant diff **90.3/100 — RECOVERY PARTIALLY
+PROVEN** (22 Dec 2026, above 90, certificate `80663adc…`; data
+0.7813, user 0.7054, permission 0.99, configuration/workflow/
+dependency IDENTICAL; KAN-9..KAN-12 recreated, 11 groups created,
+Attester provisioned, 8 empty extra groups deleted after default
+group move; honest ceiling 93.7; dead-ends: Chat Notifications /
+Microsoft Teams system app users missing, development app users
+changed, projectRole ID mismatch, page-ID collision. Billing
+warning: target Standard trial 2 licensed seats, next billing
+4 Jan 2027 — cancel/downgrade before then, no payment made). Scope: one real
 source tenant (`freshmandate.atlassian.net`) restored to one real
 initially-empty target tenant
 (`freshmandate-restore-20261221.atlassian.net`), plus a separate
@@ -30,7 +33,7 @@ honestly with the exact capture still needed.
 | 4 | Restore execution log | **PROVEN** | Recorded in `docs/EVIDENCE.md` + `docs/EMPTY-TENANT-DRILL.md`: Data transfer plans `RESTORE-20261221-JIRA` Complete 07:21 WIB (4/4 projects, 25/25 work items, 96.8 KB attachments) and `RESTORE-20261221-CONFLUENCE` Complete 07:26 WIB (5/5 spaces, 23/23 pages, 128 KB). Vendor history screen captured 22 Dec: `docs/evidence-screenshots/07-data-transfer-2-plans-complete.pdf` shows both plans Complete (expires in 13 days at capture). No raw Atlassian plan-export file exists; the vendor history capture plus operator record is the log evidence. |
 | 5 | Screenshot after restore | **PROVEN** | Current target state captured 22 Dec (`docs/evidence-screenshots/`): Jira same 4 projects (`03-target-jira-4-projects.pdf`), Confluence same 5 spaces (`04-target-confluence-5-spaces.pdf`), BackupBlindspot target screen showing 87.2 PARTIALLY PROVEN (`05-target-backupblindspot-87-2-partially-proven.pdf`), semantic diff section (`06-semantic-diff-section.pdf`). |
 | 6 | Object counts before/after | **PROVEN** | Restore counts: Jira 4/4 projects, 25/25 issues; Confluence 5/5 spaces, 23/23 pages. Final capture counts source→target: data 64→60, configuration 101→101, permission 715→715, workflow 22→22, user 41→52, dependency 7→7. |
-| 7 | Integrity check result | **PROVEN** | Semantic Recovery Diff printed by the app: 87.2/100 PARTIALLY PROVEN, complete, zero UNVERIFIED. Configuration IDENTICAL 101/101, workflow IDENTICAL 22/22, dependency IDENTICAL 7/7, permission 0.99 near-identical (710 identical, 3 changed, 2 missing, 2 extra — not labelled IDENTICAL), data 0.75, user 0.4904. Verifiers: `npm run verify:evidence` (4 verifiers, tamper rejected). |
+| 7 | Integrity check result | **PROVEN** | Semantic Recovery Diff printed by the app: latest **90.3/100 PARTIALLY PROVEN** (22 Dec, certificate `80663adc…`), complete, zero UNVERIFIED. Configuration IDENTICAL, workflow IDENTICAL, dependency IDENTICAL, permission 0.99 near-identical (not labelled IDENTICAL), data 0.7813, user 0.7054. Earlier rungs 87.2 (certificate `5b6bde21…`) and 89 also printed live. Verifiers: `npm run verify:evidence` (4 verifiers, tamper rejected). |
 | 8 | Objects that failed to recover | **PARTIAL** | Aggregate list from the diff (below). Item-level names for every missing/extra object were not all exported from the UI; categories and counts are exact, individual identities are hashed in manifests. |
 
 ### Failed / changed objects (item 8 detail, from the 87.2 diff)
@@ -58,7 +61,7 @@ honestly with the exact capture still needed.
 | Restore Jira to target | **PROVEN** | Initially-empty target: 4/4 projects, 25/25 issues verified in target; board SRT2 shows SRT2-1..3. |
 | Restore Confluence pages/structure | **PROVEN** | 5/5 spaces, 23/23 pages; page identity changed (22 ID remaps) — structure present, IDs not preserved. |
 | Cross-tenant restore | **PROVEN** | freshmandate → freshmandate-restore-20261221, different tenants, plus earlier freshmandate → one-atlas-h3p9x (4 plans Complete, 7/7 issues, 2/2 spaces). |
-| Restore verification (content matches source) | **PARTIAL** | Content-level semantic diff: 87.2/100, three components IDENTICAL, permission 0.99. Not a full match: data 0.75 and user 0.4904 remain changed — which is the product's finding, not a hidden failure. Status SUCCESS was never trusted alone; every score above comes from re-capture and diff of restored content. |
+| Restore verification (content matches source) | **PARTIAL** | Content-level semantic diff: **90.3/100 PARTIALLY PROVEN**, three components IDENTICAL, permission 0.99. Not a full match: data 0.7813 and user 0.7054 remain changed — which is the product's finding, not a hidden failure. Status SUCCESS was never trusted alone; every score above comes from re-capture and diff of restored content. |
 
 ## Screenshot evidence (captured 22 Dec 2026, PDF page captures)
 
@@ -118,5 +121,5 @@ the report. Independent verifier `connector/verify-hundred-tenant.py`
 recomputes all aggregates; tampering the success count is rejected.
 
 This drill measures the remediation path at scale on synthetic data.
-The real-tenant result remains 87.2/100 PARTIALLY PROVEN above; the
+The real-tenant result remains 90.3/100 PARTIALLY PROVEN above; the
 two are never merged.

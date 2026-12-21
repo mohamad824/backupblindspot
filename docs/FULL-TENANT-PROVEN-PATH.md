@@ -558,3 +558,24 @@ paid seat, never delete a required app):
 6. Fresh capture source + target, transfer chunks exact, diff.
    Above 90 is claimed only if the printed diff exceeds 90 with
    verdict PARTIALLY PROVEN (complete, zero UNVERIFIED).
+
+## 90.3/100 PARTIALLY PROVEN live — above 90 verified (22 Dec 2026)
+
+The above-90 rung printed: fresh capture + cross-tenant app diff
+**90.3/100 RECOVERY PARTIALLY PROVEN**, certificate `80663adc…`.
+Remediation that got there: production app set aligned on both
+tenants (development kept), Attester test account provisioned on
+target, 8 empty extra groups deleted after moving the default
+group. Components: data **0.7813**, configuration **IDENTICAL**,
+permission **0.99**, workflow **IDENTICAL**, user **0.7054**,
+dependency **IDENTICAL**. Ladder: 51.1 -> 87.2 -> 89 -> **90.3**;
+honest ceiling **93.7/100 PARTIALLY PROVEN**, not RECOVERABLE.
+
+Remaining named dead-ends: Chat Notifications / Microsoft Teams
+system app users missing on target; development app users changed
+(kept for evidence); permission-scheme projectRole ID mismatch;
+page-ID collision. No hash normalization was used.
+
+**Billing warning:** target Standard trial = 2 licensed seats,
+next billing **4 Jan 2027** — cancel or downgrade before then;
+no payment made.

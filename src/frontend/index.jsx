@@ -351,15 +351,18 @@ const App = () => {
           </Button>
 
           <Heading size="medium">Operator permission remediation — 260 app-holder grants</Heading>
-          <Text>Live diff 21 Dec 2026 (app 6.3.0): 87.2/100 RECOVERY
-            PARTIALLY PROVEN, above 85; configuration, workflow and
-            dependency IDENTICAL; permission credit 0.99 (710 identical,
-            3 changed, 2 missing, 2 extra; counts 715 = 715) after the
-            260 app-holder grants landed live (10 assignments, all HTTP
-            200; test-one +27 raw rows, exact unique 26-operation set).
-            Full-tenant verdict is PARTIALLY PROVEN, not RECOVERABLE;
-            honest ceiling ~94.8/100. The narrow PRV1/PRV drill stays
-            separately RECOVERABLE — PROVEN BY DRILL. To repeat this
+          <Text>Live diff 22 Dec 2026: 90.3/100 RECOVERY PARTIALLY
+            PROVEN, above 90 (ladder 51.1 raw restore, 87.2 after the
+            260 app-holder grants landed live — 10 assignments, all
+            HTTP 200 — then 89, then 90.3 after user alignment:
+            Attester provisioned, 8 empty extra groups deleted).
+            Data credit 0.7813, configuration IDENTICAL, permission
+            credit 0.99, workflow IDENTICAL, user credit 0.7054,
+            dependency IDENTICAL; certificate 80663adc. Full-tenant
+            verdict is PARTIALLY PROVEN, not RECOVERABLE; honest
+            ceiling 93.7/100 (page-ID remap + issue created reset).
+            The narrow PRV1/PRV drill stays separately RECOVERABLE
+            — PROVEN BY DRILL. To repeat this
             remediation: export the
             role-assignment plan in the SOURCE installation, carry the JSON
             here to the TARGET, test ONE holder in ONE space, and apply all

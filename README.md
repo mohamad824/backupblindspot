@@ -159,8 +159,26 @@ check map in docs/TESTING.md.
   2 system apps missing, test-account invite risks a paid seat (not
   sent). Forge CLI confirms FreshMandate + LastDayProof production
   already installed Up-to-date on the target (Jira + Confluence);
-  source carries development installations only. Full tenant stays
-  PARTIALLY PROVEN, not RECOVERABLE.
+  production installs were then added on source too (development
+  kept for live evidence). Full tenant stays PARTIALLY PROVEN,
+  not RECOVERABLE.
+- **90.3/100 RECOVERY PARTIALLY PROVEN (22 Dec 2026, live diff,
+  above 90):** operator user alignment provisioned the Attester
+  test account on target and deleted 8 empty extra groups after
+  moving the default group; fresh capture + cross-tenant app diff
+  **90.3/100 PARTIALLY PROVEN**, certificate `80663adc…`. Data
+  credit 0.7813, configuration **IDENTICAL**, permission credit
+  0.99, workflow **IDENTICAL**, user credit **0.7054**,
+  dependency **IDENTICAL**. Honest ceiling **93.7** (page-ID remap
+  + issue `created` reset keep 100/100 IDENTICAL cross-tenant
+  impossible today). Named dead-ends: Chat Notifications /
+  Microsoft Teams system app users still missing on target,
+  development app users changed (kept for live evidence, not
+  deleted). **Billing warning:** the target Standard trial shows
+  2 licensed seats with next billing **4 Jan 2027** — cancel or
+  downgrade before that date; no payment has been made. Full
+  tenant stays PARTIALLY PROVEN, not RECOVERABLE; the narrow
+  PRV1/PRV drill stays separately RECOVERABLE — PROVEN BY DRILL.
 - **Proven narrow-scope operator drill (21 Dec 2026):** the engine
   reaches **RECOVERABLE — PROVEN BY DRILL** (coverage COVERED,
   23/23 rules, proofLevel 5) for an explicit narrow scope only —
