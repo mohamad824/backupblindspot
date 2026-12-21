@@ -749,3 +749,7 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
 
 ## Live semantic score upper bound (21 Dec 2026)
 - Live source/target captures (freshmandate → freshmandate-restore-20261221) give a Recovery Completeness Score **upper bound of 51.1/100**. This is an upper bound, not a proven exact score: workflow and dependency remain UNVERIFIED, so verdict remains **RECOVERY NOT PROVEN**. Recorded-real fixture remains 25/100.
+
+## Live alert issue KAN-11 (21 Dec 2026)
+- Alert test issue **KAN-11** created live in freshmandate.atlassian.net via sendAlertTest resolver. This proves live Jira issue creation path only; not a drift event, scheduled alert delivery still scoped honestly.
+- Workflow auth fix: granular scopes read:workflow:jira + read:status:jira and asUser fallback on 401/403 (commit d943b25). Live workflow capture not claimed until deploy + recapture.
