@@ -78,6 +78,12 @@ export function checkConsistency(root = process.cwd()) {
   // restore succeeds yet app/SSO/config missing = COVERED / BLOCKED,
   // DEMO-SCENARIO signed demo, never a vendor restore claim.
   const evidence = read('docs/EVIDENCE.md');
+  // Final demo video (22 Dec 2026) must stay synced on current surfaces;
+  // the 19 Dec 2026 v3 link may remain only in dated history (EVIDENCE/AUDIT).
+  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence], ['AUDIT-REPORT', audit]])
+    if (!text.includes('https://youtu.be/EsVnLO6ZqGs')) problems.push(`${name} missing final demo video link`);
+  if (readme.includes('https://youtu.be/WkrM4BC6R7s'))
+    problems.push('README still carries the superseded 19 Dec demo video link');
   for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
       ['ATLASSIAN-INTEGRATION', integration]])
     for (const claim of ['restore-succeeds-dependency-missing', 'COVERED / BLOCKED'])

@@ -17,6 +17,8 @@ in source commit `490d751` is **now deployed** in production
 **v6.8.0** (deployed 22 Dec 2026, installations major 6 Up-to-date,
 same major as historical v6.7.0).
 Historical ladder 51.1 → 87.2 → 89.0 → 90.3, labelled as history.
+Demo video (public, 3:03, final, published 22 Dec 2026): https://youtu.be/EsVnLO6ZqGs
+(supersedes the 19 Dec 2026 v3 video link in the dated audit below).
 
 State at 21 Dec 2026 (historical): policy v5, 23 rules, 13 modules,
 **267/267 tests** then passed locally (Semantic Recovery Diff + Recovery Evidence Certificate added

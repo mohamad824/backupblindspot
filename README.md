@@ -4,7 +4,7 @@
 
 Independent Backup Coverage & Recovery Readiness Verification for Atlassian.
 Codegeist 2026 — Apps for Software Teams (bonus: Best Agents - Rovo).
-Demo video (public, 4:20): https://youtu.be/WkrM4BC6R7s
+Demo video (public, 3:03): https://youtu.be/EsVnLO6ZqGs
 
 Not a backup app. Not a restore tool. Not a monitoring dashboard.
 **Backup success is not recovery proof.**

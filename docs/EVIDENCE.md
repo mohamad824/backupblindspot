@@ -1551,3 +1551,14 @@ text; the boundary is also stated in README/docs/manifest and source.
 Suite remains **307/307**, score **90.3/100 RECOVERY PARTIALLY
 PROVEN**, ceiling **93.7**, certificate `437aca17…`,
 `itemListsComplete=true`, screenshot 90.3 pending-browser-video.
+
+## Final demo video (22 Dec 2026 — current state)
+
+Demo video (public, 3:03): https://youtu.be/EsVnLO6ZqGs — the final video,
+published 22 Dec 2026, superseding the 19 Dec 2026 v3 video link in
+the dated pre-submit audit entry above (kept as labelled history).
+It shows the recorded live 90.3/100 RECOVERY PARTIALLY PROVEN diff,
+ceiling 93.7, item-level residuals, the workflow-boundary scope, the
+23/23 proven-scope drill (labelled), and `npm run
+verify:recorded-live` / `npm test` 307/307. No deploy or score change
+accompanied this video sync; production remains v6.8.0.
