@@ -311,7 +311,8 @@ check map in docs/TESTING.md.
   the global workflow registry, workflow schemes/assignments,
   transitions, validators, conditions and post-functions are not
   captured, so workflow recovery beyond project statuses is
-  **NOT PROVEN**. Live drift-alert delivery is not yet proven, and
+  **NOT PROVEN**. The workflow-boundary wording in the UI source (commit `490d751`) is **not yet deployed**: production remains **v6.7.0**, which predates that wording; the Forge token was revoked and the owner chose to skip the deploy, so the production UI must not be claimed to show that exact text. The boundary itself is stated here and in the docs/manifest.
+  Live drift-alert delivery is not yet proven, and
   RECOVERABLE is never claimed from metadata. (Earlier rungs above
   that read workflow API capture UNVERIFIED / live 80+ not proven
   are the labelled historical state before the 21 Dec capture fix

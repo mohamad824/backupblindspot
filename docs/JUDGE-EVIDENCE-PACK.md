@@ -1,6 +1,8 @@
 # Judge Evidence Pack — BackupBlindspot
 
-Audit 22 Dec 2026 against an external review checklist. Production
+Audit 22 Dec 2026 against an external review checklist; tests
+**307/307** (`npm test`), recompute the recorded live score with
+`npm run verify:recorded-live`. Production
 live cross-tenant diff **90.3/100 — RECOVERY PARTIALLY
 PROVEN** (22 Dec 2026, above 90, latest recorded live export
 certificate `437aca17…`, exported `2026-12-21T23:55:16.618Z`,
@@ -107,7 +109,7 @@ Workflow IDENTICAL 22/22 covers project workflow status structure
 per issue type via `GET /rest/api/3/project/{key}/statuses` (plus
 status items) only: the global workflow registry, workflow
 schemes/assignments, transitions, validators, conditions and
-post-functions are not captured. The
+post-functions are not captured. The workflow-boundary wording in the UI source (commit `490d751`) is **not yet deployed**: production remains **v6.7.0**, which predates that wording; the Forge token was revoked and the owner chose to skip the deploy, so the production UI must not be claimed to show that exact text. The boundary itself is stated here and in the docs/manifest. The
 narrow PRV1/PRV drill is separately **RECOVERABLE — PROVEN BY
 DRILL** (100/100, 23/23 rules, RTO 19 ms / RPO 5 ms on a small
 operator dataset). One tenant pair, operator-run, non-production;

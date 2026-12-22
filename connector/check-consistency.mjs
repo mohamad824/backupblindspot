@@ -292,6 +292,40 @@ export function checkConsistency(root = process.cwd()) {
       !judge.includes('KAN Simplified Permission Scheme') ||
       !judge.includes('87.2-rung'))
     problems.push('JUDGE item 8 / manifest reconciliation regressed');
+
+  // Final-state pin (22 Dec 2026): every current-state surface must carry
+  // the same latest numbers, and stale figures may appear only as
+  // labelled history — never as the current/expected state.
+  const auditDoc = audit;
+  const provenScope = read('docs/proven-scope-drill/README.md');
+  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
+      ['JUDGE-EVIDENCE-PACK', judge], ['TESTING', testing],
+      ['ATLASSIAN-INTEGRATION', integration], ['AUDIT-REPORT', auditDoc],
+      ['EXTERNAL-VALIDATION', externalValidation]])
+    for (const claim of ['307/307', '90.3', '93.7', '437aca17',
+        'itemListsComplete', 'pending-browser-video', '490d751',
+        'not yet deployed'])
+      if (!text.includes(claim))
+        problems.push(`${name} missing final-state claim: ${claim}`);
+  for (const [name, text] of [['README', readme], ['TESTING', testing],
+      ['ATLASSIAN-INTEGRATION', integration], ['AUDIT-REPORT', auditDoc],
+      ['EXTERNAL-VALIDATION', externalValidation]])
+    if (!text.includes('verify:recorded-live'))
+      problems.push(`${name} missing verify:recorded-live command`);
+  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
+      ['JUDGE-EVIDENCE-PACK', judge], ['TESTING', testing]])
+    if (!/490d751[\s\S]{0,240}not yet deployed|not yet deployed[\s\S]{0,240}490d751/.test(text) ||
+        !/token was\s+revoked|token revoked/.test(text.replace(/\s+/g, ' ')) ||
+        !/skip the deploy|skip deploy|deploy skipped/.test(text.replace(/\s+/g, ' ')))
+      problems.push(`${name} lost undeployed-490d751 / revoked-token / skipped-deploy boundary`);
+  if (/reports 267\/267|Current state 21 Dec 2026:[^\n]*267/.test(externalValidation + auditDoc))
+    problems.push('stale 267/267 presented as current/expected');
+  if (/semantic diff remains \*\*69\.5/.test(provenScope) ||
+      !provenScope.includes('90.3/100') || !/historical/i.test(provenScope))
+    problems.push('proven-scope drill README regressed to 69.5 as current full-tenant state');
+  if (!integration.includes('Current state (22 Dec 2026)') ||
+      !auditDoc.includes('Current state (22 Dec 2026)'))
+    problems.push('integration/audit current-state header regressed');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

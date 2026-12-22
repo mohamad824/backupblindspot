@@ -38,6 +38,10 @@ deploys, installs, or touches a live Atlassian tenant.
   `test/recorded-live-90-3.test.js` (4 tests). Raw manifests are not
   shipped and not fabricated; screenshot 90.3 is
   pending-browser-video.
+- UI workflow-boundary wording in source commit `490d751` is **not yet deployed**: production remains **v6.7.0** (predates that wording);
+  the Forge token was revoked and the owner chose to skip the deploy.
+  Do not claim the production UI shows that exact text; the boundary
+  is stated in README/docs/manifest and in the source.
 
 ## Unit + security suite
 

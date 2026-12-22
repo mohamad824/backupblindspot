@@ -168,7 +168,10 @@ Deployed production v3.16.0 20 Dec 2026 (minor only, no new
 scopes/modules; installations Up-to-date). Live UI panel not yet observed
 in a browser; resolver proven by tests + CLI.
 
-Tests: 267/267 (`test/semantic-recovery-diff.test.js`, 12: identical,
+Tests then: 267/267 (historical 20 Dec suite; current suite
+307/307, live full-tenant 90.3/100 RECOVERY PARTIALLY PROVEN,
+ceiling 93.7, production v6.7.0 — see `docs/recorded-live-90-3/`)
+(`test/semantic-recovery-diff.test.js`, 12: identical,
 semantic field diffs, missing/extra, unverified fail-closed, score cap +
 lying-summary rejection, recorded-real fixture, certificate Node+Python
 verification, tamper detection, relabel refusal, engine gate, drill

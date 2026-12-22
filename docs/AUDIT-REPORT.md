@@ -4,8 +4,21 @@ Pipeline (.github/workflows/audit.yml): fresh npm ci, full test suite,
 restore adversarial suite, Bruno checks, check:docs, Gitleaks, OSV-Scanner, Trivy, Semgrep, zizmor, actionlint,
 CodeQL, OWASP ZAP baseline on push/PR.
 
-Current state 21 Dec 2026: policy v5, 23 rules, 13 modules, **267/267 tests**
-pass locally (Semantic Recovery Diff + Recovery Evidence Certificate added
+**Current state (22 Dec 2026):** production **v6.7.0**, tests
+**307/307**, live full-tenant diff **90.3/100 RECOVERY PARTIALLY
+PROVEN**, ceiling **93.7**; recorded live export
+`2026-12-21T23:55:16.618Z`, certificate `437aca17…`,
+`itemListsComplete=true`, bundle `docs/recorded-live-90-3/bundle.json`,
+`npm run verify:recorded-live`; screenshot 90.3
+pending-browser-video. Workflow IDENTICAL 22/22 is project-status
+scope only (global registry/schemes/transitions/validators/
+conditions/post-functions not captured); UI workflow-boundary wording
+in source commit `490d751` is **not yet deployed** (Forge token
+revoked, owner chose to skip deploy; production v6.7.0 predates it).
+Historical ladder 51.1 → 87.2 → 89.0 → 90.3, labelled as history.
+
+State at 21 Dec 2026 (historical): policy v5, 23 rules, 13 modules,
+**267/267 tests** then passed locally (Semantic Recovery Diff + Recovery Evidence Certificate added
 20 Dec 2026; recorded-real fixture score 25/100 RECOVERY NOT PROVEN, pure
 clean/empty Atlassian tenant restore NOT PROVEN). Version naming: package/
 source version 3.16.0 (Production v3.16.0 as deployed 20 Dec 2026) is not

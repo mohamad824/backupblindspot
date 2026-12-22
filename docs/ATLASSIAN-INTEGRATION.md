@@ -1,4 +1,20 @@
-# Atlassian integration — proof matrix (19 Dec 2026)
+# Atlassian integration — proof matrix
+
+**Current state (22 Dec 2026):** production **v6.7.0**, tests
+**307/307**, live full-tenant diff **90.3/100 RECOVERY PARTIALLY
+PROVEN**, honest ceiling **93.7** (not RECOVERABLE); recorded live
+export `2026-12-21T23:55:16.618Z`, certificate `437aca17…`,
+`itemListsComplete=true`, bundle `docs/recorded-live-90-3/bundle.json`,
+recompute with `npm run verify:recorded-live`; screenshot 90.3
+pending-browser-video. Workflow IDENTICAL 22/22 is project workflow
+status structure per issue type only — the global workflow registry,
+workflow schemes/assignments, transitions, validators, conditions and
+post-functions are not captured. The workflow-boundary wording in the
+UI source (commit `490d751`) is **not yet deployed** (production
+v6.7.0 predates it; Forge token revoked, owner chose to skip deploy).
+Historical rungs 51.1 / 87.2 / 89.0 are labelled history below/in
+EVIDENCE, not the current verdict. The matrix below was first written
+19 Dec 2026; dated figures in it are that day's record.
 
 One page for a judge/verifier: every Atlassian surface BackupBlindspot
 claims, how it is wired, what was actually observed live, and what is
@@ -6,7 +22,8 @@ claims, how it is wired, what was actually observed live, and what is
 `docs/CONNECTORS.md`, `docs/RESTORE-EVIDENCE.md`,
 `docs/EXTERNAL-VALIDATION.md`. App ID (manifest.yml):
 `f972ab98-d394-4a4d-8b8b-2ac83a7b32a3`, production v3.16.0 /
-development v3.8.0, policy v5, 23 rules, 13 modules, tests 267/267.
+development v3.8.0, policy v5, 23 rules, 13 modules, tests then
+267/267 (historical 19 Dec record; current suite 307/307, above).
 
 ## Surfaces declared in manifest.yml
 
@@ -74,7 +91,8 @@ connector evidence, never claimed live.
 
 ## Re-verified without a browser (19 Dec 2026 evening)
 
-- `npm test` → **267/267 pass** (engine verdicts, adversarial evidence,
+- `npm test` → **267/267 pass then** (historical; current suite
+  307/307) (engine verdicts, adversarial evidence,
   receipt concurrency/fork/orphan, nonce anti-replay, Rovo principal,
   semantic validator, attestation key binding, drift alert kinds,
   dependency-graph scope reconciliation, live-tenant snapshot).

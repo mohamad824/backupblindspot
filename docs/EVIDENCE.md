@@ -1186,7 +1186,8 @@ docs/REAL-EXPORT-RESTORE-BLINDSPOT.md.
   **PARTIALLY PROVEN above 70** once the fixed build's fresh diff
   confirms user readable at ~75-76/100 (PROJECTED — NOT PROVEN until
   that diff); narrow PRV1/PRV drill scope **RECOVERABLE — PROVEN BY
-  DRILL** 100/100. Partially proven is not RECOVERABLE. Tests 267/267.
+  DRILL** 100/100. Partially proven is not RECOVERABLE. Tests then
+267/267 (historical; current suite 307/307).
 - Deploy of the collision fix + PARTIALLY PROVEN tier completed
   21 Dec 2026: Forge app version **5.7.0** production (minor, scopes
   unchanged, forge lint production clean), installations on
@@ -1491,7 +1492,8 @@ live full tenant remains **90.3/100 RECOVERY PARTIALLY PROVEN**,
 ceiling 93.7. Regression tests `test/item-level-export.test.js`
 (5 tests: uncapped >50 lists with identical score, all-six-component
 residuals, structured permission naming, registry merge with app
-hash-only privacy, capped-export warning); suite **303/303**.
+hash-only privacy, capped-export warning); suite then **303/303** (historical;
+current suite 307/307 after the recorded-live verifier tests).
 Production **v6.7.0** deployed (forge lint clean), source and target
 installations major 6 Up-to-date. Checklist scenario 9 (compare
 source and target, every difference identified) moves PARTIAL ->
@@ -1539,3 +1541,10 @@ the full item-list text is likewise not shipped, so manifest hashes
 and data/user residual item names are not re-derivable from the repo
 alone. **Screenshot 90.3: pending-browser-video** (the shipped
 target screenshot PDF shows the 87.2 rung and predates 90.3).
+
+Deploy boundary (22 Dec 2026): the workflow-boundary wording in the
+UI source (commit `490d751`) is **not yet deployed** — production
+remains **v6.7.0**, which predates that wording; the Forge token was
+revoked and the owner chose to skip the deploy (no new token, no
+deploy). The production UI must not be claimed to show that exact
+text; the boundary is stated in README/docs/manifest and source.

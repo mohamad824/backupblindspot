@@ -9,8 +9,11 @@ Honest label, carried in every artifact:
 data, not Atlassian/vendor restore.** `productionEvidence` is
 `false`. This is not production evidence, not a demo-scenario, and
 not a clean/empty Atlassian tenant restore. The full live tenant
-semantic diff remains **69.5/100, RECOVERY NOT PROVEN**; this drill
-does not change that verdict and claims no other project, space, or
+semantic diff at drill time was **69.5/100, RECOVERY NOT PROVEN**
+(historical rung; current full-tenant live diff is **90.3/100
+RECOVERY PARTIALLY PROVEN**, ceiling 93.7 — see
+`docs/recorded-live-90-3/`); this drill does not change the
+full-tenant verdict and claims no other project, space, or
 tenant.
 
 ## What was proven

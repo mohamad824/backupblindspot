@@ -103,9 +103,17 @@ fail-closed behaviour).
    npm ci && npm test && npm run check:docs
    ```
 
-   Expected: `npm test` reports 267/267 passing; `npm run check:docs`
-   prints `{"ok": true, "problems": [], "version": "3.16.0",
-   "testClaim": "263", "screenshots": 3}` (pretty-printed).
+   Expected (22 Dec 2026): `npm test` reports 307/307 passing;
+   `npm run check:docs` prints `{"ok": true, "problems": [],
+   "version": "3.16.0", "testClaim": "307", "screenshots": 3}`
+   (pretty-printed). Current live state those checks support:
+   90.3/100 RECOVERY PARTIALLY PROVEN, ceiling 93.7, production
+   v6.7.0, recorded-live bundle certificate `437aca17…`,
+   `itemListsComplete=true`, `npm run verify:recorded-live`;
+   screenshot 90.3 pending-browser-video; workflow IDENTICAL 22/22
+   project-status scope only; UI workflow-boundary wording in source
+   commit `490d751` not yet deployed (token revoked, deploy skipped
+   by owner choice).
 
 2. Verify the committed drill evidence with two independent implementations
    — `connector/verify-evidence.mjs` (Node) and
