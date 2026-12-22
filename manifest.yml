@@ -311,6 +311,11 @@ modules:
 resources:
   - { key: main, path: src/frontend/index.jsx }
 permissions:
+  # Workflow capture scope: project workflow status structure per issue
+  # type via GET /rest/api/3/project/{key}/statuses (plus status items)
+  # only. The global workflow registry, workflow schemes/assignments,
+  # transitions, validators, conditions and post-functions are
+  # not captured; workflow IDENTICAL covers the declared scope only.
   scopes:
     - read:chat:rovo
     - read:jira-work

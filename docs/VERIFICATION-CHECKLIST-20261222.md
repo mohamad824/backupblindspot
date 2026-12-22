@@ -6,7 +6,10 @@ response to Zul's external-review checklist at 06:11 WIB.
 Current live result being checked: **90.3/100 RECOVERY PARTIALLY
 PROVEN**, honest ceiling **93.7**, certificate `80663adc…`,
 production v6.7.0. Components: data 0.7813, configuration IDENTICAL,
-permission 0.99, workflow IDENTICAL, user 0.7054, dependency
+permission 0.99, workflow IDENTICAL 22/22 (project workflow status
+structure per issue type only — global workflow registry, workflow
+schemes/assignments, transitions, validators, conditions and
+post-functions are not captured), user 0.7054, dependency
 IDENTICAL. This report does not change that verdict and does not
 merge synthetic, replica, drill, and live-tenant evidence.
 

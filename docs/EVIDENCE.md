@@ -1437,8 +1437,14 @@ after the default group was moved. Fresh capture + cross-tenant
 app diff: **90.3/100 RECOVERY PARTIALLY PROVEN** (above 90,
 complete, zero UNVERIFIED), certificate `80663adc…`. Data credit
 **0.7813**, configuration **IDENTICAL**, permission credit
-**0.99**, workflow **IDENTICAL**, user credit **0.7054** (up
-from 0.5794 at 89), dependency **IDENTICAL**. Ladder verified
+**0.99**, workflow **IDENTICAL 22/22**, user credit **0.7054** (up
+from 0.5794 at 89), dependency **IDENTICAL**. Workflow scope limit
+stands at 90.3: IDENTICAL 22/22 is project workflow status
+structure per issue type via `GET /rest/api/3/project/{key}/statuses`
+(plus status items) only — the global workflow registry, workflow
+schemes/assignments, transitions, validators, conditions and
+post-functions are not captured, so workflow recovery beyond
+project statuses is NOT PROVEN. Ladder verified
 live: 51.1 -> 70.4 -> 75.3 -> 78.5 -> 87.2 -> 89 -> **90.3**.
 Honest ceiling from the 90.3 counts: **93.7/100, PARTIALLY
 PROVEN** — not 100, not RECOVERABLE; page-ID remap and issue

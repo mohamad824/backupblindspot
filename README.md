@@ -26,7 +26,8 @@ check map in docs/TESTING.md.
   user 41, dependency 7; workflow UNVERIFIED (Authentication
   Required), complete=false. A capture is not a restore and does
   not by itself prove recovery.
-- **Current score:** live full-tenant diff **90.3/100 RECOVERY PARTIALLY PROVEN**, ceiling **93.7**, production **v6.7.0**, tests **303/303**; data 0.7813, configuration IDENTICAL, permission 0.99, workflow IDENTICAL, user 0.7054, dependency IDENTICAL. Historical ladder: raw restore upper bound **51.1/100**;
+- **Current score:** live full-tenant diff **90.3/100 RECOVERY PARTIALLY PROVEN**, ceiling **93.7**, production **v6.7.0**, tests **303/303**; data 0.7813, configuration IDENTICAL, permission 0.99, workflow IDENTICAL 22/22 (project-status scope
+  only — see Honest boundary below), user 0.7054, dependency IDENTICAL. Historical ladder: raw restore upper bound **51.1/100**;
   recorded-real v2 fixture **66.4/100**; realistic-tenant replica
   **72.1 → 91.0** after operator remediation — replica, NOT live
   evidence. Those historical/replica verdicts were **RECOVERY NOT PROVEN**; current full tenant is **90.3/100 PARTIALLY PROVEN**.
@@ -179,7 +180,8 @@ check map in docs/TESTING.md.
   moving the default group; fresh capture + cross-tenant app diff
   **90.3/100 PARTIALLY PROVEN**, certificate `80663adc…`. Data
   credit 0.7813, configuration **IDENTICAL**, permission credit
-  0.99, workflow **IDENTICAL**, user credit **0.7054**,
+  0.99, workflow **IDENTICAL 22/22** (project workflow status
+  structure per issue type only), user credit **0.7054**,
   dependency **IDENTICAL**. Honest ceiling **93.7** (page-ID remap
   + issue `created` reset keep 100/100 IDENTICAL cross-tenant
   impossible today). Named dead-ends: Chat Notifications /
@@ -254,10 +256,18 @@ check map in docs/TESTING.md.
   (`bruno/`, no secret) over a local evidence server;
   `npm run test:bruno` 25/25 in CI. Local/replica checks — live
   verdict unchanged.
-- **Honest boundary:** RECOVERY NOT PROVEN. Workflow API capture
-  UNVERIFIED, live drift-alert delivery not yet proven, live 80+
-  score not proven (85.4 is projection/replica only), RECOVERABLE
-  never claimed from metadata.
+- **Honest boundary (current):** full tenant **90.3/100 RECOVERY
+  PARTIALLY PROVEN**, not RECOVERABLE. Workflow **IDENTICAL 22/22**
+  covers only project workflow status structure per issue type via
+  `GET /rest/api/3/project/{key}/statuses` (plus status items):
+  the global workflow registry, workflow schemes/assignments,
+  transitions, validators, conditions and post-functions are not
+  captured, so workflow recovery beyond project statuses is
+  **NOT PROVEN**. Live drift-alert delivery is not yet proven, and
+  RECOVERABLE is never claimed from metadata. (Earlier rungs above
+  that read workflow API capture UNVERIFIED / live 80+ not proven
+  are the labelled historical state before the 21 Dec capture fix
+  and the 87.2/89/90.3 diffs.)
 
 ## Five questions
 1. What is actually backed up?

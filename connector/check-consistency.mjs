@@ -202,7 +202,7 @@ export function checkConsistency(root = process.cwd()) {
       '51.1/100', '66.4/100', '72.1 → 91.0',
       'npm run verify:evidence', 'verify-evidence-bundle.mjs',
       'd263b48f', 'bfbfe038', 'KAN-11', 'Playwright e2e 7/7',
-      'RECOVERY NOT PROVEN', 'live 80+'])
+      'RECOVERY NOT PROVEN', 'workflow IDENTICAL 22/22'])
     if (!readme.includes(claim))
       problems.push(`README latest-evidence summary missing claim: ${claim}`);
   // Restore adversarial suite + Bruno must stay wired in docs and CI.
@@ -234,6 +234,22 @@ export function checkConsistency(root = process.cwd()) {
       !frontend.includes('Item-level verification report export') ||
       !itemExport.includes('itemListsComplete'))
     problems.push('item-level verification report export missing from README/EVIDENCE/UI/module');
+  // Workflow IDENTICAL is project-status scope only: every surface that
+  // states the current workflow result must also state what capture does
+  // NOT cover (global registry / transitions / validators / conditions /
+  // post-functions), and the stale pre-fix honest-boundary bullet
+  // (workflow API capture UNVERIFIED as current state) must not return.
+  const judge = read('docs/JUDGE-EVIDENCE-PACK.md');
+  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
+      ['JUDGE-EVIDENCE-PACK', judge], ['frontend', frontend],
+      ['manifest.yml', manifest],
+      ['SEMANTIC-MANIFEST-CAPTURE', captureDoc]])
+    for (const frag of ['global workflow registry', 'transitions',
+        'validators', 'conditions', 'post-functions', 'not captured'])
+      if (!text.toLowerCase().replace(/\s+/g, ' ').includes(frag))
+        problems.push(`${name} missing workflow scope limit: ${frag}`);
+  if (readme.includes('**Honest boundary:** RECOVERY NOT PROVEN. Workflow API capture'))
+    problems.push('README stale honest-boundary bullet (pre-fix workflow UNVERIFIED as current)');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

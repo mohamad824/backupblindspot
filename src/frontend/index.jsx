@@ -271,7 +271,7 @@ const App = () => {
             site AND the target site — capture “source” in the source
             installation and “target” in the target installation (a Forge app
             cannot read another tenant), or capture both roles here for a
-            before/after restore into this same site. Scopes read:jira-user + manage:jira-configuration added for permission/workflow/user registries; a
+            before/after restore into this same site. Scopes read:jira-user + manage:jira-configuration added for permission/user registries and project workflow statuses; workflow capture is project workflow status structure per issue type via /rest/api/3/project/KEY/statuses (plus status items) only — the global workflow registry, workflow schemes/assignments, transitions, validators, conditions and post-functions are not captured, so workflow IDENTICAL covers that scope only; a
             component the held scopes cannot read fails closed present:false
             with the failure named and diffs as UNVERIFIED, never identical;
             dependency stays UNVERIFIED without an operator inventory
@@ -372,7 +372,7 @@ const App = () => {
             HTTP 200 — then 89, then 90.3 after user alignment:
             Attester provisioned, 8 empty extra groups deleted).
             Data credit 0.7813, configuration IDENTICAL, permission
-            credit 0.99, workflow IDENTICAL, user credit 0.7054,
+            credit 0.99, workflow IDENTICAL 22/22 (project statuses only; global workflow registry, transitions, validators, conditions and post-functions are not captured), user credit 0.7054,
             dependency IDENTICAL; certificate 80663adc. Full-tenant
             verdict is PARTIALLY PROVEN, not RECOVERABLE; honest
             ceiling 93.7/100 (page-ID remap + issue created reset).

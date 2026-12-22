@@ -34,7 +34,7 @@ honestly with the exact capture still needed.
 | 4 | Restore execution log | **PROVEN** | Recorded in `docs/EVIDENCE.md` + `docs/EMPTY-TENANT-DRILL.md`: Data transfer plans `RESTORE-20261221-JIRA` Complete 07:21 WIB (4/4 projects, 25/25 work items, 96.8 KB attachments) and `RESTORE-20261221-CONFLUENCE` Complete 07:26 WIB (5/5 spaces, 23/23 pages, 128 KB). Vendor history screen captured 22 Dec: `docs/evidence-screenshots/07-data-transfer-2-plans-complete.pdf` shows both plans Complete (expires in 13 days at capture). No raw Atlassian plan-export file exists; the vendor history capture plus operator record is the log evidence. |
 | 5 | Screenshot after restore | **PROVEN** | Current target state captured 22 Dec (`docs/evidence-screenshots/`): Jira same 4 projects (`03-target-jira-4-projects.pdf`), Confluence same 5 spaces (`04-target-confluence-5-spaces.pdf`), BackupBlindspot target screen showing the then-current 87.2 PARTIALLY PROVEN rung (current score 90.3; screenshot predates it) (`05-target-backupblindspot-87-2-partially-proven.pdf`), semantic diff section (`06-semantic-diff-section.pdf`). |
 | 6 | Object counts before/after | **PROVEN** | Restore counts: Jira 4/4 projects, 25/25 issues; Confluence 5/5 spaces, 23/23 pages. Final capture counts source→target: data 64→60, configuration 101→101, permission 715→715, workflow 22→22, user 41→52, dependency 7→7. |
-| 7 | Integrity check result | **PROVEN** | Semantic Recovery Diff printed by the app: latest **90.3/100 PARTIALLY PROVEN** (22 Dec, certificate `80663adc…`), complete, zero UNVERIFIED. Configuration IDENTICAL, workflow IDENTICAL, dependency IDENTICAL, permission 0.99 near-identical (not labelled IDENTICAL), data 0.7813, user 0.7054. Earlier rungs 87.2 (latest certificate `80663adc…` (earlier 87.2 certificate `5b6bde21…`)) and 89 also printed live. Verifiers: `npm run verify:evidence` (4 verifiers, tamper rejected). |
+| 7 | Integrity check result | **PROVEN** | Semantic Recovery Diff printed by the app: latest **90.3/100 PARTIALLY PROVEN** (22 Dec, certificate `80663adc…`), complete, zero UNVERIFIED. Configuration IDENTICAL, workflow IDENTICAL 22/22 (project-status scope only, see Honest bounds), dependency IDENTICAL, permission 0.99 near-identical (not labelled IDENTICAL), data 0.7813, user 0.7054. Earlier rungs 87.2 (latest certificate `80663adc…` (earlier 87.2 certificate `5b6bde21…`)) and 89 also printed live. Verifiers: `npm run verify:evidence` (4 verifiers, tamper rejected). |
 | 8 | Objects that failed to recover | **PARTIAL** | Aggregate list from the diff (below). Item-level names for every missing/extra object were not all exported from the UI; categories and counts are exact, individual identities are hashed in manifests. |
 
 ### Failed / changed objects (item 8 detail, from the current 90.3 diff)
@@ -56,8 +56,12 @@ honestly with the exact capture still needed.
   named gap. The item-level report merges the exporting
   installation's user registry in (app/system users hash-only,
   emails never exported).
-- **Configuration, workflow, dependency**: nothing missing —
-  IDENTICAL.
+- **Configuration, workflow, dependency**: nothing missing within
+  the captured scope — IDENTICAL (workflow 22/22 project workflow
+  status structure per issue type; global workflow registry,
+  workflow schemes/assignments, transitions, validators, conditions
+  and post-functions are not captured, so nothing is claimed about
+  them).
 
 ## Test matrix (6 tests)
 
@@ -91,7 +95,12 @@ diff screen **PROVEN**; data transfer history **PROVEN**.
 ## Honest bounds
 
 Full-tenant verdict is **PARTIALLY PROVEN, not RECOVERABLE**;
-honest ceiling **93.7/100** (page-ID remap, issue `created` reset). The
+honest ceiling **93.7/100** (page-ID remap, issue `created` reset).
+Workflow IDENTICAL 22/22 covers project workflow status structure
+per issue type via `GET /rest/api/3/project/{key}/statuses` (plus
+status items) only: the global workflow registry, workflow
+schemes/assignments, transitions, validators, conditions and
+post-functions are not captured. The
 narrow PRV1/PRV drill is separately **RECOVERABLE — PROVEN BY
 DRILL** (100/100, 23/23 rules, RTO 19 ms / RPO 5 ms on a small
 operator dataset). One tenant pair, operator-run, non-production;
