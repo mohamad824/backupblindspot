@@ -4,7 +4,7 @@ Pipeline (.github/workflows/audit.yml): fresh npm ci, full test suite,
 restore adversarial suite, Bruno checks, check:docs, Gitleaks, OSV-Scanner, Trivy, Semgrep, zizmor, actionlint,
 CodeQL, OWASP ZAP baseline on push/PR.
 
-**Current state (22 Dec 2026):** production **v6.7.0**, tests
+**Current state (22 Dec 2026):** production **v6.8.0** (deployed 22 Dec 2026, installations major 6 Up-to-date), tests
 **307/307**, live full-tenant diff **90.3/100 RECOVERY PARTIALLY
 PROVEN**, ceiling **93.7**; recorded live export
 `2026-12-21T23:55:16.618Z`, certificate `437aca17…`,
@@ -13,8 +13,9 @@ PROVEN**, ceiling **93.7**; recorded live export
 pending-browser-video. Workflow IDENTICAL 22/22 is project-status
 scope only (global registry/schemes/transitions/validators/
 conditions/post-functions not captured); UI workflow-boundary wording
-in source commit `490d751` is **not yet deployed** (Forge token
-revoked, owner chose to skip deploy; production v6.7.0 predates it).
+in source commit `490d751` is **now deployed** in production
+**v6.8.0** (deployed 22 Dec 2026, installations major 6 Up-to-date,
+same major as historical v6.7.0).
 Historical ladder 51.1 → 87.2 → 89.0 → 90.3, labelled as history.
 
 State at 21 Dec 2026 (historical): policy v5, 23 rules, 13 modules,

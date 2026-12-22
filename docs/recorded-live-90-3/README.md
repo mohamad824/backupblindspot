@@ -113,6 +113,12 @@ this is the reconciled mapping, also recorded inside `bundle.json`:
   structure per issue type only. The global workflow registry,
   workflow schemes/assignments, transitions, validators, conditions
   and post-functions are not captured.
+- **App version at export (historical):** the bundle records
+  `productionAppVersion` 6.7.0, the historical production version at
+  export time; current production is **v6.8.0**, deployed 22 Dec 2026
+  with installations major 6 Up-to-date and the UI workflow-boundary
+  wording (commit `490d751`) now deployed. The bundle itself is a
+  recorded artefact and is not edited to the new version.
 - **Screenshot 90.3: pending-browser-video.** No 90.3 screenshot is
   shipped yet; `docs/evidence-screenshots/05-target-backupblindspot-87-2-partially-proven.pdf`
   shows the earlier 87.2 rung and predates 90.3.

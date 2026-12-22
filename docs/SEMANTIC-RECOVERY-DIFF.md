@@ -170,7 +170,7 @@ in a browser; resolver proven by tests + CLI.
 
 Tests then: 267/267 (historical 20 Dec suite; current suite
 307/307, live full-tenant 90.3/100 RECOVERY PARTIALLY PROVEN,
-ceiling 93.7, production v6.7.0 — see `docs/recorded-live-90-3/`)
+ceiling 93.7, production v6.8.0 deployed 22 Dec 2026, installations major 6 Up-to-date, UI workflow-boundary wording commit `490d751` now deployed, historical v6.7.0 superseded — see `docs/recorded-live-90-3/`)
 (`test/semantic-recovery-diff.test.js`, 12: identical,
 semantic field diffs, missing/extra, unverified fail-closed, score cap +
 lying-summary rejection, recorded-real fixture, certificate Node+Python

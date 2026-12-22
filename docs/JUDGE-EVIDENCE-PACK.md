@@ -47,7 +47,7 @@ honestly with the exact capture still needed.
 - **Data** (37 identical, 26 changed, 1 missing, 1 extra): 22
   Confluence pages restored under new page IDs (identityMap pairs,
   half credit — content present, identity changed); recreated issues
-  also CHANGED. Since production v6.7.0 (22 Dec 2026) the app exports
+  also CHANGED. Since historical production v6.7.0 (22 Dec 2026; current production v6.8.0) the app exports
   an **Item-level verification report** naming every
   changed/missing/extra item per component (all six), so no residual
   item remains unnamed in exported evidence; see below.
@@ -109,7 +109,7 @@ Workflow IDENTICAL 22/22 covers project workflow status structure
 per issue type via `GET /rest/api/3/project/{key}/statuses` (plus
 status items) only: the global workflow registry, workflow
 schemes/assignments, transitions, validators, conditions and
-post-functions are not captured. The workflow-boundary wording in the UI source (commit `490d751`) is **not yet deployed**: production remains **v6.7.0**, which predates that wording; the Forge token was revoked and the owner chose to skip the deploy, so the production UI must not be claimed to show that exact text. The boundary itself is stated here and in the docs/manifest. The
+post-functions are not captured. The workflow-boundary wording in the UI source (commit `490d751`) is **now deployed**: production **v6.8.0** was deployed 22 Dec 2026 with installations major 6 Up-to-date (same major as historical v6.7.0), so the production UI shows that exact text. The boundary itself is also stated here and in the docs/manifest. Tests **307/307**, certificate `437aca17…`, `itemListsComplete=true`, screenshot 90.3 pending-browser-video. The
 narrow PRV1/PRV drill is separately **RECOVERABLE — PROVEN BY
 DRILL** (100/100, 23/23 rules, RTO 19 ms / RPO 5 ms on a small
 operator dataset). One tenant pair, operator-run, non-production;

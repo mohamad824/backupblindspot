@@ -62,12 +62,12 @@ check map in docs/TESTING.md.
   user 41, dependency 7; workflow UNVERIFIED (Authentication
   Required), complete=false. A capture is not a restore and does
   not by itself prove recovery.
-- **Current score:** live full-tenant diff **90.3/100 RECOVERY PARTIALLY PROVEN**, ceiling **93.7**, production **v6.7.0**, tests **307/307**; latest recorded live export `2026-12-21T23:55:16.618Z`, certificate `437aca17…`, `itemListsComplete=true`, bundle `docs/recorded-live-90-3/bundle.json` (recorded-live-export; raw manifests not shipped, not fabricated; screenshot 90.3 pending-browser-video); data 0.7813 (37/26/1/1), configuration IDENTICAL 101/101, permission 0.99 (712/3/0/0, residuals KAN/SAM1/SRT2 Simplified Permission Scheme), workflow IDENTICAL 22/22 (project-status scope
+- **Current score:** live full-tenant diff **90.3/100 RECOVERY PARTIALLY PROVEN**, ceiling **93.7**, production **v6.8.0** (deployed 22 Dec 2026, installations major 6 Up-to-date), tests **307/307**; latest recorded live export `2026-12-21T23:55:16.618Z`, certificate `437aca17…`, `itemListsComplete=true`, bundle `docs/recorded-live-90-3/bundle.json` (recorded-live-export; raw manifests not shipped, not fabricated; screenshot 90.3 pending-browser-video); data 0.7813 (37/26/1/1), configuration IDENTICAL 101/101, permission 0.99 (712/3/0/0, residuals KAN/SAM1/SRT2 Simplified Permission Scheme), workflow IDENTICAL 22/22 (project-status scope
   only — see Honest boundary below), user 0.7054, dependency IDENTICAL. Historical ladder: raw restore upper bound **51.1/100**;
   recorded-real v2 fixture **66.4/100**; realistic-tenant replica
   **72.1 → 91.0** after operator remediation — replica, NOT live
   evidence. Those historical/replica verdicts were **RECOVERY NOT PROVEN**; current full tenant is **90.3/100 PARTIALLY PROVEN**.
-- **Item-level verification report (22 Dec 2026, production v6.7.0):**
+- **Item-level verification report (22 Dec 2026, introduced in historical v6.7.0; current production v6.8.0):**
   every diff now exports a timestamped, copyable report naming every
   changed/missing/extra item per component (data, configuration,
   permission, workflow, user, dependency) with field-level diffs,
@@ -270,10 +270,11 @@ check map in docs/TESTING.md.
   recomputing 90.3/93.7 from the exact recorded counts). Tampering
   with any bundle fails verification; the suite asserts that.
 - **Version naming (read this first):** two different numbers, do not
-  merge them. The **Forge production app version 6.7.0** (major
+  merge them. The **Forge production app version 6.8.0** (major
   version 6, Up-to-date on freshmandate.atlassian.net and
   freshmandate-restore-20261221.atlassian.net per `forge install
-  list`, 22 Dec 2026) is Atlassian's app-version numbering, bumped by
+  list`, deployed 22 Dec 2026; installations major 6 Up-to-date,
+  same major as historical v6.7.0) is Atlassian's app-version numbering, bumped by
   the 21 Dec space-permission scope change (read/write
   space.permission for the operator role-assignment remediation;
   source + target installations upgraded major 6 Up-to-date). The **package/source version 3.16.0**
@@ -311,7 +312,7 @@ check map in docs/TESTING.md.
   the global workflow registry, workflow schemes/assignments,
   transitions, validators, conditions and post-functions are not
   captured, so workflow recovery beyond project statuses is
-  **NOT PROVEN**. The workflow-boundary wording in the UI source (commit `490d751`) is **not yet deployed**: production remains **v6.7.0**, which predates that wording; the Forge token was revoked and the owner chose to skip the deploy, so the production UI must not be claimed to show that exact text. The boundary itself is stated here and in the docs/manifest.
+  **NOT PROVEN**. The workflow-boundary wording in the UI source (commit `490d751`) is **now deployed**: production **v6.8.0** was deployed 22 Dec 2026 with installations major 6 Up-to-date (same major as historical v6.7.0), so the production UI shows that exact text. The boundary itself is also stated here and in the docs/manifest.
   Live drift-alert delivery is not yet proven, and
   RECOVERABLE is never claimed from metadata. (Earlier rungs above
   that read workflow API capture UNVERIFIED / live 80+ not proven
@@ -380,7 +381,7 @@ docs/EVIDENCE.md (MCP sync entry).
   KAN-11 created.
 - **Historical raw-restore result:** Recovery Completeness Score was an
   **upper bound of 51.1/100**, verdict **RECOVERY NOT PROVEN** then;
-  current live diff is **90.3/100 RECOVERY PARTIALLY PROVEN** (ceiling 93.7, production v6.7.0, tests 307/307) — page IDs remapped, 8 "(migrated)" fields,
+  current live diff is **90.3/100 RECOVERY PARTIALLY PROVEN** (ceiling 93.7, production v6.8.0, tests 307/307) — page IDs remapped, 8 "(migrated)" fields,
   260 permission items missing, target apps missing (dependency 7→4),
   workflow API capture UNVERIFIED. Recorded-real fixture: **25/100**; recorded-real v2 fixture
   (documented 21 Dec aggregate evidence, user UNVERIFIED): **66.4/100**,

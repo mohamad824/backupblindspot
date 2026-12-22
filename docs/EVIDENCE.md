@@ -1467,7 +1467,7 @@ for Jira was uninstalled from both source and target tenants the
 same day; billing shows only a Reactivate option, no active
 subscription, plan, price, cycle, or next bill date.
 
-## Item-level verification report export (22 Dec 2026, production v6.7.0)
+## Item-level verification report export (22 Dec 2026, historical production v6.7.0; current production v6.8.0)
 
 Gap analysis and diff export expanded from aggregates to item level:
 all six components (data, configuration, permission, workflow, user,
@@ -1494,8 +1494,9 @@ ceiling 93.7. Regression tests `test/item-level-export.test.js`
 residuals, structured permission naming, registry merge with app
 hash-only privacy, capped-export warning); suite then **303/303** (historical;
 current suite 307/307 after the recorded-live verifier tests).
-Production **v6.7.0** deployed (forge lint clean), source and target
-installations major 6 Up-to-date. Checklist scenario 9 (compare
+Historical production **v6.7.0** was then deployed (forge lint clean), source and target
+installations major 6 Up-to-date; current production is **v6.8.0**
+(deployed 22 Dec 2026, installations major 6 Up-to-date). Checklist scenario 9 (compare
 source and target, every difference identified) moves PARTIAL ->
 PROVEN on this export; see `docs/VERIFICATION-CHECKLIST-20261222.md`.
 
@@ -1542,9 +1543,11 @@ and data/user residual item names are not re-derivable from the repo
 alone. **Screenshot 90.3: pending-browser-video** (the shipped
 target screenshot PDF shows the 87.2 rung and predates 90.3).
 
-Deploy boundary (22 Dec 2026): the workflow-boundary wording in the
-UI source (commit `490d751`) is **not yet deployed** — production
-remains **v6.7.0**, which predates that wording; the Forge token was
-revoked and the owner chose to skip the deploy (no new token, no
-deploy). The production UI must not be claimed to show that exact
-text; the boundary is stated in README/docs/manifest and source.
+Deploy completed (22 Dec 2026): the workflow-boundary wording in the
+UI source (commit `490d751`) is **now deployed** — production
+**v6.8.0** was deployed 22 Dec 2026, installations major 6 Up-to-date
+(same major as historical v6.7.0). The production UI shows that exact
+text; the boundary is also stated in README/docs/manifest and source.
+Suite remains **307/307**, score **90.3/100 RECOVERY PARTIALLY
+PROVEN**, ceiling **93.7**, certificate `437aca17…`,
+`itemListsComplete=true`, screenshot 90.3 pending-browser-video.

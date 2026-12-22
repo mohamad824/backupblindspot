@@ -99,7 +99,7 @@ export function checkConsistency(root = process.cwd()) {
   for (const [name, text] of [['README', readme], ['ATLASSIAN-INTEGRATION', integration],
       ['RESTORE-EVIDENCE', restoreEvidence], ['CONNECTORS', connectors]]) {
     const versions = [...text.matchAll(/production v(\d+\.\d+\.\d+)/gi)].map(m => m[1]);
-    if (versions.some(v => v !== pkg.version && v !== '6.7.0'))
+    if (versions.some(v => v !== pkg.version && v !== '6.8.0'))
       problems.push(`${name} carries stale production version(s): ${[...new Set(versions)].join(',')}`);
   }
   // Semantic Recovery Diff claims must stay explicit + honest everywhere.
@@ -195,7 +195,7 @@ export function checkConsistency(root = process.cwd()) {
       if (!text.includes(claim))
         problems.push(`${name} missing realistic-tenant claim: ${claim}`);
   // Judge one-screen summary must stay present + complete in README.
-  for (const claim of ['Latest evidence (22 Dec 2026)', '90.3/100 RECOVERY PARTIALLY PROVEN', 'ceiling 93.7', 'production v6.7.0', '307/307',
+  for (const claim of ['Latest evidence (22 Dec 2026)', '90.3/100 RECOVERY PARTIALLY PROVEN', 'ceiling 93.7', 'production **v6.8.0**', '307/307',
       'freshmandate-restore-20261221', '4/4 projects, 25/25 work items',
       '5/5 spaces, 23/23 pages', '904e5fcf', '2dbad318',
       'data 64, configuration 101, permission 585',
@@ -217,7 +217,7 @@ export function checkConsistency(root = process.cwd()) {
   // Version naming must stay explicit: Forge production app version
   // (Atlassian numbering, major 6) is not the package/source version.
   // Dated production v<pkg> claims are historical deployment records.
-  if (!readme.includes('Forge production app version 6.7.0') ||
+  if (!readme.includes('Forge production app version 6.8.0') ||
       !readme.includes(`package/source version ${pkg.version}`) ||
       !testing.includes('Audit checklist (21 Dec 2026)'))
     problems.push('version-naming distinction or 21 Dec audit table missing');
@@ -293,9 +293,12 @@ export function checkConsistency(root = process.cwd()) {
       !judge.includes('87.2-rung'))
     problems.push('JUDGE item 8 / manifest reconciliation regressed');
 
-  // Final-state pin (22 Dec 2026): every current-state surface must carry
-  // the same latest numbers, and stale figures may appear only as
-  // labelled history — never as the current/expected state.
+  // Final-state pin (22 Dec 2026, deploy completed): production v6.8.0
+  // deployed 22 Dec 2026, installations major 6 Up-to-date, and the UI
+  // workflow-boundary wording (commit 490d751) is now deployed. Every
+  // current-state surface must carry the same latest numbers; v6.7.0 may
+  // appear only as labelled history, and the undeployed / revoked-token /
+  // skipped-deploy wording must never return as the current state.
   const auditDoc = audit;
   const provenScope = read('docs/proven-scope-drill/README.md');
   for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
@@ -304,7 +307,7 @@ export function checkConsistency(root = process.cwd()) {
       ['EXTERNAL-VALIDATION', externalValidation]])
     for (const claim of ['307/307', '90.3', '93.7', '437aca17',
         'itemListsComplete', 'pending-browser-video', '490d751',
-        'not yet deployed'])
+        'v6.8.0', 'deployed 22 Dec 2026', 'major 6 Up-to-date'])
       if (!text.includes(claim))
         problems.push(`${name} missing final-state claim: ${claim}`);
   for (const [name, text] of [['README', readme], ['TESTING', testing],
@@ -312,12 +315,32 @@ export function checkConsistency(root = process.cwd()) {
       ['EXTERNAL-VALIDATION', externalValidation]])
     if (!text.includes('verify:recorded-live'))
       problems.push(`${name} missing verify:recorded-live command`);
-  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
-      ['JUDGE-EVIDENCE-PACK', judge], ['TESTING', testing]])
-    if (!/490d751[\s\S]{0,240}not yet deployed|not yet deployed[\s\S]{0,240}490d751/.test(text) ||
-        !/token was\s+revoked|token revoked/.test(text.replace(/\s+/g, ' ')) ||
-        !/skip the deploy|skip deploy|deploy skipped/.test(text.replace(/\s+/g, ' ')))
-      problems.push(`${name} lost undeployed-490d751 / revoked-token / skipped-deploy boundary`);
+  const currentSurfaces = [['README', readme], ['EVIDENCE', evidence],
+      ['JUDGE-EVIDENCE-PACK', judge], ['TESTING', testing],
+      ['ATLASSIAN-INTEGRATION', integration], ['AUDIT-REPORT', auditDoc],
+      ['EXTERNAL-VALIDATION', externalValidation],
+      ['FULL-TENANT-PROVEN-PATH', fullTenant],
+      ['VERIFICATION-CHECKLIST', checklist],
+      ['SEMANTIC-RECOVERY-DIFF', diffDoc],
+      ['recorded-live README', recordedReadme]];
+  for (const [name, text] of currentSurfaces) {
+    const flat = text.replace(/\s+/g, ' ');
+    if (!text.includes('v6.8.0') ||
+        !/490d751[^.]{0,240}(now deployed|deployed 22 Dec 2026)/.test(flat) ||
+        !flat.includes('major 6 Up-to-date'))
+      problems.push(`${name} lost deployed-v6.8.0 / 490d751-now-deployed / major-6-Up-to-date state`);
+    if (/490d751[^.]{0,300}not yet deployed|not yet deployed[^.]{0,300}490d751/.test(flat) ||
+        /token (was )?revoked/.test(flat) ||
+        /skip (the )?deploy|deploy skipped/.test(flat) ||
+        /production remains \*\*v6\.7\.0/.test(flat) ||
+        /(current (state|status|score|live|production)|production remains)[^.]{0,80}v6\.7\.0/i.test(flat))
+      problems.push(`${name} regressed to undeployed-490d751 / revoked-token / skipped-deploy / v6.7.0-as-current`);
+    for (const m of text.matchAll(/6\.7\.0/g)) {
+      const window = text.slice(Math.max(0, m.index - 200), m.index + 200);
+      if (!/historical/i.test(window))
+        problems.push(`${name} carries unlabelled v6.7.0 (must be labelled historical)`);
+    }
+  }
   if (/reports 267\/267|Current state 21 Dec 2026:[^\n]*267/.test(externalValidation + auditDoc))
     problems.push('stale 267/267 presented as current/expected');
   if (/semantic diff remains \*\*69\.5/.test(provenScope) ||

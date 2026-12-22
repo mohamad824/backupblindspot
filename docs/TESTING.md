@@ -9,7 +9,7 @@ deploys, installs, or touches a live Atlassian tenant.
 - **307/307** unit/security tests (`npm test`), adversarial suite
   **7/7** (`npm run test:adversarial`), Playwright e2e **7/7**
   (`npm run test:e2e`), `npm run check:docs` and
-  `npm run verify:evidence` green; production **v6.7.0**.
+  `npm run verify:evidence` green; production **v6.8.0** (deployed 22 Dec 2026, installations major 6 Up-to-date).
 - Live full-tenant score **90.3/100 RECOVERY PARTIALLY PROVEN**,
   ceiling **93.7** (not RECOVERABLE). Historical rungs — raw restore
   upper bound 51.1/100, then 66.4, 69.5, 70.2, 70.4, 78.5, 87.2, 89.0 —
@@ -23,7 +23,7 @@ deploys, installs, or touches a live Atlassian tenant.
   statuses is NOT PROVEN. The earlier "workflow API capture UNVERIFIED"
   wording describes the pre-fix recorded bundle (21 Dec, before the
   status-structure capture shipped) — it is not the current state.
-- Item-level verification report (production v6.7.0): every
+- Item-level verification report (introduced in historical v6.7.0; current production v6.8.0): every
   changed/missing/extra item named per component with uncapped lists;
   checked by `node --test test/item-level-export.test.js` (5/5, also
   inside `npm test`).
@@ -38,10 +38,11 @@ deploys, installs, or touches a live Atlassian tenant.
   `test/recorded-live-90-3.test.js` (4 tests). Raw manifests are not
   shipped and not fabricated; screenshot 90.3 is
   pending-browser-video.
-- UI workflow-boundary wording in source commit `490d751` is **not yet deployed**: production remains **v6.7.0** (predates that wording);
-  the Forge token was revoked and the owner chose to skip the deploy.
-  Do not claim the production UI shows that exact text; the boundary
-  is stated in README/docs/manifest and in the source.
+- UI workflow-boundary wording in source commit `490d751` is **now deployed**:
+  production **v6.8.0** was deployed 22 Dec 2026, installations major 6
+  Up-to-date (same major as historical v6.7.0). The production UI shows
+  that exact text; the boundary is also stated in README/docs/manifest
+  and in the source.
 
 ## Unit + security suite
 

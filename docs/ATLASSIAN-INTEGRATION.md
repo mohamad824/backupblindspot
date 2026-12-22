@@ -1,6 +1,6 @@
 # Atlassian integration — proof matrix
 
-**Current state (22 Dec 2026):** production **v6.7.0**, tests
+**Current state (22 Dec 2026):** production **v6.8.0** (deployed 22 Dec 2026, installations major 6 Up-to-date), tests
 **307/307**, live full-tenant diff **90.3/100 RECOVERY PARTIALLY
 PROVEN**, honest ceiling **93.7** (not RECOVERABLE); recorded live
 export `2026-12-21T23:55:16.618Z`, certificate `437aca17…`,
@@ -10,8 +10,9 @@ pending-browser-video. Workflow IDENTICAL 22/22 is project workflow
 status structure per issue type only — the global workflow registry,
 workflow schemes/assignments, transitions, validators, conditions and
 post-functions are not captured. The workflow-boundary wording in the
-UI source (commit `490d751`) is **not yet deployed** (production
-v6.7.0 predates it; Forge token revoked, owner chose to skip deploy).
+UI source (commit `490d751`) is **now deployed** in production
+**v6.8.0** (deployed 22 Dec 2026, installations major 6 Up-to-date,
+same major as historical v6.7.0).
 Historical rungs 51.1 / 87.2 / 89.0 are labelled history below/in
 EVIDENCE, not the current verdict. The matrix below was first written
 19 Dec 2026; dated figures in it are that day's record.
