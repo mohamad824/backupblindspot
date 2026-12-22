@@ -4,11 +4,35 @@ Every check below runs locally from a fresh clone and again in GitHub
 Actions (`.github/workflows/audit.yml`) on every push/PR. Nothing here
 deploys, installs, or touches a live Atlassian tenant.
 
+## Current state (22 Dec 2026) — read this first
+
+- **303/303** unit/security tests (`npm test`), adversarial suite
+  **7/7** (`npm run test:adversarial`), Playwright e2e **7/7**
+  (`npm run test:e2e`), `npm run check:docs` and
+  `npm run verify:evidence` green; production **v6.7.0**.
+- Live full-tenant score **90.3/100 RECOVERY PARTIALLY PROVEN**,
+  ceiling **93.7** (not RECOVERABLE). Historical rungs — raw restore
+  upper bound 51.1/100, then 66.4, 69.5, 70.2, 70.4, 78.5, 87.2, 89.0 —
+  are labelled historical wherever they appear below; they are not the
+  current verdict.
+- Workflow **IDENTICAL 22/22**: project workflow **status structure**
+  per issue type, captured via `GET /rest/api/3/project/{key}/statuses`
+  (plus status items). Scope limit: the global workflow registry,
+  workflow schemes/assignments, transitions, validators, conditions and
+  post-functions are not captured, so workflow recovery beyond project
+  statuses is NOT PROVEN. The earlier "workflow API capture UNVERIFIED"
+  wording describes the pre-fix recorded bundle (21 Dec, before the
+  status-structure capture shipped) — it is not the current state.
+- Item-level verification report (production v6.7.0): every
+  changed/missing/extra item named per component with uncapped lists;
+  checked by `node --test test/item-level-export.test.js` (5/5, also
+  inside `npm test`).
+
 ## Unit + security suite
 
 ```sh
 npm ci
-npm test          # 267/267
+npm test          # 303/303
 npm run check:docs
 ```
 
@@ -32,8 +56,21 @@ security surface that must never produce a bypass:
   independent Python verifier.
 - `test/restore-adversarial-suite.test.js` — the seven named restore
   scenarios below (`npm run test:adversarial`, 7/7).
+- `test/item-level-export.test.js` — item-level verification report:
+  uncapped full lists, residuals for all six components, every item
+  named with structured permission residuals, user registry merged with
+  app users hash-only (no email exported), capped diff warns it is not
+  exhaustive.
 
 ## Restore adversarial suite + Bruno (21 Dec 2026)
+
+The seven scenarios assert the **recorded** 21 Dec evidence bundles
+(the historical rungs) plus the labelled replica — that is what makes
+tampering/incompleteness checks meaningful. Where a scenario describes
+that recorded state (e.g. permission 585→325, workflow API capture
+UNVERIFIED in the old bundle), the current live state has since moved
+to 90.3/100 RECOVERY PARTIALLY PROVEN (ceiling 93.7) with workflow
+IDENTICAL 22/22 project-status structure; see "Current state" above.
 
 ```sh
 npm run test:adversarial   # 7/7 named scenarios
@@ -52,10 +89,15 @@ npm run bruno:serve        # optional: bru run bruno --env local
    author+body-hash / attachment filename+size+SHA-256 / relation
    type+endpoints mutation-detected item-level. Live comment/relation
    identity remains UNVERIFIED, zero credit.
-4. Permission + workflow — live permission 585→325 (322 identical /
-   3 changed / 260 missing) lowers score/verdict; workflow structure
-   manually identical (operator-attested), API capture UNVERIFIED;
-   replica workflow metadata CHANGED.
+4. Permission + workflow — in the recorded bundle, permission
+   585→325 (322 identical / 3 changed / 260 missing) lowers
+   score/verdict and workflow was only manually identical
+   (operator-attested) with API capture UNVERIFIED; replica workflow
+   metadata CHANGED. Current live state (22 Dec, after remediation):
+   permission credit 0.99 and workflow **IDENTICAL 22/22**
+   project-status structure via `/project/{key}/statuses` — global
+   workflow registry, schemes/assignments, transitions, validators,
+   conditions and post-functions not captured.
 5. Dependency — live 7→4, missing target apps named as blindspot
    (replica: FreshMandate, LastDayProof, Rewind apps); absent registry
    UNVERIFIED zero credit; restore-OK/dependency-missing = BLOCKED.
@@ -69,7 +111,8 @@ npm run bruno:serve        # optional: bru run bruno --env local
    drill STALE-DRILL, forged evidence UNVERIFIED, scope drift not
    RECOVERABLE; only the fresh signed complete drill reaches
    RECOVERABLE, labelled demo. Replica remediation 91.0 still
-   RECOVERY NOT PROVEN.
+   RECOVERY NOT PROVEN (replica label; the live full tenant is
+   separately 90.3/100 RECOVERY PARTIALLY PROVEN, ceiling 93.7).
 
 Bruno: `bruno/` holds six read-only requests (counts, semantic diff,
 dependency, tamper, incomplete, health) against
@@ -84,8 +127,15 @@ bundle + labelled replica, not live Atlassian proof.
 
 ```sh
 npx playwright install chromium   # once
-npm run test:e2e                  # builds harness, runs 7 specs
+npm run test:e2e                  # builds harness, runs 7 specs (7/7)
 ```
+
+Port safety: `reuseExistingServer` is always **false** and the harness
+binds a per-run free ephemeral port (OS-assigned; `E2E_PORT` overrides
+explicitly) — never a fixed shared port. A run therefore cannot
+silently test a different application that happens to be listening on
+a well-known port; if the chosen port is taken, Playwright fails
+loudly instead.
 
 `e2e/` bundles the **real** `src/frontend/index.jsx` with esbuild, aliasing
 only `@forge/react` (semantic DOM: Button→button, Heading→h1/h2/h3,
@@ -113,15 +163,23 @@ fail-closed in the harness. Details: `e2e/README.md`.
 npm run verify:evidence
 ```
 
-Runs the independent verifiers over the recorded bundles:
+Runs the independent verifiers over the recorded bundles. Those
+bundles record historical rungs, so their verdicts are the verdicts
+**at record time**, not the current live state (90.3/100 RECOVERY
+PARTIALLY PROVEN, ceiling 93.7):
 
 - `connector/verify-evidence-bundle.mjs` over
   `docs/EVIDENCE-BUNDLE-20261221.json` — recomputes the canonical SHA-256;
-  verdict RECOVERY NOT PROVEN, score upper bound 51.1.
+  recorded verdict RECOVERY NOT PROVEN, raw-restore score upper bound
+  51.1 (the historical starting rung).
 - `connector/verify-realistic-tenant.py` over
   `docs/realistic-tenant/evidence-bundle.json` — no shared code with the
   Node engine; recomputes checksum and both scores from component
-  credits × weights (raw 72.1, remediated 91).
+  credits × weights (raw 72.1, remediated 91; labelled replica, NOT
+  live evidence).
+- `connector/verify-proven-scope-drill.mjs` + `.py` over
+  `docs/proven-scope-drill/` — the narrow PRV1/PRV operator drill,
+  RECOVERABLE — PROVEN BY DRILL under its labelled scope only.
 
 Tampering is detected, not just claimed: editing a copy of either bundle
 (score inflated to 100 / verdict flipped / raw score 99.9) makes the
@@ -143,6 +201,13 @@ by commit SHA.
 
 ## Audit checklist (21 Dec 2026)
 
+Historical snapshot, kept verbatim as the audit record: figures in
+this table (249 tests, score upper bound 51.1, workflow API capture
+UNVERIFIED, RECOVERY NOT PROVEN) are the state **at audit time** and
+are superseded by "Current state (22 Dec 2026)" at the top of this
+file (303/303, 90.3/100 RECOVERY PARTIALLY PROVEN, ceiling 93.7,
+workflow IDENTICAL 22/22 project-status structure).
+
 Run at commit ca3bb95 (package/source version 3.16.0; Forge production
 app version 5.1.0 — see README "Version naming"). No deploy, no
 installation-link or video change in this audit.
@@ -157,8 +222,14 @@ installation-link or video change in this audit.
 | 6 | Playwright e2e: `npm run test:e2e` | PASS | 7 passed (7 specs, real frontend + core over a local harness, labelled not live evidence; live-only check fails closed in the harness). |
 | 7 | Evidence tampering: Node + Python verifiers | PASS | `npm run verify:evidence` exit 0: Node bundle ok:true, canonical SHA-256 `d263b48f…`, verdict RECOVERY NOT PROVEN, score upper bound 51.1; Python replica ok:true, raw 72.1, remediated 91, checksum `bfbfe038…`. Tampered copies rejected: Node verifier with score inflated to 100 → ok:false, exit 1; Python verifier with raw score 99.9 → ok:false ("checksum mismatch (tampered)", "raw: score 99.9 != derived 72.1"), exit 1. Originals untouched. |
 
-Honest boundary unchanged: RECOVERY NOT PROVEN, live 80+ score not
-proven, workflow API capture UNVERIFIED, pure clean/empty Atlassian
-tenant restore NOT PROVEN. This audit proves the checks above at
-ca3bb95 plus the docs/guard sync that records them; it is not a new
-live restore, deploy, or UI session.
+Honest boundary at audit time (21 Dec, superseded): RECOVERY NOT
+PROVEN, live 80+ score not proven, workflow API capture UNVERIFIED,
+pure clean/empty Atlassian tenant restore NOT PROVEN. Current honest
+boundary (22 Dec): live full tenant **90.3/100 RECOVERY PARTIALLY
+PROVEN**, ceiling **93.7**, not RECOVERABLE; workflow **IDENTICAL
+22/22** covers only project workflow status structure per issue type —
+the global workflow registry, workflow schemes/assignments,
+transitions, validators, conditions and post-functions are not
+captured. This audit proves the checks above at ca3bb95 plus the
+docs/guard sync that records them; it is not a new live restore,
+deploy, or UI session.

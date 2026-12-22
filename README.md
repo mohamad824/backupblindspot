@@ -9,6 +9,33 @@ Demo video (public, 4:20): https://youtu.be/WkrM4BC6R7s
 Not a backup app. Not a restore tool. Not a monitoring dashboard.
 **Backup success is not recovery proof.**
 
+## Verify in 5 minutes (judges, from a fresh clone)
+
+No deploy, no Atlassian tenant, no credentials — everything below runs
+locally against the shipped code and the recorded evidence bundles:
+
+```sh
+npm ci
+npm test                                        # 303/303 unit/security
+npm run test:adversarial                        # 7/7 named restore scenarios
+npm run verify:evidence                         # independent Node + Python verifiers, ok:true
+node --test test/item-level-export.test.js      # 5/5 item-level verification report
+```
+
+Expected: `npm test` reports 303 pass / 0 fail; the adversarial suite
+passes all 7 named scenarios (empty-target-only, counts, identity,
+permission + workflow, dependency, tampering rejected, incomplete never
+RECOVERABLE); `verify:evidence` exits 0 with `ok:true` from verifiers
+that share no code with the engine, so editing a recorded bundle's
+score/verdict/checksum is detected, not trusted; and the item-level
+report checks prove every changed/missing/extra item is named per
+component (data, configuration, permission, workflow, user, dependency)
+with uncapped lists (`itemListsComplete`), structured permission
+residuals, and app/system users hash-only (emails never exported).
+Current live state those checks support: **90.3/100 RECOVERY PARTIALLY
+PROVEN**, ceiling **93.7** — see "Latest evidence" below and the full
+check map in docs/TESTING.md.
+
 ## Latest evidence (22 Dec 2026)
 
 One-screen summary for judges; full record in docs/EVIDENCE.md, judge checklist audit + synthetic 100-tenant drill (88/100 full success after remediation, mean 99.3) in docs/JUDGE-EVIDENCE-PACK.md, 22 Dec verification checklist (10 scenarios + 8 items, pending-live marked) in docs/VERIFICATION-CHECKLIST-20261222.md, screenshot evidence (source/target/diff/data-transfer PDFs with SHA-256) in docs/evidence-screenshots/,

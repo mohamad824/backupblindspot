@@ -3,6 +3,11 @@
 Run: `npx playwright install chromium` once, then `npm run test:e2e`
 from the repo root. Overview of all checks: `docs/TESTING.md`.
 
+Port safety: `reuseExistingServer` is always false and the harness
+binds a per-run free ephemeral port (`E2E_PORT` overrides explicitly),
+never a fixed shared port — a run cannot silently test a different
+application listening on a well-known port; a taken port fails loudly.
+
 ## What runs
 
 - `build.mjs` bundles the **real** `src/frontend/index.jsx` with esbuild.

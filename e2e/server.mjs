@@ -36,7 +36,11 @@ import { remediationPlan } from '../src/core/recovery-remediation.js';
 import { formatGraphContext } from '../src/teamwork-graph.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const port = Number(process.env.E2E_PORT || 4173);
+// No fixed default port: Playwright passes a per-run free port via
+// E2E_PORT (see playwright.config.mjs); standalone runs get an ephemeral
+// port from the OS. A shared fixed port risks serving/testing the wrong
+// project's harness.
+const port = Number(process.env.E2E_PORT || 0);
 const nowIso = () => new Date().toISOString();
 
 // In-memory stand-ins for Forge KVS (receipt chain + usage days). Process
@@ -147,4 +151,4 @@ const server = createServer(async (req, res) => {
   }
 });
 server.listen(port, '127.0.0.1', () =>
-  console.log(`e2e harness on http://127.0.0.1:${port}`));
+  console.log(`e2e harness on http://127.0.0.1:${server.address().port}`));
