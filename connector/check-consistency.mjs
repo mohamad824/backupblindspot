@@ -195,7 +195,7 @@ export function checkConsistency(root = process.cwd()) {
       if (!text.includes(claim))
         problems.push(`${name} missing realistic-tenant claim: ${claim}`);
   // Judge one-screen summary must stay present + complete in README.
-  for (const claim of ['Latest evidence (22 Dec 2026)', '90.3/100 RECOVERY PARTIALLY PROVEN', 'ceiling 93.7', 'production v6.7.0', '303/303',
+  for (const claim of ['Latest evidence (22 Dec 2026)', '90.3/100 RECOVERY PARTIALLY PROVEN', 'ceiling 93.7', 'production v6.7.0', '307/307',
       'freshmandate-restore-20261221', '4/4 projects, 25/25 work items',
       '5/5 spaces, 23/23 pages', '904e5fcf', '2dbad318',
       'data 64, configuration 101, permission 585',
@@ -250,6 +250,48 @@ export function checkConsistency(root = process.cwd()) {
         problems.push(`${name} missing workflow scope limit: ${frag}`);
   if (readme.includes('**Honest boundary:** RECOVERY NOT PROVEN. Workflow API capture'))
     problems.push('README stale honest-boundary bullet (pre-fix workflow UNVERIFIED as current)');
+
+  // Recorded live 90.3 bundle: latest certificate/counts/labels must agree
+  // across README, JUDGE pack, EVIDENCE, FULL-TENANT, checklist and the
+  // bundle itself; the stale permission wording and a shipped-screenshot
+  // or shipped-raw-manifest claim must not return.
+  const recordedBundle = JSON.parse(read('docs/recorded-live-90-3/bundle.json'));
+  const recordedReadme = read('docs/recorded-live-90-3/README.md');
+  const checklist = read('docs/VERIFICATION-CHECKLIST-20261222.md');
+  if (recordedBundle.sourceLabel !== 'recorded-live-export' ||
+      recordedBundle.certificate?.hashPrefix !== '437aca17' ||
+      recordedBundle.exportedAt !== '2026-12-21T23:55:16.618Z' ||
+      recordedBundle.itemLevelExport?.itemListsComplete !== true ||
+      recordedBundle.rawManifests?.included !== false ||
+      recordedBundle.rawManifests?.fabricated !== false ||
+      recordedBundle.screenshot90_3?.status !== 'pending-browser-video' ||
+      recordedBundle.score !== 90.3 || recordedBundle.honestCeiling !== 93.7)
+    problems.push('recorded-live bundle labels/certificate/score drifted');
+  const permComp = (recordedBundle.components || [])
+    .find(c => c.component === 'permission');
+  if (permComp?.counts?.identical !== 712 || permComp?.counts?.changed !== 3 ||
+      permComp?.counts?.missing !== 0 || permComp?.counts?.extra !== 0 ||
+      !(permComp?.changedResiduals || []).includes('KAN Simplified Permission Scheme') ||
+      !(permComp?.changedResiduals || []).includes('SAM1 Simplified Permission Scheme') ||
+      !(permComp?.changedResiduals || []).includes('SRT2 Simplified Permission Scheme'))
+    problems.push('recorded-live permission counts/residuals drifted');
+  for (const [name, text] of [['README', readme], ['EVIDENCE', evidence],
+      ['JUDGE-EVIDENCE-PACK', judge], ['FULL-TENANT-PROVEN-PATH', fullTenant],
+      ['VERIFICATION-CHECKLIST', checklist],
+      ['recorded-live README', recordedReadme]])
+    for (const claim of ['437aca17', 'recorded-live-export',
+        '2026-12-21T23:55:16.618Z', 'pending-browser-video'])
+      if (!text.includes(claim))
+        problems.push(`${name} missing recorded-live claim: ${claim}`);
+  for (const [name, text] of [['JUDGE-EVIDENCE-PACK', judge],
+      ['VERIFICATION-CHECKLIST', checklist]])
+    if (/710 identical, 4 changed, 1 missing, 1 extra(?!.*superseded)/.test(text) &&
+        !text.includes('712 identical, 3 changed, 0 missing, 0 extra'))
+      problems.push(`${name} regressed to stale permission 710/4/1/1 as current`);
+  if (!judge.includes('712 identical, 3 changed, 0 missing, 0 extra') ||
+      !judge.includes('KAN Simplified Permission Scheme') ||
+      !judge.includes('87.2-rung'))
+    problems.push('JUDGE item 8 / manifest reconciliation regressed');
   return { ok: problems.length === 0, problems, version: pkg.version,
     testClaim: testClaims[0] || null, screenshots: shots.length };
 }

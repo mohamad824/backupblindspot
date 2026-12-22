@@ -1496,3 +1496,46 @@ Production **v6.7.0** deployed (forge lint clean), source and target
 installations major 6 Up-to-date. Checklist scenario 9 (compare
 source and target, every difference identified) moves PARTIAL ->
 PROVEN on this export; see `docs/VERIFICATION-CHECKLIST-20261222.md`.
+
+## Recorded live 90.3 export bundle — judge recomputation (22 Dec 2026)
+
+The live item-level verification report export was recorded at
+`2026-12-21T23:55:16.618Z` with `itemListsComplete=true` and
+certificate `437aca17…` (prefix recorded; full hash/signature not
+shipped). It supersedes the first 90.3 print (certificate
+`80663adc…`) as the latest recorded diff; score and verdict are
+unchanged: **90.3/100 RECOVERY PARTIALLY PROVEN**, honest ceiling
+**93.7**. Exact recorded components: data credit **0.7813**
+(37 identical, 26 changed, 1 missing, 1 extra), configuration
+**IDENTICAL 101/101**, permission credit **0.99** (712 identical,
+3 changed, 0 missing, 0 extra; changed residuals named: KAN, SAM1
+and SRT2 Simplified Permission Scheme — superseding the earlier
+710/4/1/1 judge-pack wording), workflow **IDENTICAL 22/22**
+(project workflow status structure per issue type only; global
+workflow registry, schemes/assignments, transitions, validators,
+conditions and post-functions not captured), user credit **0.7054**
+(38/3/2/15), dependency **IDENTICAL 7/7**.
+
+Shipped for judge recomputation as
+`docs/recorded-live-90-3/bundle.json`, source label
+**recorded-live-export**, canonical SHA-256 `c918f8eb…`, with two
+independent verifiers (`connector/verify-recorded-live-90-3.mjs`,
+`connector/verify-recorded-live-90-3.py`, wired into
+`npm run verify:evidence`) that re-derive credits, score, ceiling
+and verdict from the exact counts and reject tampering even when the
+checksum is recomputed (recorded facts are pinned in each verifier;
+`test/recorded-live-90-3.test.js`, suite **307/307**). Guide:
+`docs/recorded-live-90-3/README.md`.
+
+Manifest reconciliation: the `d1c71d59…` source / `89713b4a…`
+restored fingerprints and the data 64→60, user 41→52 counts quoted
+in the judge pack belong to the **87.2 rung**; the `2dbad318…`
+permission-585 source capture (21 Dec 14:22–14:23 WIB) is earlier
+still. The recorded 90.3 counts are source data 64, configuration
+101, permission 715, workflow 22, user 43, dependency 7 → restored
+64 / 101 / 715 / 22 / 56 / 7. **Raw source/restored manifests for
+the recorded export are not in this repo and are not fabricated**;
+the full item-list text is likewise not shipped, so manifest hashes
+and data/user residual item names are not re-derivable from the repo
+alone. **Screenshot 90.3: pending-browser-video** (the shipped
+target screenshot PDF shows the 87.2 rung and predates 90.3).

@@ -2,7 +2,10 @@
 
 Audit 22 Dec 2026 against an external review checklist. Production
 live cross-tenant diff **90.3/100 — RECOVERY PARTIALLY
-PROVEN** (22 Dec 2026, above 90, certificate `80663adc…`; data
+PROVEN** (22 Dec 2026, above 90, latest recorded live export
+certificate `437aca17…`, exported `2026-12-21T23:55:16.618Z`,
+source label **recorded-live-export**, bundle
+`docs/recorded-live-90-3/bundle.json`; data
 0.7813, user 0.7054, permission 0.99, configuration/workflow/
 dependency IDENTICAL; KAN-9..KAN-12 recreated, 11 groups created,
 Attester provisioned, 8 empty extra groups deleted after default
@@ -29,13 +32,13 @@ honestly with the exact capture still needed.
 | # | Item | Status | Evidence |
 |---|---|---|---|
 | 1 | Screenshot before backup | **PARTIAL** | Current source state captured 22 Dec (PDF page captures in `docs/evidence-screenshots/`): Jira 4 projects (`01-source-jira-4-projects.pdf`), Confluence 5 spaces (`02-source-confluence-5-spaces.pdf`). This is the source tenant's current state, **not** a historical screenshot from the original pre-backup moment — that moment was not captured, so this item stays PARTIAL. |
-| 2 | Backup manifest | **PROVEN** | Semantic manifests captured live in-app: source `d1c71d59…` (2026-12-21T14:22:34Z, 118,799 chars / 40 chunks; data 64, configuration 101, permission 715, workflow 22, user 41, dependency 7), target `89713b4a…` (2026-12-21T14:22:28Z; data 60, configuration 101, permission 715, workflow 22, user 52, dependency 7). Format: `docs/SEMANTIC-MANIFEST-CAPTURE.md`; earlier bundle `docs/EVIDENCE-BUNDLE-20261221.json`. |
-| 3 | Checksum / hash | **PROVEN** | Manifest fingerprints above; latest certificate `80663adc…` (earlier 87.2 certificate `5b6bde21…`); evidence bundle canonical SHA-256 recomputed by `node connector/verify-evidence-bundle.mjs` (ok:true, tamper breaks checksum); proven-scope bundle checksum in `docs/proven-scope-drill/`. |
+| 2 | Backup manifest | **PARTIAL** | Manifest reconciliation (rungs were previously quoted side by side): the semantic manifests with fingerprints in this repo are the **87.2-rung** captures — source `d1c71d59…` (2026-12-21T14:22:34Z, 118,799 chars / 40 chunks; data 64, configuration 101, permission 715, workflow 22, user 41, dependency 7), target `89713b4a…` (2026-12-21T14:22:28Z; data 60, configuration 101, permission 715, workflow 22, user 52, dependency 7). An earlier source capture (21 Dec 14:22–14:23 WIB, manifest `2dbad318…`, permission 585, workflow UNVERIFIED) predates the app-holder permission capture that raised permission to 715. For the **recorded 90.3 export** the exact counts are shipped in `docs/recorded-live-90-3/bundle.json` (source 64/101/715/22/43/7, restored 64/101/715/22/56/7), but the raw source/restored manifests are **not in this repo and are not fabricated** — hence PARTIAL for this item, not PROVEN. Format: `docs/SEMANTIC-MANIFEST-CAPTURE.md`; earlier bundle `docs/EVIDENCE-BUNDLE-20261221.json`; full reconciliation in `docs/recorded-live-90-3/README.md`. |
+| 3 | Checksum / hash | **PROVEN** | 87.2-rung manifest fingerprints above; latest recorded certificate `437aca17…` (prefix only shipped; earlier 90.3 certificate `80663adc…`, 87.2 certificate `5b6bde21…`); recorded-live bundle canonical SHA-256 `c918f8eb…` recomputed by both `node connector/verify-recorded-live-90-3.mjs` and `python3 connector/verify-recorded-live-90-3.py` (ok:true, tamper rejected even with a recomputed checksum); earlier evidence bundle checksum recomputed by `node connector/verify-evidence-bundle.mjs`; proven-scope bundle checksum in `docs/proven-scope-drill/`. |
 | 4 | Restore execution log | **PROVEN** | Recorded in `docs/EVIDENCE.md` + `docs/EMPTY-TENANT-DRILL.md`: Data transfer plans `RESTORE-20261221-JIRA` Complete 07:21 WIB (4/4 projects, 25/25 work items, 96.8 KB attachments) and `RESTORE-20261221-CONFLUENCE` Complete 07:26 WIB (5/5 spaces, 23/23 pages, 128 KB). Vendor history screen captured 22 Dec: `docs/evidence-screenshots/07-data-transfer-2-plans-complete.pdf` shows both plans Complete (expires in 13 days at capture). No raw Atlassian plan-export file exists; the vendor history capture plus operator record is the log evidence. |
-| 5 | Screenshot after restore | **PROVEN** | Current target state captured 22 Dec (`docs/evidence-screenshots/`): Jira same 4 projects (`03-target-jira-4-projects.pdf`), Confluence same 5 spaces (`04-target-confluence-5-spaces.pdf`), BackupBlindspot target screen showing the then-current 87.2 PARTIALLY PROVEN rung (current score 90.3; screenshot predates it) (`05-target-backupblindspot-87-2-partially-proven.pdf`), semantic diff section (`06-semantic-diff-section.pdf`). |
-| 6 | Object counts before/after | **PROVEN** | Restore counts: Jira 4/4 projects, 25/25 issues; Confluence 5/5 spaces, 23/23 pages. Final capture counts source→target: data 64→60, configuration 101→101, permission 715→715, workflow 22→22, user 41→52, dependency 7→7. |
-| 7 | Integrity check result | **PROVEN** | Semantic Recovery Diff printed by the app: latest **90.3/100 PARTIALLY PROVEN** (22 Dec, certificate `80663adc…`), complete, zero UNVERIFIED. Configuration IDENTICAL, workflow IDENTICAL 22/22 (project-status scope only, see Honest bounds), dependency IDENTICAL, permission 0.99 near-identical (not labelled IDENTICAL), data 0.7813, user 0.7054. Earlier rungs 87.2 (latest certificate `80663adc…` (earlier 87.2 certificate `5b6bde21…`)) and 89 also printed live. Verifiers: `npm run verify:evidence` (4 verifiers, tamper rejected). |
-| 8 | Objects that failed to recover | **PARTIAL** | Aggregate list from the diff (below). Item-level names for every missing/extra object were not all exported from the UI; categories and counts are exact, individual identities are hashed in manifests. |
+| 5 | Screenshot after restore | **PROVEN** | Current target state captured 22 Dec (`docs/evidence-screenshots/`): Jira same 4 projects (`03-target-jira-4-projects.pdf`), Confluence same 5 spaces (`04-target-confluence-5-spaces.pdf`), BackupBlindspot target screen showing the then-current 87.2 PARTIALLY PROVEN rung (current score 90.3; screenshot predates it) (`05-target-backupblindspot-87-2-partially-proven.pdf`), semantic diff section (`06-semantic-diff-section.pdf`). **Screenshot 90.3: pending-browser-video** — no 90.3 screenshot is shipped yet. |
+| 6 | Object counts before/after | **PROVEN** | Restore counts: Jira 4/4 projects, 25/25 issues; Confluence 5/5 spaces, 23/23 pages. 87.2-rung capture counts source→target: data 64→60, configuration 101→101, permission 715→715, workflow 22→22, user 41→52, dependency 7→7. Recorded 90.3 export counts source→restored: data 64→64, configuration 101→101, permission 715→715, workflow 22→22, user 43→56, dependency 7→7 (`docs/recorded-live-90-3/bundle.json`). |
+| 7 | Integrity check result | **PROVEN** | Semantic Recovery Diff printed by the app: latest recorded live export **90.3/100 PARTIALLY PROVEN** (exported `2026-12-21T23:55:16.618Z`, certificate `437aca17…`, `itemListsComplete=true`), complete, zero UNVERIFIED. Exact components: data 0.7813 (37/26/1/1), configuration IDENTICAL 101/101, permission 0.99 (712/3/0/0, near-identical, not labelled IDENTICAL), workflow IDENTICAL 22/22 (project-status scope only, see Honest bounds), user 0.7054 (38/3/2/15), dependency IDENTICAL 7/7. Judges recompute credits/score/ceiling/verdict from `docs/recorded-live-90-3/bundle.json` with the Node + Python verifiers (see `docs/recorded-live-90-3/README.md`). Earlier rungs 87.2 (certificate `5b6bde21…`), 89, and the first 90.3 print (certificate `80663adc…`) also printed live. Verifiers: `npm run verify:evidence` (6 verifiers, tamper rejected). |
+| 8 | Objects that failed to recover | **PARTIAL** | Exact counts per component from the recorded live export (below, `docs/recorded-live-90-3/bundle.json`); the live item-level export recorded `itemListsComplete=true` and the three permission residuals are named exactly. Still PARTIAL because the full item-list text and the raw manifests are not shipped in this repo, so every data/user residual item name is not re-derivable from the repo alone — nothing is fabricated to fill that gap. |
 
 ### Failed / changed objects (item 8 detail, from the current 90.3 diff)
 
@@ -46,11 +49,14 @@ honestly with the exact capture still needed.
   an **Item-level verification report** naming every
   changed/missing/extra item per component (all six), so no residual
   item remains unnamed in exported evidence; see below.
-- **Permission** (710 identical, 4 changed, 1 missing, 1 extra):
+- **Permission** (712 identical, 3 changed, 0 missing, 0 extra —
+  recorded live export; the earlier 710/4/1/1 wording is superseded):
   after operator remediation landed all 260 app-holder grants
-  (10 assignments, HTTP 200), a small residue differs; the item-level
-  report names each residual scheme and space-permission row
-  (space + operation + principal hash).
+  (10 assignments, HTTP 200), exactly three changed residuals remain,
+  named in the bundle: **KAN Simplified Permission Scheme**,
+  **SAM1 Simplified Permission Scheme**, and
+  **SRT2 Simplified Permission Scheme**. Credit stays capped at 0.99;
+  permission is near-identical, not IDENTICAL.
 - **User** (38 identical, 3 changed, 2 missing, 15 extra): app/
   system accounts and target provisioning differ; this remains a
   named gap. The item-level report merges the exporting
@@ -90,7 +96,8 @@ In `docs/evidence-screenshots/`, SHA-256 per file:
 
 Status: before-state source **PARTIAL** (current capture, not the
 historical pre-backup moment); after-state target **PROVEN**;
-diff screen **PROVEN**; data transfer history **PROVEN**.
+diff screen **PROVEN** for the 87.2 rung it shows — **screenshot
+90.3: pending-browser-video**; data transfer history **PROVEN**.
 
 ## Honest bounds
 

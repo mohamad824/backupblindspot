@@ -16,13 +16,14 @@ locally against the shipped code and the recorded evidence bundles:
 
 ```sh
 npm ci
-npm test                                        # 303/303 unit/security
+npm test                                        # 307/307 unit/security
 npm run test:adversarial                        # 7/7 named restore scenarios
 npm run verify:evidence                         # independent Node + Python verifiers, ok:true
+npm run verify:recorded-live                    # recompute recorded live 90.3 from its bundle
 node --test test/item-level-export.test.js      # 5/5 item-level verification report
 ```
 
-Expected: `npm test` reports 303 pass / 0 fail; the adversarial suite
+Expected: `npm test` reports 307 pass / 0 fail; the adversarial suite
 passes all 7 named scenarios (empty-target-only, counts, identity,
 permission + workflow, dependency, tampering rejected, incomplete never
 RECOVERABLE); `verify:evidence` exits 0 with `ok:true` from verifiers
@@ -32,9 +33,17 @@ report checks prove every changed/missing/extra item is named per
 component (data, configuration, permission, workflow, user, dependency)
 with uncapped lists (`itemListsComplete`), structured permission
 residuals, and app/system users hash-only (emails never exported).
-Current live state those checks support: **90.3/100 RECOVERY PARTIALLY
-PROVEN**, ceiling **93.7** — see "Latest evidence" below and the full
-check map in docs/TESTING.md.
+`verify:recorded-live` recomputes the recorded live **90.3/100
+RECOVERY PARTIALLY PROVEN** score, ceiling **93.7** and verdict from
+the exact counts in `docs/recorded-live-90-3/bundle.json`
+(source label **recorded-live-export**, certificate `437aca17…`,
+exported `2026-12-21T23:55:16.618Z`, `itemListsComplete=true`) with
+independent Node + Python verifiers; tampering is rejected even with
+a recomputed checksum. Raw manifests are not shipped and not
+fabricated — see `docs/recorded-live-90-3/README.md`. Current live
+state those checks support: **90.3/100 RECOVERY PARTIALLY PROVEN**,
+ceiling **93.7** — see "Latest evidence" below and the full check map
+in docs/TESTING.md.
 
 ## Latest evidence (22 Dec 2026)
 
@@ -53,7 +62,7 @@ check map in docs/TESTING.md.
   user 41, dependency 7; workflow UNVERIFIED (Authentication
   Required), complete=false. A capture is not a restore and does
   not by itself prove recovery.
-- **Current score:** live full-tenant diff **90.3/100 RECOVERY PARTIALLY PROVEN**, ceiling **93.7**, production **v6.7.0**, tests **303/303**; data 0.7813, configuration IDENTICAL, permission 0.99, workflow IDENTICAL 22/22 (project-status scope
+- **Current score:** live full-tenant diff **90.3/100 RECOVERY PARTIALLY PROVEN**, ceiling **93.7**, production **v6.7.0**, tests **307/307**; latest recorded live export `2026-12-21T23:55:16.618Z`, certificate `437aca17…`, `itemListsComplete=true`, bundle `docs/recorded-live-90-3/bundle.json` (recorded-live-export; raw manifests not shipped, not fabricated; screenshot 90.3 pending-browser-video); data 0.7813 (37/26/1/1), configuration IDENTICAL 101/101, permission 0.99 (712/3/0/0, residuals KAN/SAM1/SRT2 Simplified Permission Scheme), workflow IDENTICAL 22/22 (project-status scope
   only — see Honest boundary below), user 0.7054, dependency IDENTICAL. Historical ladder: raw restore upper bound **51.1/100**;
   recorded-real v2 fixture **66.4/100**; realistic-tenant replica
   **72.1 → 91.0** after operator remediation — replica, NOT live
@@ -67,8 +76,13 @@ check map in docs/TESTING.md.
   merged in (app/system users hash-only, emails never exported).
   Item lists are uncapped for the export (`itemListsComplete=true`
   only when list lengths match exact diff counts; a capped diff
-  warns it is not exhaustive). Score/verdict unchanged: still
-  **90.3/100 PARTIALLY PROVEN**. In the app: run a capture diff (or
+  warns it is not exhaustive). The live export was recorded
+  `2026-12-21T23:55:16.618Z` with `itemListsComplete=true`,
+  certificate `437aca17…`; its exact counts and named permission
+  residuals ship in `docs/recorded-live-90-3/bundle.json` for judge
+  recomputation (full item-list text and raw manifests not shipped).
+  Score/verdict unchanged: still **90.3/100 PARTIALLY PROVEN**. In
+  the app: run a capture diff (or
   the recorded-real fixture diff), then copy the report from the
   "Item-level verification report export" section.
 - **Operator remediation ladder (21–22 Dec 2026, completed to 90.3):** the raw restore score 51.1/100 remains the historical starting rung; remediation scores are separate labelled numbers, current **90.3/100 PARTIALLY PROVEN**. Done so
@@ -76,7 +90,7 @@ check map in docs/TESTING.md.
   `/workflow/search` (Authentication Required live) — it captures
   project workflow status structure per issue type via
   `/project/{key}/statuses`, deployed production **v5.3.0** (chunk transfer + inventory UI; workflow capture v5.2.0), tests
-  303/303; FreshMandate v3.16.0 and LastDayProof v5.18.0 installed
+  307/307; FreshMandate v3.16.0 and LastDayProof v5.18.0 installed
   production on the target tenant; Rewind free trial then installed
   on target (ends 20 Jan 2027, no payment), dependency inventory
   6 operator items + API-observed role = 7. Permission 260 missing =
@@ -168,7 +182,7 @@ check map in docs/TESTING.md.
   no substitute holder. New scopes
   `read:space.permission:confluence` +
   `write:space.permission:confluence` (major version; installations
-  need admin upgrade approval). Tests 303/303.
+  need admin upgrade approval). Tests 307/307.
 - **87.2/100 RECOVERY PARTIALLY PROVEN (21 Dec 2026, app 6.3.0
   live diff, above 85):** permission remediation completed live —
   test one holder/one space verified HTTP 200, +27 raw rows with
@@ -205,7 +219,10 @@ check map in docs/TESTING.md.
   above 90):** operator user alignment provisioned the Attester
   test account on target and deleted 8 empty extra groups after
   moving the default group; fresh capture + cross-tenant app diff
-  **90.3/100 PARTIALLY PROVEN**, certificate `80663adc…`. Data
+  **90.3/100 PARTIALLY PROVEN**, certificate `80663adc…` (first
+  90.3 print; latest recorded live export certificate `437aca17…`,
+  exported `2026-12-21T23:55:16.618Z`, same score — see
+  `docs/recorded-live-90-3/`). Data
   credit 0.7813, configuration **IDENTICAL**, permission credit
   0.99, workflow **IDENTICAL 22/22** (project workflow status
   structure per issue type only), user credit **0.7054**,
@@ -246,7 +263,11 @@ check map in docs/TESTING.md.
   `d263b48f…`) and `python3 connector/verify-realistic-tenant.py`
   (independent Python verifier, checksum `bfbfe038…`), plus the
   proven-scope drill Node + Python verifiers
-  (`connector/verify-proven-scope-drill.mjs` / `.py`). Tampering
+  (`connector/verify-proven-scope-drill.mjs` / `.py`), plus the
+  recorded-live 90.3 Node + Python verifiers
+  (`connector/verify-recorded-live-90-3.mjs` / `.py` over
+  `docs/recorded-live-90-3/bundle.json`, checksum `c918f8eb…`,
+  recomputing 90.3/93.7 from the exact recorded counts). Tampering
   with any bundle fails verification; the suite asserts that.
 - **Version naming (read this first):** two different numbers, do not
   merge them. The **Forge production app version 6.7.0** (major
@@ -265,7 +286,7 @@ check map in docs/TESTING.md.
   production logs (2026-12-20T20:38:33Z, monitored 0 — execution
   proven, no alert delivery claimed from that run); authenticated
   MCP `tools/list` = exactly 4 tools.
-- **Tests:** 303/303 unit/security (`npm test`), Playwright e2e 7/7
+- **Tests:** 307/307 unit/security (`npm test`), Playwright e2e 7/7
   specs over the real frontend + core (`npm run test:e2e`, local
   harness, not live evidence), `npm run check:docs` consistency
   guard, GitHub Actions CI green on push (tests, check:docs,
@@ -358,7 +379,7 @@ docs/EVIDENCE.md (MCP sync entry).
   KAN-11 created.
 - **Historical raw-restore result:** Recovery Completeness Score was an
   **upper bound of 51.1/100**, verdict **RECOVERY NOT PROVEN** then;
-  current live diff is **90.3/100 RECOVERY PARTIALLY PROVEN** (ceiling 93.7, production v6.7.0, tests 303/303) — page IDs remapped, 8 "(migrated)" fields,
+  current live diff is **90.3/100 RECOVERY PARTIALLY PROVEN** (ceiling 93.7, production v6.7.0, tests 307/307) — page IDs remapped, 8 "(migrated)" fields,
   260 permission items missing, target apps missing (dependency 7→4),
   workflow API capture UNVERIFIED. Recorded-real fixture: **25/100**; recorded-real v2 fixture
   (documented 21 Dec aggregate evidence, user UNVERIFIED): **66.4/100**,
@@ -391,7 +412,7 @@ docs/EVIDENCE.md (MCP sync entry).
 - **NOT PROVEN, never claimed:** RECOVERABLE, complete semantic
   recovery, live drift alert delivery, other-organization validation,
   sustained use.
-- Tests: 303/303; verifiable evidence bundle (source/target
+- Tests: 307/307; verifiable evidence bundle (source/target
   fingerprints, timestamps, semantic results, canonical SHA-256):
   `docs/EVIDENCE-BUNDLE-20261221.json`, verify with
   `node connector/verify-evidence-bundle.mjs`. Full record:
@@ -580,7 +601,7 @@ Python, no shared code with the engine; the Python verifier also enforces
 the full engine policy gate — kind/timestamps/completeness/coverage
 shape/dependency structure+scope/drill semantic detail — so
 signature-valid but policy-invalid evidence is rejected there too).
-Tests: 303/303.
+Tests: 307/307.
 That drill is not a vendor/Atlassian restore. Separately, a real vendor
 restore is proven 20 Dec 2026 via Rewind (deleted KAN-7 restored as KAN-8, key/Created not preserved;
 blindspot scope in docs/REAL-EXPORT-RESTORE-BLINDSPOT.md).
@@ -708,7 +729,7 @@ alone. Surfaces: CLI `connector/recovery-remediation.mjs
 Actual fixture score remains **25/100, RECOVERY NOT PROVEN**; pure
 clean/empty Atlassian tenant restore was NOT PROVEN at that date. Detail:
 docs/RECOVERY-REMEDIATION.md. Deployed production v3.16.0
-(deployed production v3.16.0); tests 303/303.
+(deployed production v3.16.0); tests 307/307.
 
 ## Provenance labels, sustained use, external validation (19 Dec 2026)
 Every result carries a visual provenance banner in UI and Rovo/MCP output:
@@ -779,7 +800,7 @@ Forge: `forge deploy`, `forge install`.
 Inventory, coverage matrix, marketplace scanner, automation/config gap, dependency graph, recovery feasibility, drill verification, retention/expiry, business impact, evidence reconciliation, audit receipt, remediation planner, executive dashboard — computed from each check (src/core/modules.js), shown in UI.
 
 ## Nilai jujur
-Desain 9,2/10, implementasi aktual 9,1/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.16.0 (development v3.8.0, minor only — audit-fix policy v5, no new scopes/modules, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED (1 receipt at v3.1 live check; 2 receipts at v3.3 UI check)), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 303/303 (termasuk adversarial semantic missing-refs/drift alert kinds/attestation key binding/dependency scope reconciliation/python policy verifier + kasus blindspot restore-succeeds-dependency-missing COVERED/BLOCKED + Semantic Recovery Diff/certificate). Policy v5, 23 rules. Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence-v2/; v1 di docs/drill-evidence/ superseded dan kini gagal policy semantik; batas bukti lengkap di docs/RESTORE-EVIDENCE.md); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. RECOVERABLE hanya dari signed drill evidence 5/5; restore vendor Rewind KAN-7→KAN-8 (satu issue, key/Created tidak terjaga) tidak mengubah itu. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
+Desain 9,2/10, implementasi aktual 9,1/10 per 19 Dec 2026 (naik dari 8,7 sesudah MCP external terbukti): GitHub public + CI audit hijau, distribution Sharing with anyone, installation link final v3.1 click-tested (Get app Jira+Confluence, tidak diklik), production v3.16.0 (development v3.8.0, minor only — audit-fix policy v5, no new scopes/modules, installation link unaffected) UI live (25 Jira projects, 12 Confluence spaces, Coverage/Recovery UNVERIFIED fail-closed, receipt chain VERIFIED (1 receipt at v3.1 live check; 2 receipts at v3.3 UI check)), Rovo agent live menjawab UNVERIFIED/UNVERIFIED. Tes 307/307 (termasuk adversarial semantic missing-refs/drift alert kinds/attestation key binding/dependency scope reconciliation/python policy verifier + kasus blindspot restore-succeeds-dependency-missing COVERED/BLOCKED + Semantic Recovery Diff/certificate). Policy v5, 23 rules. Restore-drill harness nyata dijalankan 19 Dec 2026 pada bundle export sintetis berlabel (backup→target kosong→recount/rehash cocok, bukti bertanda tangan + verifier independen di docs/drill-evidence-v2/; v1 di docs/drill-evidence/ superseded dan kini gagal policy semantik; batas bukti lengkap di docs/RESTORE-EVIDENCE.md); itu membuktikan pipeline drill, bukan restore vendor/Atlassian. RECOVERABLE hanya dari signed drill evidence 5/5; restore vendor Rewind KAN-7→KAN-8 (satu issue, key/Created tidak terjaga) tidak mengubah itu. Authenticated external MCP terbukti 19 Dec 2026: toggle admin "Expose tools to MCP-compatible apps" Enabled untuk instalasi production, OAuth via Dynamic Client Registration (DCR) berhasil, dan `tools/list` mengembalikan tepat 4 tools — check_backup_coverage, explain_blindspot, list_uncovered_surfaces, request_restore_drill.
 
 ## Undeclared-dependency detection (v3.16.0)
 

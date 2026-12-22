@@ -1,0 +1,195 @@
+{
+  "allComponentsIdentical": false,
+  "captureComplete": true,
+  "certificate": {
+    "fullHashIncluded": false,
+    "hashPrefix": "437aca17",
+    "note": "Only the recorded 8-character certificate hash prefix is shipped. The full certificate hash and signature are not in this repo, so certificate signature verification cannot be recomputed from this bundle alone; the prefix identifies the recorded live export and is pinned by both verifiers.",
+    "previousRecordedHashPrefix": "80663adc"
+  },
+  "components": [
+    {
+      "component": "data",
+      "counts": {
+        "changed": 26,
+        "extra": 1,
+        "identical": 37,
+        "missing": 1
+      },
+      "credit": 0.7813,
+      "restoredCount": 64,
+      "sourceCount": 64,
+      "status": "CHANGED",
+      "weight": 30
+    },
+    {
+      "component": "configuration",
+      "counts": {
+        "changed": 0,
+        "extra": 0,
+        "identical": 101,
+        "missing": 0
+      },
+      "credit": 1,
+      "restoredCount": 101,
+      "sourceCount": 101,
+      "status": "IDENTICAL",
+      "weight": 15
+    },
+    {
+      "changedResiduals": [
+        "KAN Simplified Permission Scheme",
+        "SAM1 Simplified Permission Scheme",
+        "SRT2 Simplified Permission Scheme"
+      ],
+      "component": "permission",
+      "counts": {
+        "changed": 3,
+        "extra": 0,
+        "identical": 712,
+        "missing": 0
+      },
+      "credit": 0.99,
+      "note": "Near-identical, not IDENTICAL: credit is capped at 0.99 for any non-identical component.",
+      "restoredCount": 715,
+      "sourceCount": 715,
+      "status": "CHANGED",
+      "weight": 20
+    },
+    {
+      "component": "workflow",
+      "counts": {
+        "changed": 0,
+        "extra": 0,
+        "identical": 22,
+        "missing": 0
+      },
+      "credit": 1,
+      "restoredCount": 22,
+      "scope": "Project workflow status structure per issue type only (GET /rest/api/3/project/{key}/statuses plus status items). The global workflow registry, workflow schemes/assignments, transitions, validators, conditions and post-functions are not captured.",
+      "sourceCount": 22,
+      "status": "IDENTICAL",
+      "weight": 15
+    },
+    {
+      "component": "user",
+      "counts": {
+        "changed": 3,
+        "extra": 15,
+        "identical": 38,
+        "missing": 2
+      },
+      "credit": 0.7054,
+      "restoredCount": 56,
+      "sourceCount": 43,
+      "status": "CHANGED",
+      "weight": 10
+    },
+    {
+      "component": "dependency",
+      "counts": {
+        "changed": 0,
+        "extra": 0,
+        "identical": 7,
+        "missing": 0
+      },
+      "credit": 1,
+      "restoredCount": 7,
+      "sourceCount": 7,
+      "status": "IDENTICAL",
+      "weight": 10
+    }
+  ],
+  "exportedAt": "2026-12-21T23:55:16.618Z",
+  "honestCeiling": 93.7,
+  "itemLevelExport": {
+    "exportedAt": "2026-12-21T23:55:16.618Z",
+    "fullItemListTextIncluded": false,
+    "itemListsComplete": true,
+    "note": "The live item-level verification report export recorded itemListsComplete=true. This bundle ships the exact component counts and the named permission residuals from that recorded export; the full item-list text is not shipped, so data/user residual item names are not re-derivable from this bundle alone."
+  },
+  "manifestCounts": {
+    "derivation": "sourceCount = identical + changed + missing; restoredCount = identical + changed + extra, per component, from the recorded live export counts.",
+    "restored": {
+      "configuration": 101,
+      "data": 64,
+      "dependency": 7,
+      "permission": 715,
+      "user": 56,
+      "workflow": 22
+    },
+    "source": {
+      "configuration": 101,
+      "data": 64,
+      "dependency": 7,
+      "permission": 715,
+      "user": 43,
+      "workflow": 22
+    }
+  },
+  "manifestReconciliation": [
+    {
+      "certificateHashPrefix": "437aca17",
+      "exportedAt": "2026-12-21T23:55:16.618Z",
+      "rawManifestHashesIncluded": false,
+      "restoredCounts": "data 64, configuration 101, permission 715, workflow 22, user 56, dependency 7",
+      "rung": "recorded-live-export 90.3 (this bundle)",
+      "sourceCounts": "data 64, configuration 101, permission 715, workflow 22, user 43, dependency 7"
+    },
+    {
+      "certificateHashPrefix": "80663adc",
+      "note": "Earlier 90.3 diff before the item-level live export. Permission counts in the judge pack at that time were written 710 identical, 4 changed, 1 missing, 1 extra; the recorded live export in this bundle supersedes them with 712 identical, 3 changed, 0 missing, 0 extra. Score unchanged because non-identical permission credit is capped at 0.99 either way.",
+      "rung": "90.3 first printed (superseded as latest by this recorded export, same score)"
+    },
+    {
+      "note": "These are the manifest fingerprints and counts quoted in docs/JUDGE-EVIDENCE-PACK.md items 2 and 6. They belong to the 87.2 rung (data 37/22/5/1, permission 710/3/2/2, user 24/3/14/25), not to the recorded 90.3 export above.",
+      "restoredCounts": "data 60, configuration 101, permission 715, workflow 22, user 52, dependency 7",
+      "restoredManifestHashPrefix": "89713b4a",
+      "rung": "87.2 live diff manifests (historical)",
+      "sourceCounts": "data 64, configuration 101, permission 715, workflow 22, user 41, dependency 7",
+      "sourceManifestHashPrefix": "d1c71d59"
+    },
+    {
+      "note": "Permission 585 predates the app-holder permission capture/remediation that raised the permission registry to 715. It is a capture record, not the 90.3 diff manifest.",
+      "rung": "earlier source capture 21 Dec 14:22-14:23 WIB (historical)",
+      "sourceCounts": "data 64, configuration 101, permission 585, workflow UNVERIFIED, user 41, dependency 7",
+      "sourceManifestHashPrefix": "2dbad318"
+    }
+  ],
+  "notProven": [
+    "RECOVERABLE",
+    "raw source/restored manifest re-derivation from this repo",
+    "full certificate hash or signature verification from the shipped prefix alone",
+    "workflow recovery beyond project workflow status structure",
+    "90.3 screenshot (pending-browser-video)",
+    "other-organization validation"
+  ],
+  "productionAppVersion": "6.7.0",
+  "rawManifests": {
+    "fabricated": false,
+    "included": false,
+    "note": "Raw source and restored semantic manifests for this recorded live export are not in this repo and are not fabricated here. Judges can recompute credits, score, ceiling and verdict from the exact recorded counts below; they cannot re-derive manifest hashes or item identities beyond the named permission residuals from this bundle alone."
+  },
+  "recomputation": {
+    "ceilingFormula": "score + 20 * (1 - permissionCredit) + 10 * (1 - userCredit) + 30 * (dataCeilingCredit - dataCredit), where dataCeilingCredit = min(0.99, round4((37 + 0.5 * (26 + 1)) / 64)) = 0.7891; result round1 = 93.7",
+    "creditFormula": "IDENTICAL = 1; otherwise min(0.99, round4((identical + 0.5 * changed) / max(sourceCount, restoredCount, 1)))",
+    "scoreFormula": "round1(sum(weight * credit)) over data 30, configuration 15, permission 20, workflow 15, user 10, dependency 10; capped at 99.9 unless every component is IDENTICAL",
+    "verdictRule": "PARTIALLY_PROVEN only when zero components are UNVERIFIED and score >= 70 and not every component is IDENTICAL; never RECOVERABLE from this bundle"
+  },
+  "schema": "backupblindspot.recorded-live-export-bundle/v1",
+  "score": 90.3,
+  "scoreMax": 100,
+  "screenshot90_3": {
+    "included": false,
+    "note": "No 90.3 screenshot is shipped in this repo yet. docs/evidence-screenshots/05-target-backupblindspot-87-2-partially-proven.pdf shows the earlier 87.2 rung and predates 90.3. A 90.3 screenshot remains pending-browser-video.",
+    "status": "pending-browser-video"
+  },
+  "sourceLabel": "recorded-live-export",
+  "sourceSite": "freshmandate.atlassian.net",
+  "targetSite": "freshmandate-restore-20261221.atlassian.net",
+  "title": "BackupBlindspot recorded live full-tenant diff 90.3/100",
+  "unverifiedComponents": [],
+  "verdict": "RECOVERY PARTIALLY PROVEN",
+  "verdictTier": "PARTIALLY_PROVEN",
+  "canonicalSha256": "c918f8eb0cfff3a1b2bab30ec8aa3e9fe98d685d7e530bfc5f47b9d0888eaae6"
+}

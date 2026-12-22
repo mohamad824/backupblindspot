@@ -8,18 +8,19 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test test/engine.test.js test/demo.test.js test/adversarial.test.js test/auth.test.js test/receipt-store.test.js test/inventory.test.js test/privacy.test.js test/index-import.test.js test/modules.test.js test/critical-fixes.test.js test/live-fixes.test.js test/rovo-receipt-persistence.test.js test/restore-drill.test.js test/semantic-validator.test.js test/attestation.test.js test/drift-monitor.test.js test/dependency-graph.test.js test/audit-fixes.test.js test/provenance-usage.test.js test/audit-round3.test.js test/property.test.js test/live-tenant-snapshot.test.js test/blindspot-case.test.js test/candidate-dependencies.test.js test/empty-tenant-drill.test.js test/semantic-recovery-diff.test.js test/recovery-remediation.test.js test/external-validation.test.js test/empty-tenant-operator-kit.test.js test/capture-empty-target.test.js test/capture-semantic-manifests.test.js test/scheduled-trigger.test.js test/monitor-records.test.js test/semantic-capture-forge.test.js test/target80-validation.test.js test/realistic-tenant.test.js test/evidence-verifier.test.js test/restore-adversarial-suite.test.js test/manifest-transfer.test.js test/proven-scope-drill.test.js test/permission-remediation.test.js test/hundred-tenant-drill.test.js test/gap-analysis.test.js test/verification-checklist.test.js test/item-level-export.test.js",
+    "test": "node --test test/engine.test.js test/demo.test.js test/adversarial.test.js test/auth.test.js test/receipt-store.test.js test/inventory.test.js test/privacy.test.js test/index-import.test.js test/modules.test.js test/critical-fixes.test.js test/live-fixes.test.js test/rovo-receipt-persistence.test.js test/restore-drill.test.js test/semantic-validator.test.js test/attestation.test.js test/drift-monitor.test.js test/dependency-graph.test.js test/audit-fixes.test.js test/provenance-usage.test.js test/audit-round3.test.js test/property.test.js test/live-tenant-snapshot.test.js test/blindspot-case.test.js test/candidate-dependencies.test.js test/empty-tenant-drill.test.js test/semantic-recovery-diff.test.js test/recovery-remediation.test.js test/external-validation.test.js test/empty-tenant-operator-kit.test.js test/capture-empty-target.test.js test/capture-semantic-manifests.test.js test/scheduled-trigger.test.js test/monitor-records.test.js test/semantic-capture-forge.test.js test/target80-validation.test.js test/realistic-tenant.test.js test/evidence-verifier.test.js test/restore-adversarial-suite.test.js test/manifest-transfer.test.js test/proven-scope-drill.test.js test/permission-remediation.test.js test/hundred-tenant-drill.test.js test/gap-analysis.test.js test/verification-checklist.test.js test/item-level-export.test.js test/recorded-live-90-3.test.js",
     "check:docs": "node connector/check-consistency.mjs",
     "validate:external": "node connector/external-validation.mjs",
     "verify:external": "node connector/verify-external-validation.mjs",
     "drill:realistic": "node connector/realistic-tenant-drill.mjs",
     "test:e2e": "node e2e/build.mjs && playwright test --config e2e/playwright.config.mjs",
-    "verify:evidence": "node connector/verify-evidence-bundle.mjs && python3 connector/verify-realistic-tenant.py && node connector/verify-proven-scope-drill.mjs && python3 connector/verify-proven-scope-drill.py",
+    "verify:evidence": "node connector/verify-evidence-bundle.mjs && python3 connector/verify-realistic-tenant.py && node connector/verify-proven-scope-drill.mjs && python3 connector/verify-proven-scope-drill.py && node connector/verify-recorded-live-90-3.mjs && python3 connector/verify-recorded-live-90-3.py",
     "test:adversarial": "node --test test/restore-adversarial-suite.test.js",
     "test:bruno": "node connector/run-bruno-checks.mjs",
     "bruno:serve": "node connector/restore-evidence-server.mjs",
     "drill:proven": "node connector/proven-scope-drill.mjs",
-    "verify:proven": "node connector/verify-proven-scope-drill.mjs && python3 connector/verify-proven-scope-drill.py"
+    "verify:proven": "node connector/verify-proven-scope-drill.mjs && python3 connector/verify-proven-scope-drill.py",
+    "verify:recorded-live": "node connector/verify-recorded-live-90-3.mjs && python3 connector/verify-recorded-live-90-3.py"
   },
   "dependencies": {
     "@forge/api": "^8.6.1",

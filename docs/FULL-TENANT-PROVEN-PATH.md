@@ -1,6 +1,6 @@
 # Full-tenant proven path — root causes, lawful fixes, hard limits
 
-**Current status (22 Dec 2026): 90.3/100 RECOVERY PARTIALLY PROVEN, ceiling 93.7, production v6.7.0, tests 303/303; data 0.7813, configuration IDENTICAL, permission 0.99, workflow IDENTICAL 22/22 (project-status scope only), user 0.7054, dependency IDENTICAL.** Historical status at first writing (21 Dec), all labelled, none merged:
+**Current status (22 Dec 2026): 90.3/100 RECOVERY PARTIALLY PROVEN, ceiling 93.7, production v6.7.0, tests 307/307; data 0.7813 (37/26/1/1), configuration IDENTICAL 101/101, permission 0.99 (712/3/0/0, residuals KAN/SAM1/SRT2 Simplified Permission Scheme), workflow IDENTICAL 22/22 (project-status scope only), user 0.7054 (38/3/2/15), dependency IDENTICAL 7/7. Latest recorded live export `2026-12-21T23:55:16.618Z`, certificate `437aca17…`, `itemListsComplete=true`, source label recorded-live-export, bundle `docs/recorded-live-90-3/bundle.json` (raw manifests not shipped, not fabricated; screenshot 90.3 pending-browser-video).** Historical status at first writing (21 Dec), all labelled, none merged:
 
 - Raw restore score: **51.1/100 upper bound, RECOVERY NOT PROVEN** (unchanged).
 - First live remediation diff (Forge app 5.3.0): **69.5/100, RECOVERY NOT PROVEN**.
@@ -562,7 +562,9 @@ paid seat, never delete a required app):
 ## 90.3/100 PARTIALLY PROVEN live — above 90 verified (22 Dec 2026)
 
 The above-90 rung printed: fresh capture + cross-tenant app diff
-**90.3/100 RECOVERY PARTIALLY PROVEN**, certificate `80663adc…`.
+**90.3/100 RECOVERY PARTIALLY PROVEN**, certificate `80663adc…`
+(first 90.3 print; superseded as latest by the recorded live export
+below, same score).
 Remediation that got there: production app set aligned on both
 tenants (development kept), Attester test account provisioned on
 target, 8 empty extra groups deleted after moving the default
@@ -579,3 +581,25 @@ page-ID collision. No hash normalization was used.
 **Billing resolved 22 Dec 2026:** target downgraded to Free
 without payment, 4 Jan 2027 billing gone; Rewind Backups
 uninstalled from both tenants, no active subscription.
+
+## Recorded live 90.3 export bundle (22 Dec 2026)
+
+The item-level live export (`2026-12-21T23:55:16.618Z`,
+`itemListsComplete=true`, certificate `437aca17…`) is shipped as
+`docs/recorded-live-90-3/bundle.json`, source label
+**recorded-live-export**, so judges recompute credits, score 90.3,
+ceiling 93.7 and the PARTIALLY PROVEN verdict from the exact recorded
+counts with `node connector/verify-recorded-live-90-3.mjs` and
+`python3 connector/verify-recorded-live-90-3.py` (tamper rejected,
+including with a recomputed checksum). Exact components: data 0.7813
+(37/26/1/1), configuration IDENTICAL 101/101, permission 0.99
+(712/3/0/0; residuals KAN, SAM1, SRT2 Simplified Permission Scheme —
+superseding the earlier 710/4/1/1 wording), workflow IDENTICAL 22/22
+(project-status scope only), user 0.7054 (38/3/2/15), dependency
+IDENTICAL 7/7. Manifest reconciliation: the `d1c71d59…`/`89713b4a…`
+fingerprints and 64→60 / 41→52 counts belong to the 87.2 rung; the
+`2dbad318…` permission-585 capture is earlier still; the recorded
+90.3 counts are source 64/101/715/22/43/7 → restored
+64/101/715/22/56/7. Raw manifests for the recorded export are not in
+this repo and are not fabricated; screenshot 90.3 is
+pending-browser-video. See `docs/recorded-live-90-3/README.md`.

@@ -6,7 +6,7 @@ deploys, installs, or touches a live Atlassian tenant.
 
 ## Current state (22 Dec 2026) — read this first
 
-- **303/303** unit/security tests (`npm test`), adversarial suite
+- **307/307** unit/security tests (`npm test`), adversarial suite
   **7/7** (`npm run test:adversarial`), Playwright e2e **7/7**
   (`npm run test:e2e`), `npm run check:docs` and
   `npm run verify:evidence` green; production **v6.7.0**.
@@ -27,12 +27,23 @@ deploys, installs, or touches a live Atlassian tenant.
   changed/missing/extra item named per component with uncapped lists;
   checked by `node --test test/item-level-export.test.js` (5/5, also
   inside `npm test`).
+- Recorded live 90.3 export bundle (`docs/recorded-live-90-3/`,
+  source label recorded-live-export, certificate `437aca17…`,
+  exported `2026-12-21T23:55:16.618Z`, `itemListsComplete=true`):
+  judges recompute credits/score 90.3/ceiling 93.7/verdict from the
+  exact recorded counts with `npm run verify:recorded-live`
+  (independent Node + Python verifiers, also inside
+  `npm run verify:evidence`); tamper rejection — including tamper
+  with a recomputed checksum — is asserted by
+  `test/recorded-live-90-3.test.js` (4 tests). Raw manifests are not
+  shipped and not fabricated; screenshot 90.3 is
+  pending-browser-video.
 
 ## Unit + security suite
 
 ```sh
 npm ci
-npm test          # 303/303
+npm test          # 307/307
 npm run check:docs
 ```
 
@@ -56,6 +67,10 @@ security surface that must never produce a bypass:
   independent Python verifier.
 - `test/restore-adversarial-suite.test.js` — the seven named restore
   scenarios below (`npm run test:adversarial`, 7/7).
+- `test/recorded-live-90-3.test.js` — recorded live 90.3 bundle:
+  Node + Python verifiers recompute 90.3/93.7 from exact counts;
+  tampered score/verdict/counts/residuals/certificate/labels rejected
+  by both, even with a recomputed checksum.
 - `test/item-level-export.test.js` — item-level verification report:
   uncapped full lists, residuals for all six components, every item
   named with structured permission residuals, user registry merged with
@@ -180,6 +195,15 @@ PARTIALLY PROVEN, ceiling 93.7):
 - `connector/verify-proven-scope-drill.mjs` + `.py` over
   `docs/proven-scope-drill/` — the narrow PRV1/PRV operator drill,
   RECOVERABLE — PROVEN BY DRILL under its labelled scope only.
+- `connector/verify-recorded-live-90-3.mjs` + `.py` over
+  `docs/recorded-live-90-3/bundle.json` — the recorded live export
+  (recorded-live-export, certificate `437aca17…`): credits, score
+  90.3, ceiling 93.7 and PARTIALLY PROVEN verdict re-derived from the
+  exact counts (data 37/26/1/1, configuration IDENTICAL 101,
+  permission 712/3/0/0, workflow IDENTICAL 22, user 38/3/2/15,
+  dependency IDENTICAL 7); recorded facts pinned in each verifier,
+  so tampering is rejected even with a recomputed checksum. Raw
+  manifests not shipped, not fabricated.
 
 Tampering is detected, not just claimed: editing a copy of either bundle
 (score inflated to 100 / verdict flipped / raw score 99.9) makes the
@@ -205,7 +229,7 @@ Historical snapshot, kept verbatim as the audit record: figures in
 this table (249 tests, score upper bound 51.1, workflow API capture
 UNVERIFIED, RECOVERY NOT PROVEN) are the state **at audit time** and
 are superseded by "Current state (22 Dec 2026)" at the top of this
-file (303/303, 90.3/100 RECOVERY PARTIALLY PROVEN, ceiling 93.7,
+file (307/307, 90.3/100 RECOVERY PARTIALLY PROVEN, ceiling 93.7,
 workflow IDENTICAL 22/22 project-status structure).
 
 Run at commit ca3bb95 (package/source version 3.16.0; Forge production
